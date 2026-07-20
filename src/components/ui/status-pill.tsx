@@ -26,7 +26,7 @@ export type SubmissionDisplayStatus =
   | "closed";
 
 const MAP: Record<SubmissionDisplayStatus, { label: string; Icon: LucideIcon; className: string }> = {
-  not_started: { label: "Not started", Icon: Circle, className: "bg-muted text-muted-foreground" },
+  not_started: { label: "To do", Icon: Circle, className: "bg-primary-soft text-primary" },
   submitted: { label: "Submitted", Icon: Send, className: "bg-info/10 text-info" },
   under_review: { label: "Under review", Icon: Clock, className: "bg-warning/10 text-warning" },
   needs_changes: { label: "Needs changes", Icon: PencilLine, className: "bg-warning/10 text-warning" },
@@ -36,15 +36,34 @@ const MAP: Record<SubmissionDisplayStatus, { label: string; Icon: LucideIcon; cl
   closed: { label: "Closed", Icon: Lock, className: "bg-muted text-muted-foreground" },
 };
 
+const pillClass = (extra: string) =>
+  cn("inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium", extra);
+
 export function StatusPill({ status }: { status: SubmissionDisplayStatus }) {
   const s = MAP[status];
   return (
-    <span
-      className={cn(
-        "inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium",
-        s.className
-      )}
-    >
+    <span className={pillClass(s.className)}>
+      <s.Icon className="h-3.5 w-3.5" aria-hidden />
+      {s.label}
+    </span>
+  );
+}
+
+/**
+ * Assignment lifecycle status (what the teacher set), not a student's progress.
+ * Shown to admins so a published assignment reads "Published" — never "To do".
+ */
+const LIFECYCLE: Record<string, { label: string; Icon: LucideIcon; className: string }> = {
+  draft: { label: "Draft", Icon: PencilLine, className: "bg-warning/10 text-warning" },
+  published: { label: "Published", Icon: CheckCircle2, className: "bg-success/10 text-success" },
+  closed: { label: "Closed", Icon: Lock, className: "bg-muted text-muted-foreground" },
+  archived: { label: "Archived", Icon: Circle, className: "bg-muted text-muted-foreground" },
+};
+
+export function AssignmentStatusPill({ status }: { status: string }) {
+  const s = LIFECYCLE[status] ?? LIFECYCLE.draft!;
+  return (
+    <span className={pillClass(s.className)}>
       <s.Icon className="h-3.5 w-3.5" aria-hidden />
       {s.label}
     </span>

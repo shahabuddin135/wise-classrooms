@@ -26,16 +26,23 @@ const secureCookie = process.env.NODE_ENV === "production";
  * AUTH-01 — Sign up. Sends a verification email. Returns a generic success even
  * for already-registered emails (Supabase obscures this) to avoid user enumeration.
  */
-export async function signupAction(input: unknown): Promise<ActionResult> {
+export async function signupAction(input: unknown, next?: string): Promise<ActionResult> {
   return actionGuard(async () => {
     await rateLimitByIp("signup", 5, 3600);
     const data = parseInput(signupSchema, input);
+    // Carry an internal `next` (e.g. an invite link) through the email round-trip
+    // so verifying the account lands the user where they started. Path-only to
+    // prevent open redirects.
+    const safeNext = next && next.startsWith("/") && !next.startsWith("//") ? next : null;
+    const confirmUrl = safeNext
+      ? `${publicEnv.siteUrl}/auth/confirm?next=${encodeURIComponent(safeNext)}`
+      : `${publicEnv.siteUrl}/auth/confirm`;
     const supabase = await createClient();
     const { error } = await supabase.auth.signUp({
       email: data.email,
       password: data.password,
       options: {
-        emailRedirectTo: `${publicEnv.siteUrl}/auth/confirm`,
+        emailRedirectTo: confirmUrl,
         data: { display_name: data.display_name },
       },
     });

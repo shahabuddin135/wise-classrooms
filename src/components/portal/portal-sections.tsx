@@ -5,8 +5,9 @@ import { listAssignments } from "@/lib/data/assignments";
 import { getLeaderboard } from "@/lib/data/gamification";
 import { getUser } from "@/lib/auth/permissions";
 import { publicAssetUrl } from "@/lib/storage-url";
+import { ArrowRight } from "lucide-react";
 import { SafeExternalLink } from "@/components/ui/safe-external-link";
-import { StatusPill, type SubmissionDisplayStatus } from "@/components/ui/status-pill";
+import { StatusPill, AssignmentStatusPill, type SubmissionDisplayStatus } from "@/components/ui/status-pill";
 import { LeaderboardSection } from "@/components/portal/leaderboard-section";
 
 const IMPORTANCE: Record<string, { label: string; className: string }> = {
@@ -43,9 +44,11 @@ function submissionDisplayStatus(
 export async function PortalSections({
   portalId,
   slug,
+  isAdmin = false,
 }: {
   portalId: string;
   slug: string;
+  isAdmin?: boolean;
 }) {
   const [announcements, assignments, resources, media, allTime, weekly, user] =
     await Promise.all([
@@ -103,13 +106,10 @@ export async function PortalSections({
         ) : (
           <ul className="space-y-3">
             {assignments.map(({ assignment: a, mySubmissionStatus }) => (
-              <li key={a.id} className="rounded-lg border bg-card p-4">
+              <li key={a.id} className="rounded-lg border bg-card p-4 transition-shadow hover:shadow-elev1">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <Link
-                      href={`/p/${slug}/a/${a.id}`}
-                      className="font-semibold hover:underline"
-                    >
+                    <Link href={`/p/${slug}/a/${a.id}`} className="font-semibold hover:underline">
                       {a.title}
                     </Link>
                     {a.summary ? (
@@ -121,11 +121,30 @@ export async function PortalSections({
                       </p>
                     ) : null}
                   </div>
-                  <StatusPill status={submissionDisplayStatus(a.status, mySubmissionStatus)} />
+                  {isAdmin ? (
+                    <AssignmentStatusPill status={a.status} />
+                  ) : (
+                    <StatusPill status={submissionDisplayStatus(a.status, mySubmissionStatus)} />
+                  )}
                 </div>
-                {a.xp_reward > 0 ? (
-                  <p className="mt-2 text-xs font-medium text-accent">+{a.xp_reward} XP</p>
-                ) : null}
+                <div className="mt-3 flex items-center justify-between gap-3">
+                  {a.xp_reward > 0 ? (
+                    <span className="text-xs font-medium text-accent">+{a.xp_reward} XP</span>
+                  ) : (
+                    <span />
+                  )}
+                  <Link
+                    href={`/p/${slug}/a/${a.id}`}
+                    className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline"
+                  >
+                    {isAdmin
+                      ? "View & review"
+                      : mySubmissionStatus && mySubmissionStatus !== "draft"
+                        ? "View submission"
+                        : "Open & submit"}
+                    <ArrowRight className="h-4 w-4" aria-hidden />
+                  </Link>
+                </div>
               </li>
             ))}
           </ul>

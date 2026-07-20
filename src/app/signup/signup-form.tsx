@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { FieldError, FormError } from "@/components/auth/auth-shell";
 import { signupAction } from "@/lib/actions/auth";
 
-export function SignupForm() {
+export function SignupForm({ next }: { next?: string }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [formError, setFormError] = useState<string | null>(null);
@@ -25,7 +25,7 @@ export function SignupForm() {
       password: String(fd.get("password") ?? ""),
     };
     startTransition(async () => {
-      const res = await signupAction(input);
+      const res = await signupAction(input, next);
       if (res.ok) {
         router.push("/verify");
         return;

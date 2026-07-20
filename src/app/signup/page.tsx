@@ -7,8 +7,20 @@ import { SignupForm } from "./signup-form";
 
 export const metadata: Metadata = { title: "Create account" };
 
-export default async function SignupPage() {
+function firstParam(v: string | string[] | undefined): string | undefined {
+  return Array.isArray(v) ? v[0] : v;
+}
+
+export default async function SignupPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   if (await getUser()) redirect("/me");
+  const nextParam = firstParam((await searchParams).next);
+  const next =
+    nextParam && nextParam.startsWith("/") && !nextParam.startsWith("//") ? nextParam : undefined;
+  const loginHref = next ? `/login?next=${encodeURIComponent(next)}` : "/login";
   return (
     <AuthShell
       title="Create your account"
@@ -16,13 +28,13 @@ export default async function SignupPage() {
       footer={
         <>
           Already have an account?{" "}
-          <Link href="/login" className="font-medium text-primary hover:underline">
+          <Link href={loginHref} className="font-medium text-primary hover:underline">
             Sign in
           </Link>
         </>
       }
     >
-      <SignupForm />
+      <SignupForm next={next} />
       <p className="mt-4 text-center text-xs text-muted-foreground">
         By creating an account you agree to our{" "}
         <Link href="/privacy" className="font-medium text-primary hover:underline">

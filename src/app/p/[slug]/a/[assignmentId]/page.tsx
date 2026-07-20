@@ -6,7 +6,7 @@ import { getAssignmentDetail } from "@/lib/data/assignments";
 import { Paperclip, ChevronLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { TopBar } from "@/components/ui/top-bar";
-import { StatusPill, type SubmissionDisplayStatus } from "@/components/ui/status-pill";
+import { StatusPill, AssignmentStatusPill, type SubmissionDisplayStatus } from "@/components/ui/status-pill";
 import { SubmitForm } from "./submit-form";
 
 type Props = { params: Promise<{ slug: string; assignmentId: string }> };
@@ -50,7 +50,11 @@ export default async function AssignmentPage({ params }: Props) {
       <header className="mt-3">
         <div className="flex items-start justify-between gap-3">
           <h1 className="text-2xl font-bold tracking-tight">{assignment.title}</h1>
-          <StatusPill status={displayStatus} />
+          {isAdmin ? (
+            <AssignmentStatusPill status={assignment.status} />
+          ) : (
+            <StatusPill status={displayStatus} />
+          )}
         </div>
         {assignment.summary ? (
           <p className="mt-1 text-muted-foreground">{assignment.summary}</p>
@@ -89,25 +93,34 @@ export default async function AssignmentPage({ params }: Props) {
         </ul>
       ) : null}
 
-      {/* Submission area */}
-      <section className="mt-8">
-        <h2 className="mb-3 text-lg font-semibold">Your work</h2>
-        {canSubmit ? (
-          <SubmitForm
-            assignmentId={assignment.id}
-            types={assignment.submission_config.types}
-            hasSubmission={!!mySubmission}
-          />
-        ) : !isActiveMember ? (
-          <p className="rounded-md border bg-card p-4 text-sm text-muted-foreground">
-            Join this class to submit your work.
-          </p>
-        ) : (
-          <p className="rounded-md border bg-card p-4 text-sm text-muted-foreground">
-            This assignment isn&apos;t open for submissions.
-          </p>
-        )}
-      </section>
+      {/* Submission area — hidden for admins, who review instead of submit. */}
+      {!isAdmin ? (
+        <section className="mt-8">
+          <h2 className="mb-3 text-lg font-semibold">
+            {mySubmission ? "Your submission" : "Submit your work"}
+          </h2>
+          {canSubmit ? (
+            <SubmitForm
+              assignmentId={assignment.id}
+              types={assignment.submission_config.types}
+              hasSubmission={!!mySubmission}
+            />
+          ) : !isActiveMember ? (
+            <div className="rounded-lg border bg-card p-4 text-sm">
+              <p className="text-muted-foreground">Join this class to submit your work.</p>
+              <Button asChild size="sm" className="mt-3">
+                <Link href={`/p/${slug}#home`}>Join this class</Link>
+              </Button>
+            </div>
+          ) : (
+            <p className="rounded-md border bg-card p-4 text-sm text-muted-foreground">
+              {assignment.status === "draft"
+                ? "This assignment isn't published yet."
+                : "This assignment is closed for submissions."}
+            </p>
+          )}
+        </section>
+      ) : null}
 
       {/* History + feedback */}
       {mySubmission ? (
