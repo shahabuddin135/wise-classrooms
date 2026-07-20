@@ -46,6 +46,20 @@ export async function signupAction(input: unknown, next?: string): Promise<Actio
     const confirmUrl = safeNext
       ? `${publicEnv.siteUrl}/auth/confirm?next=${encodeURIComponent(safeNext)}`
       : `${publicEnv.siteUrl}/auth/confirm`;
+
+    // Persist `next` so it survives the email round-trip even for the
+    // device-independent token_hash link (which can't carry a query we control).
+    if (safeNext) {
+      const store = await cookies();
+      store.set(NEXT_COOKIE, safeNext, {
+        httpOnly: true,
+        sameSite: "lax",
+        secure: secureCookie,
+        path: "/",
+        maxAge: 60 * 60,
+      });
+    }
+
     const supabase = await createClient();
     const { error } = await supabase.auth.signUp({
       email: data.email,
@@ -56,6 +70,21 @@ export async function signupAction(input: unknown, next?: string): Promise<Actio
       },
     });
     if (error) {
+      // Surface deliverability problems clearly — at scale the most common cause
+      // is the email provider's send limit, not the user's input. Never reveal
+      // whether the address already exists (Supabase obscures that on its own).
+      if (error.status === 429 || /rate limit|too many/i.test(error.message)) {
+        throw new AppError(
+          "RATE_LIMITED",
+          "We're sending a lot of verification emails right now. Please wait a minute and try again."
+        );
+      }
+      if (/email/i.test(error.message) && /(send|smtp|deliver)/i.test(error.message)) {
+        throw new AppError(
+          "SERVER_ERROR",
+          "We couldn't send the verification email. Please try again shortly."
+        );
+      }
       throw new AppError("VALIDATION_ERROR", "Could not create your account. Please try again.");
     }
   });

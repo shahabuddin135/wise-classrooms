@@ -1,28 +1,49 @@
 import { type NextRequest, NextResponse } from "next/server";
 import type { EmailOtpType } from "@supabase/supabase-js";
+import { cookies } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 
 /**
  * Email verification + password-recovery confirmation (AUTH-03/05).
- * Supabase links point here with a token_hash + type; we verify the OTP which
- * establishes a session, then redirect to `next` (default home / reset page).
+ *
+ * Handles BOTH link styles so confirmation works no matter how the Supabase
+ * email template is configured:
+ *   - token_hash + type  → verifyOtp  (works cross-device; recommended template)
+ *   - code               → exchangeCodeForSession (PKCE; same-device only)
+ *
+ * `next` comes from the query, or falls back to the short-lived cookie set at
+ * sign-up (so an invite link survives the email round-trip). Path-only to
+ * prevent open redirects.
  */
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
   const tokenHash = searchParams.get("token_hash");
   const type = searchParams.get("type") as EmailOtpType | null;
-  const next = sanitizeNext(searchParams.get("next"));
+  const code = searchParams.get("code");
+
+  const store = await cookies();
+  const next = sanitizeNext(searchParams.get("next") ?? store.get(NEXT_COOKIE)?.value ?? null);
+
+  const supabase = await createClient();
+  let ok = false;
 
   if (tokenHash && type) {
-    const supabase = await createClient();
     const { error } = await supabase.auth.verifyOtp({ type, token_hash: tokenHash });
-    if (!error) {
-      return NextResponse.redirect(new URL(next, request.url));
-    }
+    ok = !error;
+  } else if (code) {
+    const { error } = await supabase.auth.exchangeCodeForSession(code);
+    ok = !error;
+  }
+
+  if (ok) {
+    store.delete(NEXT_COOKIE);
+    return NextResponse.redirect(new URL(next, request.url));
   }
 
   return NextResponse.redirect(new URL("/login?error=verify", request.url));
 }
+
+export const NEXT_COOKIE = "wp_next";
 
 /** Only allow internal, path-relative redirects (open-redirect protection). */
 function sanitizeNext(next: string | null): string {

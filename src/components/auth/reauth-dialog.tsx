@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
 import { Dialog } from "@/components/ui/dialog";
 import { FormError } from "@/components/auth/auth-shell";
@@ -49,7 +49,7 @@ export function ReauthDialog({
         </p>
         <div>
           <Label htmlFor="reauth-pw">Password</Label>
-          <Input id="reauth-pw" name="password" type="password" autoComplete="current-password" required />
+          <PasswordInput id="reauth-pw" name="password" autoComplete="current-password" required />
         </div>
         <Button type="submit" className="w-full" disabled={pending}>
           {pending ? "Confirming…" : "Confirm"}

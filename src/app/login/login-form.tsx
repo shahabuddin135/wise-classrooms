@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
 import { FieldError, FormError } from "@/components/auth/auth-shell";
 import { loginAction } from "@/lib/actions/auth";
@@ -78,10 +79,9 @@ export function LoginForm({ next }: { next: string }) {
             Forgot?
           </a>
         </div>
-        <Input
+        <PasswordInput
           id="password"
           name="password"
-          type="password"
           autoComplete="current-password"
           required
           aria-invalid={!!fieldErrors.password}
