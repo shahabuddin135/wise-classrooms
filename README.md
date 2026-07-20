@@ -38,6 +38,12 @@ secret key to the browser (it's only imported by `server-only` modules).
    - **CLI**: `npx supabase login` → `npx supabase link --project-ref <ref>` → `npx supabase db push`
 3. In **Auth → Providers/Settings**, enable **Confirm email** (email verification
    is required before joining a portal or submitting). Optionally configure Google.
+4. For real users, configure **Auth → Emails → SMTP Settings** with a custom SMTP
+   provider. Supabase's built-in sender is for testing, only delivers to project
+   team addresses, and is limited to two messages per hour.
+5. In **Auth → Email Templates → Confirm signup**, paste
+   `supabase/templates/confirmation.html`. This makes confirmation use the
+   server-side token-hash flow, so links work across browsers and devices.
 
 The migrations create the schema, enable **RLS with a default-deny posture**,
 define `SECURITY DEFINER` helper functions, create storage buckets, and seed the
@@ -73,7 +79,9 @@ pnpm e2e:smoke   # live backend happy-path against your Supabase (creates + clea
 2. Add the four env vars (mark `SUPABASE_SECRET_KEY` as a server env, not exposed).
 3. Set `NEXT_PUBLIC_SITE_URL` to your deployed URL and add it to Supabase Auth
    **Redirect URLs** (plus `/auth/confirm` and `/auth/callback`).
-4. Deploy. Apply migrations to your production Supabase project the same way.
+4. Configure custom SMTP, increase **Auth → Rate Limits → Email sent** for the
+   expected signup volume, and install the confirmation template described above.
+5. Deploy. Apply migrations to your production Supabase project the same way.
 
 ---
 

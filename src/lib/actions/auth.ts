@@ -8,6 +8,7 @@ import {
   parseInput,
   signupSchema,
   loginSchema,
+  resendEmailSchema,
   resetRequestSchema,
   resetConfirmSchema,
   reauthSchema,
@@ -18,37 +19,138 @@ import {
   REAUTH_COOKIE,
   REAUTH_WINDOW_MINUTES,
 } from "@/lib/auth/permissions";
-import { rateLimitByIp } from "@/lib/rate-limit";
+import { NEXT_COOKIE } from "@/lib/auth/cookies";
+import { rateLimitByIp, enforceRateLimit } from "@/lib/rate-limit";
 
 const secureCookie = process.env.NODE_ENV === "production";
+
+// Auth throttles are per-IP. A whole class often shares one public IP (school
+// NAT), so these ceilings are generous enough for a 30-40 student cohort to sign
+// up / sign in together within a window while still capping single-IP abuse.
+const SIGNUP_MAX_PER_IP = 40; // per hour
+const LOGIN_MAX_PER_IP = 40; // per 15 min
+const RESEND_MAX_PER_IP = 20; // per hour
+const RESEND_MAX_PER_EMAIL = 4; // per hour — don't let one inbox get spammed
+
+function confirmationRedirect(next?: string): { url: string; next: string } {
+  const safeNext =
+    next && next.startsWith("/") && !next.startsWith("//") ? next : "/";
+
+  // Always include a query string. The custom Supabase email template appends
+  // token_hash + type with `&`, producing a device-independent confirmation
+  // link while preserving an invite/post-auth destination.
+  return {
+    url: `${publicEnv.siteUrl}/auth/confirm?next=${encodeURIComponent(safeNext)}`,
+    next: safeNext,
+  };
+}
+
+async function rememberConfirmationNext(next: string): Promise<void> {
+  const store = await cookies();
+  if (next === "/") {
+    store.delete(NEXT_COOKIE);
+    return;
+  }
+  store.set(NEXT_COOKIE, next, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: secureCookie,
+    path: "/",
+    maxAge: 60 * 60,
+  });
+}
 
 /**
  * AUTH-01 — Sign up. Sends a verification email. Returns a generic success even
  * for already-registered emails (Supabase obscures this) to avoid user enumeration.
  */
-export async function signupAction(input: unknown): Promise<ActionResult> {
+export async function signupAction(input: unknown, next?: string): Promise<ActionResult> {
   return actionGuard(async () => {
-    await rateLimitByIp("signup", 5, 3600);
+    await rateLimitByIp("signup", SIGNUP_MAX_PER_IP, 3600);
     const data = parseInput(signupSchema, input);
+    // Carry an internal `next` (e.g. an invite link) through the email round-trip
+    // so verifying the account lands the user where they started. Path-only to
+    // prevent open redirects.
+    const confirmation = confirmationRedirect(next);
+
     const supabase = await createClient();
     const { error } = await supabase.auth.signUp({
       email: data.email,
       password: data.password,
       options: {
-        emailRedirectTo: `${publicEnv.siteUrl}/auth/confirm`,
+        emailRedirectTo: confirmation.url,
         data: { display_name: data.display_name },
       },
     });
     if (error) {
+      // Surface deliverability problems clearly — at scale the most common cause
+      // is the email provider's send limit, not the user's input. Never reveal
+      // whether the address already exists (Supabase obscures that on its own).
+      if (error.status === 429 || /rate limit|too many/i.test(error.message)) {
+        throw new AppError(
+          "RATE_LIMITED",
+          "We're sending a lot of verification emails right now. Please wait a minute and try again."
+        );
+      }
+      if (/email/i.test(error.message) && /(send|smtp|deliver)/i.test(error.message)) {
+        throw new AppError(
+          "SERVER_ERROR",
+          "We couldn't send the verification email. Please try again shortly."
+        );
+      }
       throw new AppError("VALIDATION_ERROR", "Could not create your account. Please try again.");
     }
+    await rememberConfirmationNext(confirmation.next);
+  });
+}
+
+/**
+ * AUTH-01b — Resend the sign-up verification email. Generic success (no
+ * enumeration) and double rate-limited (per IP + per email) so it's safe to
+ * expose a "didn't get it?" button. Carries `next` through like sign-up.
+ */
+export async function resendVerificationAction(
+  email: unknown,
+  next?: string
+): Promise<ActionResult> {
+  return actionGuard(async () => {
+    const value = parseInput(resendEmailSchema, email);
+    await rateLimitByIp("resend", RESEND_MAX_PER_IP, 3600);
+    await enforceRateLimit(`resend:email:${value}`, RESEND_MAX_PER_EMAIL, 3600);
+
+    const confirmation = confirmationRedirect(next);
+
+    const supabase = await createClient();
+    // Best-effort: never reveal whether the address exists or is already verified.
+    const { error } = await supabase.auth.resend({
+      type: "signup",
+      email: value,
+      options: { emailRedirectTo: confirmation.url },
+    });
+    if (error?.status === 429 || (error && /rate limit|too many/i.test(error.message))) {
+      throw new AppError(
+        "RATE_LIMITED",
+        "Please wait a minute before requesting another verification email."
+      );
+    }
+    if (
+      error &&
+      /email/i.test(error.message) &&
+      /(send|smtp|deliver|authorized)/i.test(error.message)
+    ) {
+      throw new AppError(
+        "SERVER_ERROR",
+        "We couldn't send the verification email. Please try again shortly."
+      );
+    }
+    await rememberConfirmationNext(confirmation.next);
   });
 }
 
 /** AUTH-02 — Log in with email + password. */
 export async function loginAction(input: unknown): Promise<ActionResult> {
   return actionGuard(async () => {
-    await rateLimitByIp("login", 10, 900);
+    await rateLimitByIp("login", LOGIN_MAX_PER_IP, 900);
     const data = parseInput(loginSchema, input);
     const supabase = await createClient();
     const { error } = await supabase.auth.signInWithPassword({

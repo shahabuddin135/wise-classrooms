@@ -4,11 +4,12 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
 import { FieldError, FormError } from "@/components/auth/auth-shell";
 import { signupAction } from "@/lib/actions/auth";
 
-export function SignupForm() {
+export function SignupForm({ next }: { next?: string }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [formError, setFormError] = useState<string | null>(null);
@@ -25,9 +26,11 @@ export function SignupForm() {
       password: String(fd.get("password") ?? ""),
     };
     startTransition(async () => {
-      const res = await signupAction(input);
+      const res = await signupAction(input, next);
       if (res.ok) {
-        router.push("/verify");
+        const q = new URLSearchParams({ email: input.email });
+        if (next) q.set("next", next);
+        router.push(`/verify?${q.toString()}`);
         return;
       }
       if (res.code === "VALIDATION_ERROR" && res.fieldErrors) {
@@ -70,10 +73,9 @@ export function SignupForm() {
 
       <div>
         <Label htmlFor="password">Password</Label>
-        <Input
+        <PasswordInput
           id="password"
           name="password"
-          type="password"
           autoComplete="new-password"
           required
           aria-invalid={!!fieldErrors.password}

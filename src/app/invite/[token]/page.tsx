@@ -84,6 +84,7 @@ export default async function InvitePage({ params }: Props) {
     >
       <AcceptButton
         token={token}
+        auto={!promoting}
         label={promoting ? "Become a co-teacher" : `Join as ${info.role === "admin" ? "co-teacher" : "student"}`}
       />
     </AuthShell>

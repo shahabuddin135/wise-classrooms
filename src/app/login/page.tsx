@@ -26,6 +26,7 @@ export default async function LoginPage({
   const nextParam = firstParam(params.next);
   const next = nextParam && nextParam.startsWith("/") && !nextParam.startsWith("//") ? nextParam : "/me";
   const errorKey = firstParam(params.error);
+  const signupHref = next !== "/me" ? `/signup?next=${encodeURIComponent(next)}` : "/signup";
 
   return (
     <AuthShell
@@ -34,7 +35,7 @@ export default async function LoginPage({
       footer={
         <>
           New here?{" "}
-          <Link href="/signup" className="font-medium text-primary hover:underline">
+          <Link href={signupHref} className="font-medium text-primary hover:underline">
             Create an account
           </Link>
         </>

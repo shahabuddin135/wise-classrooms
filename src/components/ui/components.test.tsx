@@ -1,9 +1,10 @@
 // @vitest-environment happy-dom
 import { describe, it, expect, afterEach } from "vitest";
-import { render, screen, cleanup } from "@testing-library/react";
+import { render, screen, cleanup, fireEvent } from "@testing-library/react";
 import { StatusPill } from "./status-pill";
 import { SafeExternalLink } from "./safe-external-link";
 import { Chip } from "./chip";
+import { PasswordInput } from "./password-input";
 
 afterEach(cleanup);
 
@@ -38,5 +39,23 @@ describe("Chip", () => {
   it("renders its content", () => {
     render(<Chip tone="success">Owner</Chip>);
     expect(screen.getByText("Owner")).toBeTruthy();
+  });
+});
+
+describe("PasswordInput", () => {
+  it("lets keyboard and pointer users show and hide the password", () => {
+    render(<PasswordInput aria-label="Password" />);
+    const input = screen.getByLabelText("Password");
+    const toggle = screen.getByRole("button", { name: "Show password" });
+
+    expect(input.getAttribute("type")).toBe("password");
+    expect(toggle.getAttribute("aria-pressed")).toBe("false");
+
+    fireEvent.click(toggle);
+    expect(input.getAttribute("type")).toBe("text");
+    expect(screen.getByRole("button", { name: "Hide password" })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Hide password" }));
+    expect(input.getAttribute("type")).toBe("password");
   });
 });

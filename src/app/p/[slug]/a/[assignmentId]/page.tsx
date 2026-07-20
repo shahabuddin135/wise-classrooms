@@ -3,10 +3,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getPortalBySlug } from "@/lib/data/portals";
 import { getAssignmentDetail } from "@/lib/data/assignments";
-import { Paperclip, ChevronLeft } from "lucide-react";
+import { Paperclip, ChevronLeft, ClipboardList } from "lucide-react";
+import { publicAssetUrl } from "@/lib/storage-url";
 import { Button } from "@/components/ui/button";
 import { TopBar } from "@/components/ui/top-bar";
-import { StatusPill, type SubmissionDisplayStatus } from "@/components/ui/status-pill";
+import { SafeExternalLink } from "@/components/ui/safe-external-link";
+import { StatusPill, AssignmentStatusPill, type SubmissionDisplayStatus } from "@/components/ui/status-pill";
 import { SubmitForm } from "./submit-form";
 
 type Props = { params: Promise<{ slug: string; assignmentId: string }> };
@@ -50,7 +52,11 @@ export default async function AssignmentPage({ params }: Props) {
       <header className="mt-3">
         <div className="flex items-start justify-between gap-3">
           <h1 className="text-2xl font-bold tracking-tight">{assignment.title}</h1>
-          <StatusPill status={displayStatus} />
+          {isAdmin ? (
+            <AssignmentStatusPill status={assignment.status} />
+          ) : (
+            <StatusPill status={displayStatus} />
+          )}
         </div>
         {assignment.summary ? (
           <p className="mt-1 text-muted-foreground">{assignment.summary}</p>
@@ -66,7 +72,9 @@ export default async function AssignmentPage({ params }: Props) {
       {isAdmin ? (
         <div className="mt-4">
           <Button asChild size="sm" variant="tonal">
-            <Link href={`/p/${slug}/a/${assignmentId}/review`}>Review submissions →</Link>
+            <Link href={`/p/${slug}/a/${assignmentId}/review`}>
+              <ClipboardList className="h-4 w-4" /> Review submissions
+            </Link>
           </Button>
         </div>
       ) : null}
@@ -79,35 +87,64 @@ export default async function AssignmentPage({ params }: Props) {
       ) : null}
 
       {attachments.length > 0 ? (
-        <ul className="mt-4 space-y-1 text-sm">
-          {attachments.map((att) => (
-            <li key={att.id} className="flex items-center gap-2">
-              <Paperclip className="h-4 w-4 text-muted-foreground" aria-hidden />
-              {att.title ?? att.url_or_storage_path}
-            </li>
-          ))}
-        </ul>
+        <section className="mt-4">
+          <h2 className="mb-2 text-sm font-semibold text-muted-foreground">Attachments</h2>
+          <ul className="flex flex-wrap gap-2">
+            {attachments.map((att) => {
+              const href =
+                att.type === "link" ? att.url_or_storage_path : publicAssetUrl(att.url_or_storage_path);
+              const label = att.title ?? (att.type === "link" ? "Open link" : "Download file");
+              return (
+                <li key={att.id}>
+                  {href ? (
+                    <SafeExternalLink
+                      href={href}
+                      className="rounded-full border border-input bg-card px-3 py-1.5 text-sm font-medium text-foreground no-underline hover:no-underline hover:bg-muted"
+                    >
+                      <Paperclip className="h-4 w-4 text-muted-foreground" aria-hidden />
+                      {label}
+                    </SafeExternalLink>
+                  ) : (
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-input bg-card px-3 py-1.5 text-sm text-muted-foreground">
+                      <Paperclip className="h-4 w-4" aria-hidden />
+                      {label}
+                    </span>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
       ) : null}
 
-      {/* Submission area */}
-      <section className="mt-8">
-        <h2 className="mb-3 text-lg font-semibold">Your work</h2>
-        {canSubmit ? (
-          <SubmitForm
-            assignmentId={assignment.id}
-            types={assignment.submission_config.types}
-            hasSubmission={!!mySubmission}
-          />
-        ) : !isActiveMember ? (
-          <p className="rounded-md border bg-card p-4 text-sm text-muted-foreground">
-            Join this class to submit your work.
-          </p>
-        ) : (
-          <p className="rounded-md border bg-card p-4 text-sm text-muted-foreground">
-            This assignment isn&apos;t open for submissions.
-          </p>
-        )}
-      </section>
+      {/* Submission area — hidden for admins, who review instead of submit. */}
+      {!isAdmin ? (
+        <section className="mt-8">
+          <h2 className="mb-3 text-lg font-semibold">
+            {mySubmission ? "Your submission" : "Submit your work"}
+          </h2>
+          {canSubmit ? (
+            <SubmitForm
+              assignmentId={assignment.id}
+              types={assignment.submission_config.types}
+              hasSubmission={!!mySubmission}
+            />
+          ) : !isActiveMember ? (
+            <div className="rounded-lg border bg-card p-4 text-sm">
+              <p className="text-muted-foreground">Join this class to submit your work.</p>
+              <Button asChild size="sm" className="mt-3">
+                <Link href={`/p/${slug}#home`}>Join this class</Link>
+              </Button>
+            </div>
+          ) : (
+            <p className="rounded-md border bg-card p-4 text-sm text-muted-foreground">
+              {assignment.status === "draft"
+                ? "This assignment isn't published yet."
+                : "This assignment is closed for submissions."}
+            </p>
+          )}
+        </section>
+      ) : null}
 
       {/* History + feedback */}
       {mySubmission ? (

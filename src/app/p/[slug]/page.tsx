@@ -59,7 +59,7 @@ export default async function PortalPage({ params }: Props) {
         }
       />
 
-      {user ? <ClassTour autoKey={`wp-class-tour-${portal.id}`} /> : null}
+      {user && !isAdmin ? <ClassTour autoKey="wp-onboarded-class" /> : null}
 
       <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
         {portal.cover_path ? (
@@ -132,7 +132,7 @@ export default async function PortalPage({ params }: Props) {
               </div>
             ) : null}
             <div id="tour-portal-sections">
-              <PortalSections portalId={portal.id} slug={portal.slug} />
+              <PortalSections portalId={portal.id} slug={portal.slug} isAdmin={isAdmin} />
             </div>
             {isActiveMember && role ? (
               <MemberActions portalId={portal.id} role={role} nameMode={portal.leaderboard_name_mode} />

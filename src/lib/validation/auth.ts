@@ -17,6 +17,9 @@ export type LoginInput = z.infer<typeof loginSchema>;
 export const resetRequestSchema = z.object({ email });
 export type ResetRequestInput = z.infer<typeof resetRequestSchema>;
 
+/** A single email address (used by resend-verification). */
+export const resendEmailSchema = email;
+
 export const resetConfirmSchema = z.object({
   password,
 });

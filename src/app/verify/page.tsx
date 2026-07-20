@@ -1,10 +1,26 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AuthShell } from "@/components/auth/auth-shell";
+import { ResendVerification } from "./resend-verification";
 
 export const metadata: Metadata = { title: "Check your email" };
 
-export default function VerifyNoticePage() {
+function firstParam(v: string | string[] | undefined): string | undefined {
+  return Array.isArray(v) ? v[0] : v;
+}
+
+export default async function VerifyNoticePage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const params = await searchParams;
+  const email = firstParam(params.email) ?? "";
+  const nextParam = firstParam(params.next);
+  const next =
+    nextParam && nextParam.startsWith("/") && !nextParam.startsWith("//") ? nextParam : undefined;
+  const signInHref = next ? `/login?next=${encodeURIComponent(next)}` : "/login";
+
   return (
     <AuthShell
       title="Check your email"
@@ -12,18 +28,19 @@ export default function VerifyNoticePage() {
       footer={
         <>
           Already verified?{" "}
-          <Link href="/login" className="font-medium text-primary hover:underline">
+          <Link href={signInHref} className="font-medium text-primary hover:underline">
             Sign in
           </Link>
         </>
       }
     >
-      <div className="space-y-3 text-sm text-muted-foreground">
+      <div className="space-y-4 text-sm text-muted-foreground">
         <p>
-          Open the email and tap the verification link. Once verified, you can sign
-          in, join a class, and submit assignments.
+          Open the email and tap the verification link. Once verified, you&rsquo;ll be
+          taken straight to your class to submit work and earn XP.
         </p>
-        <p>Didn&apos;t get it? Check your spam folder, or try signing up again.</p>
+        <p>Didn&rsquo;t get it? Check your spam folder, then resend below.</p>
+        <ResendVerification initialEmail={email} next={next} />
       </div>
     </AuthShell>
   );

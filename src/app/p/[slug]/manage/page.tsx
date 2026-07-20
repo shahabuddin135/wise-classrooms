@@ -59,7 +59,7 @@ export default async function ManagePage({ params, searchParams }: Props) {
         members={members}
         invites={invites}
         audit={auditRows}
-        autoTourKey={view.isOwner ? `wp-tour-${portalId}` : undefined}
+        autoTourKey="wp-onboarded-hub"
       />
     </>
   );
