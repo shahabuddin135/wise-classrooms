@@ -15,17 +15,24 @@ export function PokeBoard({
   teachers,
   canPoke,
   currentUserId,
+  collapsibleAfter,
 }: {
   portalId: string;
   teachers: PokeTeacher[];
   canPoke: boolean;
   currentUserId?: string;
+  /** When set, show only this many rows with a "View all" toggle (mobile). */
+  collapsibleAfter?: number;
 }) {
   const [board, setBoard] = useState(teachers);
   const [pending, start] = useTransition();
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [expanded, setExpanded] = useState(false);
 
   if (board.length === 0) return null;
+
+  const collapses = typeof collapsibleAfter === "number" && board.length > collapsibleAfter;
+  const visible = collapses && !expanded ? board.slice(0, collapsibleAfter) : board;
 
   function resort(list: PokeTeacher[]): PokeTeacher[] {
     return [...list].sort((a, b) => b.pokes - a.pokes || a.displayName.localeCompare(b.displayName));
@@ -60,20 +67,34 @@ export function PokeBoard({
   const leader = board[0];
 
   return (
-    <section aria-labelledby="poke-heading" className="rounded-2xl border bg-card p-4 shadow-elev1 sm:p-5">
+    <section
+      aria-labelledby="poke-heading"
+      className="rounded-2xl border p-4 shadow-elev1 sm:p-5"
+      style={{ backgroundColor: "#faf4ff", borderColor: "#e4d0fb" }}
+    >
       <div className="mb-3 flex items-center gap-2">
-        <Hand className="h-5 w-5 text-accent" aria-hidden />
+        <Hand className="h-5 w-5" style={{ color: "#8755ce" }} aria-hidden />
         <h2 id="poke-heading" className="text-lg font-semibold tracking-tight">
           Poke your teacher
         </h2>
+        {collapses ? (
+          <button
+            type="button"
+            onClick={() => setExpanded((v) => !v)}
+            aria-expanded={expanded}
+            className="ml-auto rounded-full px-2.5 py-1 text-sm font-semibold text-primary hover:bg-primary-soft"
+          >
+            {expanded ? "Show less" : `View all (${board.length})`}
+          </button>
+        ) : null}
       </div>
-      <ul className="space-y-2">
-        {board.map((t, i) => {
+      <ul className="divide-y overflow-hidden rounded-xl border bg-card">
+        {visible.map((t, i) => {
           const isLeader = !!leader && leader.pokes > 0 && t.userId === leader.userId;
           return (
             <li
               key={t.userId}
-              className="flex items-center gap-3 rounded-xl border bg-background/40 p-2.5"
+              className="flex items-center gap-3 px-3 py-2.5"
             >
               <span className="relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary-soft text-sm font-semibold text-primary">
                 {t.avatarUrl ? (

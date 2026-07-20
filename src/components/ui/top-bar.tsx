@@ -12,9 +12,11 @@ import { PresenceBeacon } from "@/components/presence-beacon";
 export async function TopBar({
   right,
   brandHref = "/",
+  wide = false,
 }: {
   right?: React.ReactNode;
   brandHref?: string;
+  wide?: boolean;
 }) {
   const user = await getUser();
   let displayName = user?.email?.split("@")[0] ?? "";
@@ -33,6 +35,7 @@ export async function TopBar({
   return (
     <AppBar
       brandHref={brandHref}
+      wide={wide}
       right={
         <>
           {right}
