@@ -36,6 +36,8 @@ import {
 import type { Announcement, Resource, MediaItem } from "@/lib/data/content";
 import type { Assignment } from "@/lib/data/assignments";
 import type { ActionResult } from "@/lib/errors";
+import { createClient } from "@/lib/supabase/client";
+import { publicAssetUrl } from "@/lib/storage-url";
 
 type Tab = "announcements" | "assignments" | "resources" | "media";
 const TABS: { id: Tab; label: string }[] = [
@@ -473,8 +475,26 @@ function ResourceForm({ portalId, item, onDone }: { portalId: string; item?: Res
   );
 }
 
+type MediaSourceKind = "youtube" | "image_url" | "image_upload" | "video_file";
+
+const MAX_MEDIA_IMAGE_BYTES = 5 * 1024 * 1024;
+const IMAGE_TYPES: Record<string, string> = {
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+  "image/gif": "gif",
+};
+
+function initialMediaSource(item?: MediaItem): MediaSourceKind {
+  if (item?.media_type === "embed") return "youtube";
+  if (item?.media_type === "video_file") return "video_file";
+  return item?.source_url ? "image_url" : "image_upload";
+}
+
 function MediaForm({ portalId, item, onDone }: { portalId: string; item?: MediaItem; onDone: () => void }) {
   const { pending, formError, fieldErrors, submit } = useCreate();
+  const [sourceKind, setSourceKind] = useState<MediaSourceKind>(() => initialMediaSource(item));
+
   return (
     <form className="space-y-4" onSubmit={(e) => {
       e.preventDefault();
@@ -484,16 +504,166 @@ function MediaForm({ portalId, item, onDone }: { portalId: string; item?: MediaI
         caption: String(fd.get("caption") ?? "") || undefined,
         category: String(fd.get("category") ?? "") || undefined,
       };
-      submit(() => item
-        ? updateMediaAction(portalId, item.id, common)
-        : createMediaAction(portalId, { ...common, media_type: "embed", source_url: String(fd.get("source_url") ?? ""), status: fd.get("publish") === "on" ? "published" : "draft" }),
-        onDone);
+
+      submit(async (): Promise<ActionResult<unknown>> => {
+        let uploadedPath: string | null = null;
+        let mediaType: "image" | "video_file" | "embed";
+        let sourceUrl: string | null = null;
+        let storagePath: string | null = null;
+
+        if (sourceKind === "youtube") {
+          mediaType = "embed";
+          sourceUrl = String(fd.get("source_url") ?? "");
+        } else if (sourceKind === "image_url") {
+          mediaType = "image";
+          sourceUrl = String(fd.get("source_url") ?? "");
+        } else if (sourceKind === "video_file") {
+          mediaType = "video_file";
+          storagePath = item?.storage_path ?? null;
+        } else {
+          mediaType = "image";
+          const selected = fd.get("image_file");
+          const file = selected instanceof File && selected.size > 0 ? selected : null;
+
+          if (!file && item?.media_type === "image" && item.storage_path) {
+            storagePath = item.storage_path;
+          } else if (!file) {
+            return {
+              ok: false,
+              code: "VALIDATION_ERROR",
+              message: "Choose an image to upload.",
+              fieldErrors: { image_file: ["Choose a JPG, PNG, WebP, or GIF image."] },
+            };
+          } else {
+            const ext = IMAGE_TYPES[file.type];
+            if (!ext) {
+              return {
+                ok: false,
+                code: "VALIDATION_ERROR",
+                message: "Choose a JPG, PNG, WebP, or GIF image.",
+                fieldErrors: { image_file: ["This image format isn't supported."] },
+              };
+            }
+            if (file.size > MAX_MEDIA_IMAGE_BYTES) {
+              return {
+                ok: false,
+                code: "VALIDATION_ERROR",
+                message: "Image must be 5 MB or smaller.",
+                fieldErrors: { image_file: ["Maximum file size is 5 MB."] },
+              };
+            }
+
+            uploadedPath = `${portalId}/media/${crypto.randomUUID()}.${ext}`;
+            const supabase = createClient();
+            const { error } = await supabase.storage
+              .from("public_assets")
+              .upload(uploadedPath, file, {
+                cacheControl: "3600",
+                contentType: file.type,
+                upsert: false,
+              });
+            if (error) {
+              return {
+                ok: false,
+                code: "SERVER_ERROR",
+                message: "The image upload failed. Please try again.",
+              };
+            }
+            storagePath = uploadedPath;
+          }
+        }
+
+        const data = {
+          ...common,
+          media_type: mediaType,
+          source_url: sourceUrl,
+          storage_path: storagePath,
+        };
+        const result = item
+          ? await updateMediaAction(portalId, item.id, data)
+          : await createMediaAction(portalId, {
+              ...data,
+              source_url: sourceUrl ?? undefined,
+              storage_path: storagePath ?? undefined,
+              status: fd.get("publish") === "on" ? "published" : "draft",
+            });
+
+        if (!result.ok && uploadedPath) {
+          await createClient().storage.from("public_assets").remove([uploadedPath]);
+        } else if (
+          result.ok &&
+          item?.storage_path &&
+          item.storage_path !== storagePath
+        ) {
+          // The database now points elsewhere, so remove the replaced public
+          // asset. Failure is non-fatal: the media item itself was saved.
+          await createClient().storage.from("public_assets").remove([item.storage_path]);
+        }
+        return result;
+      }, onDone);
     }}>
       <FormError message={formError} />
-      {!item ? <p className="text-sm text-muted-foreground">Paste a YouTube link to embed a video.</p> : null}
+      <p className="text-sm text-muted-foreground">
+        Add a YouTube video, link directly to an image, or upload an image from your device.
+      </p>
       <div><Label htmlFor="title">Title</Label><Input id="title" name="title" defaultValue={item?.title} required /></div>
-      {!item ? (
-        <div><Label htmlFor="source_url">YouTube URL</Label><Input id="source_url" name="source_url" type="url" required aria-invalid={!!fieldErrors.source_url} /><FieldError id="e" messages={fieldErrors.source_url} /></div>
+      <div>
+        <Label htmlFor="media_source_kind">Media source</Label>
+        <Select
+          id="media_source_kind"
+          value={sourceKind}
+          onChange={(event) => setSourceKind(event.target.value as MediaSourceKind)}
+        >
+          <option value="youtube">YouTube video</option>
+          <option value="image_url">Image link</option>
+          <option value="image_upload">Upload image</option>
+          {item?.media_type === "video_file" ? <option value="video_file">Current uploaded video</option> : null}
+        </Select>
+      </div>
+      {sourceKind === "youtube" || sourceKind === "image_url" ? (
+        <div>
+          <Label htmlFor="source_url">
+            {sourceKind === "youtube" ? "YouTube URL" : "Direct image URL"}
+          </Label>
+          <Input
+            id="source_url"
+            name="source_url"
+            type="url"
+            placeholder={sourceKind === "youtube" ? "https://youtu.be/…" : "https://example.com/image.jpg"}
+            defaultValue={item?.source_url ?? ""}
+            required
+            aria-invalid={!!fieldErrors.source_url}
+            aria-describedby="media-source-error"
+          />
+          <FieldError id="media-source-error" messages={fieldErrors.source_url} />
+        </div>
+      ) : sourceKind === "image_upload" ? (
+        <div className="space-y-2">
+          {item?.media_type === "image" && item.storage_path ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={publicAssetUrl(item.storage_path) ?? ""}
+              alt="Current media"
+              className="max-h-36 rounded-lg border object-cover"
+            />
+          ) : null}
+          <Label htmlFor="image_file">
+            {item?.storage_path ? "Replace image (optional)" : "Image file"}
+          </Label>
+          <Input
+            id="image_file"
+            name="image_file"
+            type="file"
+            accept="image/jpeg,image/png,image/webp,image/gif"
+            required={!item?.storage_path}
+            aria-invalid={!!fieldErrors.image_file}
+            aria-describedby="media-image-help media-image-error"
+          />
+          <p id="media-image-help" className="text-xs text-muted-foreground">
+            JPG, PNG, WebP, or GIF, up to 5 MB.
+          </p>
+          <FieldError id="media-image-error" messages={fieldErrors.image_file} />
+        </div>
       ) : null}
       <div><Label htmlFor="caption">Caption</Label><Input id="caption" name="caption" defaultValue={item?.caption ?? ""} /></div>
       <div><Label htmlFor="category">Category</Label><Input id="category" name="category" defaultValue={item?.category ?? ""} /></div>

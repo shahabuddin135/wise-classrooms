@@ -27,7 +27,7 @@ const secureCookie = process.env.NODE_ENV === "production";
 // Auth throttles are per-IP. A whole class often shares one public IP (school
 // NAT), so these ceilings are generous enough for a 30-40 student cohort to sign
 // up / sign in together within a window while still capping single-IP abuse.
-const SIGNUP_MAX_PER_IP = 40; // per hour
+const SIGNUP_MAX_PER_IP = 100; // per hour
 const LOGIN_MAX_PER_IP = 40; // per 15 min
 const RESEND_MAX_PER_IP = 20; // per hour
 const RESEND_MAX_PER_EMAIL = 4; // per hour — don't let one inbox get spammed
@@ -61,10 +61,15 @@ async function rememberConfirmationNext(next: string): Promise<void> {
 }
 
 /**
- * AUTH-01 — Sign up. Sends a verification email. Returns a generic success even
- * for already-registered emails (Supabase obscures this) to avoid user enumeration.
+ * AUTH-01 — Sign up. Supabase returns a session immediately when email
+ * confirmation is disabled; otherwise it sends a verification email and returns
+ * no session. The client uses this live result so its next screen always matches
+ * the project's current Auth setting.
  */
-export async function signupAction(input: unknown, next?: string): Promise<ActionResult> {
+export async function signupAction(
+  input: unknown,
+  next?: string
+): Promise<ActionResult<{ requiresEmailConfirmation: boolean }>> {
   return actionGuard(async () => {
     await rateLimitByIp("signup", SIGNUP_MAX_PER_IP, 3600);
     const data = parseInput(signupSchema, input);
@@ -74,7 +79,7 @@ export async function signupAction(input: unknown, next?: string): Promise<Actio
     const confirmation = confirmationRedirect(next);
 
     const supabase = await createClient();
-    const { error } = await supabase.auth.signUp({
+    const { data: authData, error } = await supabase.auth.signUp({
       email: data.email,
       password: data.password,
       options: {
@@ -86,21 +91,41 @@ export async function signupAction(input: unknown, next?: string): Promise<Actio
       // Surface deliverability problems clearly — at scale the most common cause
       // is the email provider's send limit, not the user's input. Never reveal
       // whether the address already exists (Supabase obscures that on its own).
-      if (error.status === 429 || /rate limit|too many/i.test(error.message)) {
+      const emailQuotaReached =
+        error.code === "over_email_send_rate_limit" ||
+        /email.*rate limit|rate limit.*email/i.test(error.message);
+      if (emailQuotaReached) {
+        console.warn("Supabase blocked signup", {
+          status: error.status,
+          code: error.code,
+        });
         throw new AppError(
           "RATE_LIMITED",
-          "We're sending a lot of verification emails right now. Please wait a minute and try again."
+          "Verification email quota reached. This is the project's Email Sent/SMTP limit, not the sign-up limit. Please contact the administrator."
         );
       }
-      if (/email/i.test(error.message) && /(send|smtp|deliver)/i.test(error.message)) {
+      if (error.status === 429 || error.code === "over_request_rate_limit") {
+        throw new AppError(
+          "RATE_LIMITED",
+          "Too many signup requests were made from this network. Please wait a few minutes and try again."
+        );
+      }
+      if (
+        error.code === "email_address_not_authorized" ||
+        (/email/i.test(error.message) && /(send|smtp|deliver|authorized)/i.test(error.message))
+      ) {
         throw new AppError(
           "SERVER_ERROR",
-          "We couldn't send the verification email. Please try again shortly."
+          "Verification emails aren't configured for public addresses. Please contact the administrator."
         );
       }
       throw new AppError("VALIDATION_ERROR", "Could not create your account. Please try again.");
     }
-    await rememberConfirmationNext(confirmation.next);
+    const requiresEmailConfirmation = !authData.session;
+    await rememberConfirmationNext(
+      requiresEmailConfirmation ? confirmation.next : "/"
+    );
+    return { requiresEmailConfirmation };
   });
 }
 

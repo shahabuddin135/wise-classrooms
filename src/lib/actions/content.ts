@@ -214,6 +214,12 @@ export async function createMediaAction(
     const user = await assertAdmin(portalId);
     const data = parseInput(mediaCreateSchema, input);
 
+    if (data.storage_path && data.storage_path.split("/")[0] !== portalId) {
+      throw new AppError("VALIDATION_ERROR", "That uploaded file isn't valid for this portal.", {
+        storage_path: ["Upload the image again."],
+      });
+    }
+
     let sourceUrl = data.source_url ?? null;
     if (data.media_type === "embed") {
       const parsed = data.source_url ? parseEmbed(data.source_url) : null;
@@ -254,10 +260,25 @@ export async function updateMediaAction(
   return actionGuard(async () => {
     await assertAdmin(portalId);
     const data = parseInput(mediaUpdateSchema, input);
+    if (data.storage_path && data.storage_path.split("/")[0] !== portalId) {
+      throw new AppError("VALIDATION_ERROR", "That uploaded file isn't valid for this portal.", {
+        storage_path: ["Upload the image again."],
+      });
+    }
+    let sourceUrl = data.source_url;
+    if (data.media_type === "embed") {
+      const parsed = data.source_url ? parseEmbed(data.source_url) : null;
+      if (!parsed) {
+        throw new AppError("VALIDATION_ERROR", "That embed link isn't supported.", {
+          source_url: ["Enter a valid YouTube link."],
+        });
+      }
+      sourceUrl = parsed.embedUrl;
+    }
     const supabase = await createClient();
     const { error } = await supabase
       .from("media_items")
-      .update(data)
+      .update({ ...data, source_url: sourceUrl })
       .eq("id", id)
       .eq("portal_id", portalId);
     if (error) serverError();
