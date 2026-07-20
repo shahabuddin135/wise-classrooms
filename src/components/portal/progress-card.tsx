@@ -60,9 +60,9 @@ export function ProgressCard({
                 >
                   {b.icon && /^https?:\/\//.test(b.icon) ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={b.icon} alt="" className="h-4 w-4 rounded-sm object-contain" />
+                    <img src={b.icon} alt="" className="h-6 w-6 object-contain" />
                   ) : (
-                    <Award className="h-4 w-4 text-primary" aria-hidden />
+                    <Award className="h-5 w-5 text-primary" aria-hidden />
                   )}
                   {b.name}
                 </li>

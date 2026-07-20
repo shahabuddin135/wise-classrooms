@@ -16,9 +16,20 @@ const IMPORTANCE: Record<string, { label: string; className: string }> = {
   urgent: { label: "Urgent", className: "bg-warning/10 text-warning" },
 };
 
+// Section artwork (Cloudinary). Transparent "removebg" versions are used so they
+// sit cleanly on the gradient headers.
+const CLOUD = "https://res.cloudinary.com/dqkt0g0he/image/upload";
+const SECTION_ART = {
+  announcement: `${CLOUD}/v1784578545/announcement_lxp8qo.png`,
+  assignment: `${CLOUD}/v1784578541/assignment-removebg-preview_pyejmc.png`,
+  resources: `${CLOUD}/v1784578541/resources-removebg-preview_zklopo.png`,
+  media: `${CLOUD}/v1784578541/media-removebg-preview_elmro0.png`,
+  leaderboard: `${CLOUD}/v1784578541/leaderboard-removebg-preview_zpiqgb.png`,
+} as const;
+
 const SECTION_THEMES = {
   announcements: {
-    art: "/section-art/announcement.png",
+    art: SECTION_ART.announcement,
     eyebrow: "Class updates",
     description: "News, reminders, and important notices",
     shell: "border-pink-200/80",
@@ -27,7 +38,7 @@ const SECTION_THEMES = {
     glow: "bg-pink-300/35",
   },
   assignments: {
-    art: "/section-art/assignment.png",
+    art: SECTION_ART.assignment,
     eyebrow: "Your work",
     description: "Tasks, due dates, submissions, and XP",
     shell: "border-blue-200/80",
@@ -36,7 +47,7 @@ const SECTION_THEMES = {
     glow: "bg-blue-300/35",
   },
   resources: {
-    art: "/section-art/resources.png",
+    art: SECTION_ART.resources,
     eyebrow: "Learning library",
     description: "Useful links, files, references, and tools",
     shell: "border-teal-200/80",
@@ -45,7 +56,7 @@ const SECTION_THEMES = {
     glow: "bg-teal-300/35",
   },
   media: {
-    art: "/section-art/media.png",
+    art: SECTION_ART.media,
     eyebrow: "Watch and explore",
     description: "Videos, images, and class highlights",
     shell: "border-violet-200/80",
@@ -83,15 +94,15 @@ function SectionFrame({
             {theme.description}
           </p>
         </div>
-        <div className="absolute -right-2 bottom-0 h-36 w-36 sm:right-4 sm:h-40 sm:w-40" aria-hidden>
-          <span className={`absolute inset-5 rounded-full blur-2xl ${theme.glow}`} />
+        <div className="absolute right-2 bottom-2 h-[86px] w-[86px] sm:right-6 sm:h-24 sm:w-24" aria-hidden>
+          <span className={`absolute inset-3 rounded-full blur-2xl ${theme.glow}`} />
           <Image
             src={theme.art}
             alt=""
-            width={200}
-            height={200}
-            sizes="(max-width: 640px) 144px, 160px"
-            className="relative h-full w-full object-contain mix-blend-multiply"
+            width={140}
+            height={140}
+            sizes="(max-width: 640px) 86px, 96px"
+            className="relative h-full w-full object-contain"
           />
         </div>
       </header>
@@ -340,7 +351,8 @@ export async function PortalSections({
       {/* Leaderboard */}
       {allTime.visible ? (
         <section id="leaderboard" aria-labelledby="leaderboard-heading" className="scroll-mt-32">
-          <h2 id="leaderboard-heading" className="mb-3 text-xl font-semibold tracking-tight">
+          <h2 id="leaderboard-heading" className="mb-3 flex items-center gap-2 text-xl font-semibold tracking-tight">
+            <Image src={SECTION_ART.leaderboard} alt="" width={40} height={40} className="h-7 w-7 object-contain" aria-hidden />
             Leaderboard
           </h2>
           <LeaderboardSection weekly={weekly} allTime={allTime} currentUserId={user?.id} />
