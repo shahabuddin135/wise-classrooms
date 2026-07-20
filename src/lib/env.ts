@@ -22,6 +22,22 @@ const publishableKey =
   process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ??
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
+/**
+ * Absolute site origin used to build email-confirmation and invite links.
+ * Priority: explicit NEXT_PUBLIC_SITE_URL → Vercel's stable production domain →
+ * the per-deployment Vercel URL → localhost. The VERCEL_* vars are only present
+ * server-side (where these links are actually built), so on Vercel this resolves
+ * to your real domain even if NEXT_PUBLIC_SITE_URL was never set.
+ */
+function resolveSiteUrl(): string {
+  const explicit = process.env.NEXT_PUBLIC_SITE_URL;
+  if (explicit) return explicit.replace(/\/+$/, "");
+  const vercel =
+    process.env.VERCEL_PROJECT_PRODUCTION_URL ?? process.env.VERCEL_URL;
+  if (vercel) return `https://${vercel.replace(/\/+$/, "")}`;
+  return "http://localhost:3000";
+}
+
 export const publicEnv = {
   supabaseUrl: required(
     "NEXT_PUBLIC_SUPABASE_URL",
@@ -32,7 +48,7 @@ export const publicEnv = {
     "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY (or NEXT_PUBLIC_SUPABASE_ANON_KEY)",
     publishableKey
   ),
-  siteUrl: process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
+  siteUrl: resolveSiteUrl(),
 };
 
 /**

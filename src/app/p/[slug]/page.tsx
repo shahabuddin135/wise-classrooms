@@ -12,6 +12,7 @@ import { Chip } from "@/components/ui/chip";
 import { ProgressCard } from "@/components/portal/progress-card";
 import { PortalSections } from "@/components/portal/portal-sections";
 import { SectionNav } from "@/components/portal/section-nav";
+import { ClassTour } from "@/components/portal/onboarding-tour";
 import { JoinControls } from "./join-controls";
 import { ShareButton } from "./share-button";
 import { MemberActions } from "./member-actions";
@@ -49,7 +50,7 @@ export default async function PortalPage({ params }: Props) {
             <ShareButton />
             {isAdmin ? (
               <Button asChild size="sm" variant="tonal">
-                <Link href={`/p/${portal.slug}/manage`}>
+                <Link id="tour-manage" href={`/p/${portal.slug}/manage`}>
                   <Settings2 className="h-4 w-4" /> Manage
                 </Link>
               </Button>
@@ -57,6 +58,8 @@ export default async function PortalPage({ params }: Props) {
           </>
         }
       />
+
+      {user ? <ClassTour autoKey={`wp-class-tour-${portal.id}`} /> : null}
 
       <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
         {portal.cover_path ? (
@@ -123,8 +126,14 @@ export default async function PortalPage({ params }: Props) {
             </div>
           </aside>
           <div className="min-w-0">
-            {isActiveMember && progress ? <ProgressCard progress={progress} badges={badges} /> : null}
-            <PortalSections portalId={portal.id} slug={portal.slug} />
+            {isActiveMember && progress ? (
+              <div id="tour-progress">
+                <ProgressCard progress={progress} badges={badges} />
+              </div>
+            ) : null}
+            <div id="tour-portal-sections">
+              <PortalSections portalId={portal.id} slug={portal.slug} />
+            </div>
             {isActiveMember && role ? (
               <MemberActions portalId={portal.id} role={role} nameMode={portal.leaderboard_name_mode} />
             ) : null}

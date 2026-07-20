@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getInviteInfo } from "@/lib/data/invites";
+import { getPortalBySlug } from "@/lib/data/portals";
 import { getUser } from "@/lib/auth/permissions";
 import { AuthShell } from "@/components/auth/auth-shell";
 import { Button } from "@/components/ui/button";
@@ -45,12 +46,46 @@ export default async function InvitePage({ params }: Props) {
     );
   }
 
+  // Already in this class? Don't re-redeem — send them straight in. An admin
+  // link still lets an existing student accept (to be promoted), so only treat
+  // same-or-higher standing as "already a member".
+  const existing = await getPortalBySlug(info.portalSlug);
+  const currentRole =
+    existing?.membership.kind === "member" && existing.membership.status === "active"
+      ? existing.membership.role
+      : null;
+  const alreadyIn =
+    currentRole === "owner" ||
+    currentRole === "admin" ||
+    (currentRole === "student" && info.role === "student");
+
+  if (alreadyIn) {
+    return (
+      <AuthShell
+        title={`You're already in ${info.portalName}`}
+        subtitle={`You're a ${currentRole} in this class — no need to use this link again.`}
+      >
+        <Button asChild className="w-full">
+          <Link href={`/p/${info.portalSlug}`}>Open class</Link>
+        </Button>
+      </AuthShell>
+    );
+  }
+
+  const promoting = currentRole === "student" && info.role === "admin";
   return (
     <AuthShell
       title={`Join ${info.portalName}`}
-      subtitle={`You've been invited to join as ${roleLabel}.`}
+      subtitle={
+        promoting
+          ? "Accept to become a co-teacher of this class."
+          : `You've been invited to join as ${roleLabel}.`
+      }
     >
-      <AcceptButton token={token} label={`Join as ${info.role === "admin" ? "co-teacher" : "student"}`} />
+      <AcceptButton
+        token={token}
+        label={promoting ? "Become a co-teacher" : `Join as ${info.role === "admin" ? "co-teacher" : "student"}`}
+      />
     </AuthShell>
   );
 }

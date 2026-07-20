@@ -29,8 +29,15 @@ export async function createInviteAction(
     }
     const user = await requireVerified();
     const token = randomBytes(18).toString("base64url");
-    const expiresAt = data.expires_in_days
-      ? new Date(Date.now() + data.expires_in_days * 86400000).toISOString()
+
+    // Co-teacher (admin) links are sensitive: default them to single-use and a
+    // 7-day expiry so they self-invalidate once the co-teacher joins. Student
+    // links stay shareable (unlimited, non-expiring) so one link fits a class.
+    const isAdminInvite = data.role === "admin";
+    const expiresInDays = data.expires_in_days ?? (isAdminInvite ? 7 : undefined);
+    const maxUses = data.max_uses ?? (isAdminInvite ? 1 : null);
+    const expiresAt = expiresInDays
+      ? new Date(Date.now() + expiresInDays * 86400000).toISOString()
       : null;
 
     const admin = createAdminClient();
@@ -40,7 +47,7 @@ export async function createInviteAction(
       role: data.role,
       created_by: user.id,
       expires_at: expiresAt,
-      max_uses: data.max_uses ?? null,
+      max_uses: maxUses,
     });
     if (error) throw new AppError("SERVER_ERROR", "Could not create the invite.");
     return { token, url: `${publicEnv.siteUrl}/invite/${token}` };

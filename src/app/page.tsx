@@ -71,7 +71,12 @@ export default async function LandingPage() {
       </main>
 
       <footer className="border-t py-8 text-center text-sm text-muted-foreground">
-        Wise Portals — simple to a child, useful to a teacher, safe to an owner.
+        <p>Wise Portals — simple to a child, useful to a teacher, safe to an owner.</p>
+        <p className="mt-2">
+          <Link href="/privacy" className="font-medium text-primary hover:underline">
+            Privacy Policy
+          </Link>
+        </p>
       </footer>
     </>
   );
