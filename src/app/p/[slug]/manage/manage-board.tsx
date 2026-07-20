@@ -123,7 +123,7 @@ export function ManageBoard({
       </div>
 
       <div className="mb-4 flex justify-end">
-        <Button size="sm" onClick={() => setDialog(tab)}>
+        <Button id="tour-add" size="sm" onClick={() => setDialog(tab)}>
           <Plus className="h-4 w-4" /> Add {TABS.find((t) => t.id === tab)!.label.replace(/s$/, "")}
         </Button>
       </div>
@@ -258,9 +258,6 @@ export function ManageBoard({
         ) : null}
       </Dialog>
 
-      <p className="mt-6 text-center text-sm">
-        <a href={`/p/${slug}`} className="text-primary hover:underline">← Back to portal</a>
-      </p>
     </div>
   );
 }

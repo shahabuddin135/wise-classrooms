@@ -1,73 +1,66 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { getPortalBySlug } from "@/lib/data/portals";
+import { getPortalBySlug, getPortalMembers } from "@/lib/data/portals";
 import { listAnnouncements, listResources, listMedia } from "@/lib/data/content";
 import { listAssignments } from "@/lib/data/assignments";
-import { Settings2 } from "lucide-react";
+import { getAuditLog } from "@/lib/data/audit";
+import { listInvites } from "@/lib/data/invites";
 import { TopBar } from "@/components/ui/top-bar";
-import { Button } from "@/components/ui/button";
-import { OnboardingChecklist } from "@/components/portal/onboarding-checklist";
-import { ManageBoard } from "./manage-board";
+import { PortalAdminHub } from "./portal-admin-hub";
 
-export const metadata: Metadata = { title: "Manage portal" };
+export const metadata: Metadata = { title: "Manage class" };
 
-type Props = { params: Promise<{ slug: string }> };
+type Props = {
+  params: Promise<{ slug: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+};
 
-export default async function ManagePage({ params }: Props) {
+export default async function ManagePage({ params, searchParams }: Props) {
   const { slug } = await params;
   const view = await getPortalBySlug(slug);
   if (!view) notFound();
   if (!view.isAdmin) redirect(`/p/${slug}`);
 
   const portalId = view.portal.id;
-  const [announcements, assignmentItems, resources, media] = await Promise.all([
-    listAnnouncements(portalId),
-    listAssignments(portalId),
-    listResources(portalId),
-    listMedia(portalId),
-  ]);
+  const tabParam = (await searchParams).tab;
+  const rawTab = Array.isArray(tabParam) ? tabParam[0] : tabParam;
+  const initialTab =
+    rawTab === "members" ? "members" : rawTab === "settings" && view.isOwner ? "settings" : "content";
+
+  const [announcements, assignmentItems, resources, media, members, invites, audit] =
+    await Promise.all([
+      listAnnouncements(portalId),
+      listAssignments(portalId),
+      listResources(portalId),
+      listMedia(portalId),
+      getPortalMembers(portalId),
+      listInvites(portalId),
+      view.isOwner ? getAuditLog(portalId, 30) : Promise.resolve([]),
+    ]);
+
+  const auditRows = audit.map((a) => ({
+    action: a.action,
+    actor: a.actor_display,
+    created_at: a.created_at,
+  }));
 
   return (
     <>
-      <TopBar
-        brandHref={`/p/${slug}`}
-        right={
-          view.isOwner ? (
-            <Button asChild size="sm" variant="outline">
-              <Link href={`/p/${slug}/settings`}><Settings2 className="h-4 w-4" /> Settings</Link>
-            </Button>
-          ) : null
-        }
+      <TopBar brandHref="/me" />
+      <PortalAdminHub
+        slug={slug}
+        portal={view.portal}
+        isOwner={view.isOwner}
+        initialTab={initialTab}
+        announcements={announcements}
+        assignments={assignmentItems.map((i) => i.assignment)}
+        resources={resources}
+        media={media}
+        members={members}
+        invites={invites}
+        audit={auditRows}
+        autoTourKey={view.isOwner ? `wp-tour-${portalId}` : undefined}
       />
-      <main className="mx-auto max-w-3xl px-5 py-8">
-        <div className="mb-6">
-          <h1 className="text-2xl font-bold tracking-tight">Manage {view.portal.name}</h1>
-          <p className="text-sm text-muted-foreground">
-            Add and publish content. Drafts are only visible to you and other admins.
-          </p>
-        </div>
-
-        {view.isOwner ? (
-          <OnboardingChecklist
-            steps={[
-              { label: "Choose who can see and join your portal", done: view.portal.visibility !== "private" || view.portal.join_mode !== "code", href: `/p/${slug}/settings` },
-              { label: "Post a welcome announcement", done: announcements.length > 0 },
-              { label: "Create your first assignment", done: assignmentItems.length > 0 },
-              { label: "Add a resource or two", done: resources.length > 0 },
-            ]}
-          />
-        ) : null}
-
-        <ManageBoard
-          portalId={portalId}
-          slug={slug}
-          announcements={announcements}
-          assignments={assignmentItems.map((i) => i.assignment)}
-          resources={resources}
-          media={media}
-        />
-      </main>
     </>
   );
 }

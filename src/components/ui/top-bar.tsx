@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LayoutGrid } from "lucide-react";
 import { getUser } from "@/lib/auth/permissions";
 import { createClient } from "@/lib/supabase/server";
 import { AppBar } from "./app-bar";
@@ -34,7 +35,12 @@ export async function TopBar({
         <>
           {right}
           {user ? (
-            <AccountMenu displayName={displayName} email={user.email ?? ""} avatarPath={avatarPath} />
+            <>
+              <Button asChild variant="ghost" size="sm" className="hidden sm:inline-flex">
+                <Link href="/me"><LayoutGrid className="h-4 w-4" /> My portals</Link>
+              </Button>
+              <AccountMenu displayName={displayName} email={user.email ?? ""} avatarPath={avatarPath} />
+            </>
           ) : (
             <>
               <Button asChild variant="ghost" size="sm">

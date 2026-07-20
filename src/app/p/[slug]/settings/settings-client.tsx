@@ -12,14 +12,12 @@ import { ReauthDialog } from "@/components/auth/reauth-dialog";
 import {
   updatePresentationAction,
   updateSettingsAction,
-  regenerateCodeAction,
   transferOwnershipAction,
   softDeletePortalAction,
   restorePortalAction,
   purgePortalAction,
   exportPortalAction,
 } from "@/lib/actions/portals";
-import { changeRoleAction, setMemberStatusAction } from "@/lib/actions/members";
 import { createBadgeAction, adjustXpAction } from "@/lib/actions/gamification";
 import { setPortalImageAction } from "@/lib/actions/uploads";
 import { ImageUpload } from "@/components/ui/image-upload";
@@ -39,7 +37,6 @@ export function SettingsClient({
   const router = useRouter();
   const [pending, start] = useTransition();
   const [msg, setMsg] = useState<string | null>(null);
-  const [newCode, setNewCode] = useState<string | null>(null);
   const [reauth, setReauth] = useState<null | (() => void)>(null);
 
   const run = (fn: () => Promise<ActionResult<unknown>>, ok?: string) =>
@@ -145,63 +142,6 @@ export function SettingsClient({
             </div>
             <Button type="submit" disabled={pending}>Save settings</Button>
           </form>
-        </CardContent>
-      </Card>
-
-      {/* Class code */}
-      <Card>
-        <CardHeader><CardTitle>Class code</CardTitle>
-          <CardDescription>Students use this to join. Regenerating replaces the old one.</CardDescription></CardHeader>
-        <CardContent className="flex flex-wrap items-center gap-3">
-          {newCode ? (
-            <Chip tone="primary" className="font-mono text-base">{newCode}</Chip>
-          ) : (
-            <span className="text-sm text-muted-foreground">Code is hidden for security.</span>
-          )}
-          <Button variant="outline" disabled={pending} onClick={() =>
-            start(async () => {
-              const res = await regenerateCodeAction(portal.id);
-              if (res.ok) setNewCode(res.data.classCode); else setMsg(res.message);
-            })}>
-            Regenerate code
-          </Button>
-        </CardContent>
-      </Card>
-
-      {/* Members */}
-      <Card>
-        <CardHeader><CardTitle>Members</CardTitle>
-          <CardDescription>{members.length} member{members.length === 1 ? "" : "s"}.</CardDescription></CardHeader>
-        <CardContent>
-          <ul className="divide-y">
-            {members.map((m) => (
-              <li key={m.user_id} className="flex flex-wrap items-center gap-2 py-2.5">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary-soft text-xs font-semibold text-primary" aria-hidden>
-                  {m.avatar_url ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={publicAssetUrl(m.avatar_url)!} alt="" className="h-full w-full object-cover" />
-                  ) : (
-                    m.display_name.slice(0, 1).toUpperCase()
-                  )}
-                </span>
-                <span className="min-w-0 flex-1 truncate text-sm font-medium">{m.display_name}</span>
-                <Chip tone={m.role === "owner" ? "success" : m.role === "admin" ? "primary" : "neutral"} className="capitalize">{m.role}</Chip>
-                {m.status !== "active" ? <Chip tone="warning" className="capitalize">{m.status}</Chip> : null}
-                {m.role !== "owner" ? (
-                  <div className="flex gap-1">
-                    <Button size="sm" variant="ghost" disabled={pending}
-                      onClick={() => run(() => changeRoleAction(portal.id, { user_id: m.user_id, role: m.role === "admin" ? "student" : "admin" }), "Role updated.")}>
-                      {m.role === "admin" ? "Make student" : "Make admin"}
-                    </Button>
-                    <Button size="sm" variant="ghost" disabled={pending}
-                      onClick={() => run(() => setMemberStatusAction(portal.id, { user_id: m.user_id, status: m.status === "suspended" ? "active" : "suspended" }), "Updated.")}>
-                      {m.status === "suspended" ? "Reactivate" : "Suspend"}
-                    </Button>
-                  </div>
-                ) : null}
-              </li>
-            ))}
-          </ul>
         </CardContent>
       </Card>
 

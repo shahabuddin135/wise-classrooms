@@ -1,8 +1,9 @@
 import Link from "next/link";
-import { LayoutDashboard, Send, Trophy } from "lucide-react";
+import { LayoutDashboard, Send, Trophy, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { TopBar } from "@/components/ui/top-bar";
 import { LogoMark } from "@/components/ui/brand";
+import { getUser } from "@/lib/auth/permissions";
 
 const FEATURES = [
   { Icon: LayoutDashboard, title: "One clear page", body: "Announcements, assignments, resources, and media — all in one friendly place." },
@@ -10,7 +11,8 @@ const FEATURES = [
   { Icon: Trophy, title: "Motivating, not noisy", body: "XP, levels, and badges that reward real work — never shame or pressure." },
 ];
 
-export default function LandingPage() {
+export default async function LandingPage() {
+  const user = await getUser();
   return (
     <>
       <TopBar />
@@ -33,12 +35,25 @@ export default function LandingPage() {
             </p>
           </div>
           <div className="flex flex-wrap items-center justify-center gap-3">
-            <Button asChild size="lg">
-              <Link href="/signup">Create a portal</Link>
-            </Button>
-            <Button asChild size="lg" variant="outline">
-              <Link href="/login">I have an account</Link>
-            </Button>
+            {user ? (
+              <>
+                <Button asChild size="lg">
+                  <Link href="/me">Go to your portals <ArrowRight className="h-4 w-4" /></Link>
+                </Button>
+                <Button asChild size="lg" variant="outline">
+                  <Link href="/portals/new">Create a portal</Link>
+                </Button>
+              </>
+            ) : (
+              <>
+                <Button asChild size="lg">
+                  <Link href="/signup">Create a portal</Link>
+                </Button>
+                <Button asChild size="lg" variant="outline">
+                  <Link href="/login">I have an account</Link>
+                </Button>
+              </>
+            )}
           </div>
         </section>
 

@@ -623,6 +623,29 @@ export interface Database {
         Update: { read_at?: string | null };
         Relationships: [];
       };
+      portal_invites: {
+        Row: {
+          id: string;
+          portal_id: string;
+          token: string;
+          role: MemberRole;
+          created_by: string | null;
+          expires_at: string | null;
+          max_uses: number | null;
+          uses: number;
+          created_at: string;
+        };
+        Insert: {
+          portal_id: string;
+          token: string;
+          role: MemberRole;
+          created_by?: string | null;
+          expires_at?: string | null;
+          max_uses?: number | null;
+        };
+        Update: { [_ in never]: never };
+        Relationships: [];
+      };
     };
     Views: { [_ in never]: never };
     Functions: {
@@ -706,6 +729,19 @@ export interface Database {
       check_rate_limit: {
         Args: { p_bucket: string; p_max: number; p_window_seconds: number };
         Returns: boolean;
+      };
+      redeem_invite: {
+        Args: { p_token: string };
+        Returns: string;
+      };
+      invite_info: {
+        Args: { p_token: string };
+        Returns: {
+          portal_name: string;
+          portal_slug: string;
+          invite_role: MemberRole;
+          valid: boolean;
+        }[];
       };
     };
     Enums: {
