@@ -27,7 +27,26 @@ export function AppBar({
           wide ? "h-14 max-w-[1440px] lg:h-16" : "h-14 max-w-5xl"
         )}
       >
-        <Brand href={brandHref} />
+        <div className="flex min-w-0 items-center gap-2.5">
+          <Brand href={brandHref} />
+          {/* Developer credit — a small "on" light linking to the maker's GitHub. */}
+          <a
+            href="https://github.com/shahabuddin135"
+            target="_blank"
+            rel="noopener noreferrer"
+            title="Built by Shahabuddin"
+            aria-label="Built by Shahabuddin — GitHub profile"
+            className="group inline-flex items-center gap-1.5"
+          >
+            <span className="relative flex h-2 w-2">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-g-green/60" />
+              <span className="relative inline-flex h-2 w-2 rounded-full bg-g-green" />
+            </span>
+            <span className="hidden text-xs font-medium text-muted-foreground transition-colors group-hover:text-foreground sm:inline">
+              by Shahabuddin
+            </span>
+          </a>
+        </div>
         <div className="flex items-center gap-2">{right}</div>
       </div>
     </header>

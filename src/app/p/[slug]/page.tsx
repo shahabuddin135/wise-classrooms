@@ -11,12 +11,13 @@ import { publicAssetUrl } from "@/lib/storage-url";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { TopBar } from "@/components/ui/top-bar";
+import { SiteFooter } from "@/components/ui/site-footer";
 import { Chip } from "@/components/ui/chip";
 import { ProgressCard } from "@/components/portal/progress-card";
 import { PortalSections } from "@/components/portal/portal-sections";
 import { PokeBoard } from "@/components/portal/poke-board";
 import { SectionNav } from "@/components/portal/section-nav";
-import { ClassTour } from "@/components/portal/onboarding-tour";
+import { ClassTour, ClassTourButton } from "@/components/portal/onboarding-tour";
 import { JoinControls } from "./join-controls";
 import { ShareButton } from "./share-button";
 import { MemberActions } from "./member-actions";
@@ -98,6 +99,7 @@ export default async function PortalPage({ params }: Props) {
         brandHref="/me"
         right={
           <>
+            <ClassTourButton className="hidden sm:inline-flex" />
             <ShareButton />
             {isAdmin ? (
               <Button asChild size="sm" variant="tonal">
@@ -273,6 +275,8 @@ export default async function PortalPage({ params }: Props) {
           </div>
         </div>
       </div>
+
+      <SiteFooter />
     </>
   );
 }

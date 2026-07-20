@@ -3,6 +3,7 @@ import { LayoutDashboard, Send, Trophy, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { TopBar } from "@/components/ui/top-bar";
 import { LogoMark } from "@/components/ui/brand";
+import { SiteFooter } from "@/components/ui/site-footer";
 import { getUser } from "@/lib/auth/permissions";
 
 const FEATURES = [
@@ -70,14 +71,7 @@ export default async function LandingPage() {
         </section>
       </main>
 
-      <footer className="border-t py-8 text-center text-sm text-muted-foreground">
-        <p>Wise Portals — simple to a child, useful to a teacher, safe to an owner.</p>
-        <p className="mt-2">
-          <Link href="/privacy" className="font-medium text-primary hover:underline">
-            Privacy Policy
-          </Link>
-        </p>
-      </footer>
+      <SiteFooter />
     </>
   );
 }
