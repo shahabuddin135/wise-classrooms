@@ -27,7 +27,9 @@ export function SignupForm({ next }: { next?: string }) {
     startTransition(async () => {
       const res = await signupAction(input, next);
       if (res.ok) {
-        router.push("/verify");
+        const q = new URLSearchParams({ email: input.email });
+        if (next) q.set("next", next);
+        router.push(`/verify?${q.toString()}`);
         return;
       }
       if (res.code === "VALIDATION_ERROR" && res.fieldErrors) {
