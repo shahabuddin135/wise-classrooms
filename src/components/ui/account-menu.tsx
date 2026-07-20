@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { LayoutGrid, LogOut, User } from "lucide-react";
+import { LayoutGrid, LogOut, User, Terminal } from "lucide-react";
 import { signoutAction } from "@/lib/actions/auth";
 import { publicAssetUrl } from "@/lib/storage-url";
 
@@ -19,10 +19,12 @@ export function AccountMenu({
   displayName,
   email,
   avatarPath,
+  isDeveloper = false,
 }: {
   displayName: string;
   email: string;
   avatarPath?: string | null;
+  isDeveloper?: boolean;
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -78,6 +80,11 @@ export function AccountMenu({
             <MenuLink href="/me" onClick={() => setOpen(false)} icon={<LayoutGrid className="h-4 w-4" />}>
               Your portals
             </MenuLink>
+            {isDeveloper ? (
+              <MenuLink href="/developer" onClick={() => setOpen(false)} icon={<Terminal className="h-4 w-4" />}>
+                Developer console
+              </MenuLink>
+            ) : null}
             <button
               role="menuitem"
               disabled={pending}

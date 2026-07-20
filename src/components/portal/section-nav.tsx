@@ -126,24 +126,35 @@ export function SectionNav({ orientation = "horizontal" }: { orientation?: "hori
               : "flex snap-x snap-mandatory gap-1 overflow-x-auto px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           )}
         >
-          {SECTIONS.map(({ id, label, Icon }) => (
-            <li key={id} className={cn(!vertical && "snap-start")}>
-              <a
-                href={`#${id}`}
-                aria-current={active === id ? "true" : undefined}
-                className={cn(
-                  "inline-flex shrink-0 items-center gap-2 rounded-full px-3.5 py-2 text-sm font-medium transition-colors",
-                  vertical && "w-full",
-                  active === id
-                    ? "bg-primary-soft text-primary"
-                    : "text-muted-foreground hover:bg-muted hover:text-foreground"
-                )}
-              >
-                <Icon className="h-4 w-4 shrink-0" aria-hidden />
-                {label}
-              </a>
-            </li>
-          ))}
+          {SECTIONS.map(({ id, label, Icon }) => {
+            const isActive = active === id;
+            return (
+              <li key={id} className={cn(!vertical && "snap-start")}>
+                <a
+                  href={`#${id}`}
+                  aria-current={isActive ? "true" : undefined}
+                  className={cn(
+                    "relative flex items-center gap-2.5 text-sm font-medium transition-colors",
+                    vertical
+                      ? "w-full rounded-xl px-3 py-2.5"
+                      : "shrink-0 rounded-full px-3.5 py-2",
+                    isActive
+                      ? "bg-primary-soft text-primary"
+                      : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                  )}
+                >
+                  {vertical && isActive ? (
+                    <span
+                      aria-hidden
+                      className="absolute left-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r-full bg-primary"
+                    />
+                  ) : null}
+                  <Icon className="h-4 w-4 shrink-0" aria-hidden />
+                  {label}
+                </a>
+              </li>
+            );
+          })}
         </ul>
 
         {!vertical && canScrollRight ? (

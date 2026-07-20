@@ -16,42 +16,57 @@ const IMPORTANCE: Record<string, { label: string; className: string }> = {
   urgent: { label: "Urgent", className: "bg-warning/10 text-warning" },
 };
 
+// Section artwork (Cloudinary). Transparent "removebg" versions are used so they
+// sit cleanly on the gradient headers.
+const CLOUD = "https://res.cloudinary.com/dqkt0g0he/image/upload";
+const SECTION_ART = {
+  announcement: `${CLOUD}/v1784578545/announcement_lxp8qo.png`,
+  assignment: `${CLOUD}/v1784578541/assignment-removebg-preview_pyejmc.png`,
+  resources: `${CLOUD}/v1784578541/resources-removebg-preview_zklopo.png`,
+  media: `${CLOUD}/v1784578541/media-removebg-preview_elmro0.png`,
+  leaderboard: `${CLOUD}/v1784578541/leaderboard-removebg-preview_zpiqgb.png`,
+} as const;
+
 const SECTION_THEMES = {
   announcements: {
-    art: "/section-art/announcement.png",
+    art: SECTION_ART.announcement,
     eyebrow: "Class updates",
     description: "News, reminders, and important notices",
-    shell: "border-pink-200/80",
-    header: "bg-gradient-to-br from-pink-50 via-orange-50 to-amber-50",
-    eyebrowClass: "bg-pink-100 text-pink-700",
-    glow: "bg-pink-300/35",
+    bg: "#fff7f3",
+    border: "#f5d5dc",
+    accent: "#df5f87",
   },
   assignments: {
-    art: "/section-art/assignment.png",
+    art: SECTION_ART.assignment,
     eyebrow: "Your work",
     description: "Tasks, due dates, submissions, and XP",
-    shell: "border-blue-200/80",
-    header: "bg-gradient-to-br from-blue-50 via-indigo-50 to-violet-50",
-    eyebrowClass: "bg-blue-100 text-blue-700",
-    glow: "bg-blue-300/35",
+    bg: "#f4f7ff",
+    border: "#cad9ff",
+    accent: "#3974e8",
   },
   resources: {
-    art: "/section-art/resources.png",
+    art: SECTION_ART.resources,
     eyebrow: "Learning library",
     description: "Useful links, files, references, and tools",
-    shell: "border-teal-200/80",
-    header: "bg-gradient-to-br from-teal-50 via-cyan-50 to-emerald-50",
-    eyebrowClass: "bg-teal-100 text-teal-700",
-    glow: "bg-teal-300/35",
+    bg: "#f0fcfa",
+    border: "#b9eee5",
+    accent: "#1fa995",
   },
   media: {
-    art: "/section-art/media.png",
+    art: SECTION_ART.media,
     eyebrow: "Watch and explore",
     description: "Videos, images, and class highlights",
-    shell: "border-violet-200/80",
-    header: "bg-gradient-to-br from-violet-50 via-fuchsia-50 to-pink-50",
-    eyebrowClass: "bg-violet-100 text-violet-700",
-    glow: "bg-violet-300/35",
+    bg: "#faf4ff",
+    border: "#e4d0fb",
+    accent: "#8755ce",
+  },
+  leaderboard: {
+    art: SECTION_ART.leaderboard,
+    eyebrow: "Class ranking",
+    description: "See how everyone is progressing",
+    bg: "#fff9e9",
+    border: "#f1dc9b",
+    accent: "#c99217",
   },
 } as const;
 
@@ -69,29 +84,33 @@ function SectionFrame({
     <section
       id={id}
       aria-labelledby={`${id}-heading`}
-      className={`scroll-mt-32 overflow-hidden rounded-3xl border bg-card shadow-elev1 ${theme.shell}`}
+      className="scroll-mt-28 overflow-hidden rounded-[20px] border bg-card shadow-elev1"
+      style={{ borderColor: theme.border }}
     >
-      <header className={`relative flex min-h-36 items-center overflow-hidden px-5 py-5 sm:px-7 ${theme.header}`}>
-        <div className="relative z-10 min-w-0 max-w-[65%] sm:max-w-none">
-          <span className={`inline-flex rounded-full px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.14em] ${theme.eyebrowClass}`}>
+      <header
+        className="relative flex min-h-[104px] items-center overflow-hidden px-5 py-4 sm:px-6 sm:py-5"
+        style={{ backgroundColor: theme.bg }}
+      >
+        <div className="relative z-10 min-w-0 pr-[76px] sm:pr-28">
+          <span
+            className="inline-flex rounded-full px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.12em]"
+            style={{ color: theme.accent, backgroundColor: `${theme.accent}22` }}
+          >
             {theme.eyebrow}
           </span>
-          <h2 id={`${id}-heading`} className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">
+          <h2 id={`${id}-heading`} className="mt-1.5 text-xl font-bold tracking-tight sm:text-2xl">
             {title}
           </h2>
-          <p className="mt-1 hidden text-sm font-medium text-muted-foreground sm:block">
-            {theme.description}
-          </p>
+          <p className="mt-0.5 text-sm font-medium text-muted-foreground">{theme.description}</p>
         </div>
-        <div className="absolute -right-2 bottom-0 h-36 w-36 sm:right-4 sm:h-40 sm:w-40" aria-hidden>
-          <span className={`absolute inset-5 rounded-full blur-2xl ${theme.glow}`} />
+        <div className="pointer-events-none absolute bottom-2 right-3 h-16 w-16 sm:right-5 sm:h-[88px] sm:w-[88px]" aria-hidden>
           <Image
             src={theme.art}
             alt=""
-            width={200}
-            height={200}
-            sizes="(max-width: 640px) 144px, 160px"
-            className="relative h-full w-full object-contain mix-blend-multiply"
+            width={140}
+            height={140}
+            sizes="(max-width: 640px) 64px, 88px"
+            className="h-full w-full object-contain"
           />
         </div>
       </header>
@@ -138,7 +157,7 @@ export async function PortalSections({
     ]);
 
   return (
-    <div className="space-y-12">
+    <div className="space-y-4 sm:space-y-5">
       {/* Announcements */}
       <SectionFrame id="announcements" title="Announcements">
         {announcements.length === 0 ? (
@@ -150,9 +169,9 @@ export async function PortalSections({
               return (
                 <li
                   key={a.id}
-                  className="relative overflow-hidden rounded-2xl border border-pink-100 bg-gradient-to-r from-pink-50/70 via-card to-card p-4 pl-5 shadow-sm"
+                  className="relative overflow-hidden rounded-2xl border bg-card p-4 pl-5"
                 >
-                  <span className="absolute inset-y-0 left-0 w-1 bg-gradient-to-b from-pink-400 to-orange-400" aria-hidden />
+                  <span className="absolute inset-y-0 left-0 w-1" style={{ backgroundColor: "#df5f87" }} aria-hidden />
                   <div className="mb-1 flex items-center gap-2">
                     {a.is_pinned ? (
                       <span className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground">
@@ -198,7 +217,7 @@ export async function PortalSections({
                   <Link
                     href={`/p/${slug}/a/${a.id}`}
                     aria-label={`${cta.label} — ${a.title}`}
-                    className="group flex flex-col gap-3 rounded-2xl border border-blue-100 bg-gradient-to-br from-blue-50/60 via-card to-card p-4 transition-all hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-elev2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                    className="group flex flex-col gap-3 rounded-2xl border bg-card p-4 transition-all hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-elev2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
@@ -247,11 +266,11 @@ export async function PortalSections({
         {resources.length === 0 ? (
           <EmptyState>No resources yet.</EmptyState>
         ) : (
-          <ul className="grid gap-3 sm:grid-cols-2">
+          <ul className={resources.length > 1 ? "grid gap-3 sm:grid-cols-2" : "max-w-xl"}>
             {resources.map((r) => {
               const href = r.url ?? publicAssetUrl(r.storage_path) ?? "#";
               return (
-                <li key={r.id} className="rounded-2xl border border-teal-100 bg-gradient-to-br from-teal-50/70 via-card to-card p-4 shadow-sm">
+                <li key={r.id} className="rounded-2xl border bg-card p-4">
                   <div className="flex items-center justify-between gap-2">
                     <h3 className="font-semibold">{r.title}</h3>
                     {r.is_featured ? (
@@ -281,70 +300,70 @@ export async function PortalSections({
         {media.length === 0 ? (
           <EmptyState>No media yet.</EmptyState>
         ) : (
-          <ul className="grid gap-4 sm:grid-cols-2">
-            {media.map((m) => (
-              <li key={m.id} className="overflow-hidden rounded-2xl border border-violet-100 bg-gradient-to-br from-violet-50/60 via-card to-card shadow-sm">
-                {m.media_type === "embed" && m.source_url ? (
-                  <iframe
-                    src={m.source_url}
-                    title={m.title}
-                    loading="lazy"
-                    allowFullScreen
-                    className="aspect-video w-full"
-                  />
-                ) : m.media_type === "video_file" && m.storage_path ? (
-                  <video controls preload="none" className="aspect-video w-full bg-black">
-                    <source src={publicAssetUrl(m.storage_path) ?? undefined} />
-                  </video>
-                ) : m.media_type === "image" && (m.source_url || m.storage_path) ? (
-                  <a
-                    href={m.source_url ?? publicAssetUrl(m.storage_path) ?? "#"}
-                    target="_blank"
-                    rel="noopener noreferrer nofollow"
-                    aria-label={`View ${m.title} full size (opens in a new tab)`}
-                    className="group relative block overflow-hidden bg-muted"
-                  >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={m.source_url ?? publicAssetUrl(m.storage_path) ?? ""}
-                      alt={m.caption ?? m.title}
-                      loading="lazy"
-                      referrerPolicy="no-referrer"
-                      className="aspect-video w-full object-cover transition-transform group-hover:scale-[1.02]"
-                    />
-                    <span className="absolute bottom-2 right-2 rounded-full bg-background/90 px-2.5 py-1 text-xs font-medium text-foreground shadow-elev1">
-                      View full size
-                    </span>
-                  </a>
-                ) : null}
-                <div className="p-3">
-                  <h3 className="text-sm font-semibold">{m.title}</h3>
-                  {m.caption ? (
-                    <p className="mt-0.5 text-xs text-muted-foreground">{m.caption}</p>
-                  ) : null}
-                  {m.media_type === "image" && (m.source_url || m.storage_path) ? (
-                    <SafeExternalLink
-                      href={m.source_url ?? publicAssetUrl(m.storage_path) ?? "#"}
-                      className="mt-2 text-xs font-semibold"
-                    >
-                      Open image
-                    </SafeExternalLink>
-                  ) : null}
-                </div>
-              </li>
-            ))}
+          <ul className="space-y-3">
+            {media.map((m) => {
+              const imgHref = m.source_url ?? publicAssetUrl(m.storage_path) ?? "#";
+              const isImage = m.media_type === "image" && !!(m.source_url || m.storage_path);
+              return (
+                <li key={m.id} className="overflow-hidden rounded-2xl border bg-card">
+                  <div className="flex flex-col sm:flex-row">
+                    {/* Thumbnail — full width on mobile, ~260px beside the text on desktop */}
+                    <div className="bg-muted sm:w-[260px] sm:shrink-0">
+                      {m.media_type === "embed" && m.source_url ? (
+                        <iframe
+                          src={m.source_url}
+                          title={m.title}
+                          loading="lazy"
+                          allowFullScreen
+                          className="aspect-video w-full"
+                        />
+                      ) : m.media_type === "video_file" && m.storage_path ? (
+                        <video controls preload="none" className="aspect-video w-full bg-black">
+                          <source src={publicAssetUrl(m.storage_path) ?? undefined} />
+                        </video>
+                      ) : isImage ? (
+                        <a
+                          href={imgHref}
+                          target="_blank"
+                          rel="noopener noreferrer nofollow"
+                          aria-label={`View ${m.title} full size (opens in a new tab)`}
+                          className="group relative block overflow-hidden"
+                        >
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={imgHref}
+                            alt={m.caption ?? m.title}
+                            loading="lazy"
+                            referrerPolicy="no-referrer"
+                            className="aspect-video w-full object-cover transition-transform group-hover:scale-[1.02]"
+                          />
+                        </a>
+                      ) : null}
+                    </div>
+                    <div className="min-w-0 flex-1 p-3 sm:p-4">
+                      <h3 className="font-semibold">{m.title}</h3>
+                      {m.caption ? (
+                        <p className="mt-0.5 text-sm text-muted-foreground">{m.caption}</p>
+                      ) : null}
+                      {isImage ? (
+                        <SafeExternalLink href={imgHref} className="mt-2 text-sm font-semibold">
+                          Open image
+                        </SafeExternalLink>
+                      ) : null}
+                    </div>
+                  </div>
+                </li>
+              );
+            })}
           </ul>
         )}
       </SectionFrame>
 
       {/* Leaderboard */}
       {allTime.visible ? (
-        <section id="leaderboard" aria-labelledby="leaderboard-heading" className="scroll-mt-32">
-          <h2 id="leaderboard-heading" className="mb-3 text-xl font-semibold tracking-tight">
-            Leaderboard
-          </h2>
+        <SectionFrame id="leaderboard" title="Leaderboard">
           <LeaderboardSection weekly={weekly} allTime={allTime} currentUserId={user?.id} />
-        </section>
+        </SectionFrame>
       ) : null}
     </div>
   );

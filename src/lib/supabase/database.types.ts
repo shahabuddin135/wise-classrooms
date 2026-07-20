@@ -93,6 +93,7 @@ export interface Database {
           display_name: string;
           username: string | null;
           avatar_url: string | null;
+          last_seen_at: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -101,6 +102,7 @@ export interface Database {
           display_name: string;
           username?: string | null;
           avatar_url?: string | null;
+          last_seen_at?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -109,7 +111,32 @@ export interface Database {
           display_name?: string;
           username?: string | null;
           avatar_url?: string | null;
+          last_seen_at?: string | null;
           updated_at?: string;
+        };
+        Relationships: [];
+      };
+      teacher_pokes: {
+        Row: {
+          id: string;
+          portal_id: string;
+          teacher_id: string;
+          poker_id: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          portal_id: string;
+          teacher_id: string;
+          poker_id: string;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          portal_id?: string;
+          teacher_id?: string;
+          poker_id?: string;
+          created_at?: string;
         };
         Relationships: [];
       };
@@ -652,6 +679,14 @@ export interface Database {
       is_portal_member: {
         Args: { p_portal: string };
         Returns: boolean;
+      };
+      poke_teacher: {
+        Args: { p_portal: string; p_teacher: string };
+        Returns: number;
+      };
+      portal_poke_counts: {
+        Args: { p_portal: string };
+        Returns: { teacher_id: string; pokes: number }[];
       };
       portal_role: {
         Args: { p_portal: string };
