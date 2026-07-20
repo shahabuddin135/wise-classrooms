@@ -1,0 +1,18 @@
+# Minimal Supabase CLI config for local development.
+# Run `supabase start` then `supabase db reset` to apply migrations + seed.
+project_id = "wise-portals"
+
+[db]
+port = 54322
+major_version = 15
+
+[auth]
+enable_signup = true
+enable_confirmations = true   # email verification required before join/submit
+
+[storage]
+enabled = true
+
+[api]
+port = 54321
+schemas = ["public", "storage"]

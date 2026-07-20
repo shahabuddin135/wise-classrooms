@@ -1,0 +1,80 @@
+import { Award } from "lucide-react";
+import { Card, CardContent } from "@/components/ui/card";
+import type { Progress, EarnedBadge } from "@/lib/data/gamification";
+
+/** Your progress: level bar + earned badges shelf (FE-P5-01). */
+export function ProgressCard({
+  progress,
+  badges,
+}: {
+  progress: Progress;
+  badges: EarnedBadge[];
+}) {
+  const { level } = progress;
+  const span = level.xpIntoLevel + level.xpForNext;
+  const pct = span > 0 ? Math.round((level.xpIntoLevel / span) * 100) : 0;
+
+  return (
+    <Card className="mb-6">
+      <CardContent className="p-5">
+        <div className="flex items-end justify-between gap-3">
+          <div>
+            <p className="text-sm text-muted-foreground">Your progress</p>
+            <p className="text-2xl font-bold tracking-tight">
+              Level {level.level}
+              <span className="ml-2 text-base font-medium text-muted-foreground">
+                {progress.totalXp} XP
+              </span>
+            </p>
+          </div>
+          <p className="text-sm text-muted-foreground">
+            {level.xpForNext} XP to level {level.level + 1}
+          </p>
+        </div>
+
+        <div
+          className="mt-3 h-2.5 w-full overflow-hidden rounded-full bg-muted"
+          role="progressbar"
+          aria-valuenow={pct}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-label={`Progress to level ${level.level + 1}`}
+        >
+          <div
+            className="h-full rounded-full bg-gradient-to-r from-g-blue to-g-green transition-[width] duration-500"
+            style={{ width: `${pct}%` }}
+          />
+        </div>
+
+        {badges.length > 0 ? (
+          <div className="mt-4">
+            <p className="mb-2 text-sm text-muted-foreground">
+              Badges ({badges.length})
+            </p>
+            <ul className="flex flex-wrap gap-2">
+              {badges.map((b) => (
+                <li
+                  key={b.id}
+                  title={b.description ?? b.name}
+                  className="flex items-center gap-1.5 rounded-full border bg-card px-3 py-1 text-sm"
+                >
+                  {b.icon && /^https?:\/\//.test(b.icon) ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={b.icon} alt="" className="h-4 w-4 rounded-sm object-contain" />
+                  ) : (
+                    <Award className="h-4 w-4 text-primary" aria-hidden />
+                  )}
+                  {b.name}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : (
+          <p className="mt-3 text-sm text-muted-foreground">
+            Earn XP by getting assignments approved — badges unlock as you go.
+          </p>
+        )}
+      </CardContent>
+    </Card>
+  );
+}

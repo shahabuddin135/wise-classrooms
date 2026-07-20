@@ -1,0 +1,91 @@
+# Backend TASKS — Index (HOT)
+
+> Global task registry and the SINGLE SOURCE OF TRUTH for status. Individual
+> task files carry no status. All tasks are visible from the start (not locked
+> by phase). Status values: todo | in-progress | done.
+
+```slc
+@block INDEX task_index
+priority: critical
+intent: "Global backend task registry — all tasks visible; router to individual task files"
+scope: global
+depends_on: none
+failure_if_skipped: true
+
+content:
+  total_tasks: 52
+  total_estimate: 2445
+
+  phases:
+    - { phase: 0, name: "Foundations", dir: "phases/phase-0/", tasks: 6, estimate: 300 }
+    - { phase: 1, name: "Auth & Profiles", dir: "phases/phase-1/", tasks: 6, estimate: 195 }
+    - { phase: 2, name: "Portals & Membership", dir: "phases/phase-2/", tasks: 9, estimate: 405 }
+    - { phase: 3, name: "Content", dir: "phases/phase-3/", tasks: 4, estimate: 180 }
+    - { phase: 4, name: "Assignments & Submissions", dir: "phases/phase-4/", tasks: 7, estimate: 360 }
+    - { phase: 5, name: "Gamification", dir: "phases/phase-5/", tasks: 8, estimate: 360 }
+    - { phase: 6, name: "Admin, Audit & Notifications", dir: "phases/phase-6/", tasks: 5, estimate: 180 }
+    - { phase: 7, name: "Hardening", dir: "phases/phase-7/", tasks: 7, estimate: 465 }
+
+  all_tasks:
+    # Phase 0 — Foundations
+    - { id: BE-P0-01, status: done, file: "phases/phase-0/BE-P0-01_scaffold_nextjs.md", title: "Scaffold Next.js (App Router, TS strict) + Tailwind + shadcn/ui" }
+    - { id: BE-P0-02, status: done, file: "phases/phase-0/BE-P0-02_supabase_clients.md", title: "Supabase project + env + typed DB clients (anon/server split)" }
+    - { id: BE-P0-03, status: done, file: "phases/phase-0/BE-P0-03_base_migration.md", title: "Base migration: enums, profiles, portals, portal_members + indexes" }
+    - { id: BE-P0-04, status: done, file: "phases/phase-0/BE-P0-04_rls_baseline.md", title: "RLS baseline: enable + default-deny + membership SQL helpers" }
+    - { id: BE-P0-05, status: done, file: "phases/phase-0/BE-P0-05_shared_schemas_permissions.md", title: "Shared Zod schemas + reusable permission helpers" }
+    - { id: BE-P0-06, status: done, file: "phases/phase-0/BE-P0-06_storage_buckets.md", title: "Storage buckets (public/private) + storage policies" }
+    # Phase 1 — Auth & Profiles
+    - { id: BE-P1-01, status: done, file: "phases/phase-1/BE-P1-01_signup_verification.md", title: "Signup + email verification" }
+    - { id: BE-P1-02, status: done, file: "phases/phase-1/BE-P1-02_login_session.md", title: "Login + session + signout" }
+    - { id: BE-P1-03, status: done, file: "phases/phase-1/BE-P1-03_password_reset.md", title: "Password reset request + confirm" }
+    - { id: BE-P1-04, status: done, file: "phases/phase-1/BE-P1-04_profile.md", title: "Profile create-on-first-login + get/update" }
+    - { id: BE-P1-05, status: done, file: "phases/phase-1/BE-P1-05_reauth.md", title: "Reauthenticate endpoint for high-risk actions" }
+    - { id: BE-P1-06, status: done, file: "phases/phase-1/BE-P1-06_google_signin.md", title: "Optional Google sign-in" }
+    # Phase 2 — Portals & Membership
+    - { id: BE-P2-01, status: done, file: "phases/phase-2/BE-P2-01_create_portal.md", title: "Create portal + slug check + owner membership" }
+    - { id: BE-P2-02, status: done, file: "phases/phase-2/BE-P2-02_get_portal_visibility.md", title: "Get portal by slug (visibility gating) + list my portals" }
+    - { id: BE-P2-03, status: done, file: "phases/phase-2/BE-P2-03_update_settings.md", title: "Update presentation + owner-only settings" }
+    - { id: BE-P2-04, status: done, file: "phases/phase-2/BE-P2-04_join_code.md", title: "Join (open/code) + regenerate code (rate-limited)" }
+    - { id: BE-P2-05, status: done, file: "phases/phase-2/BE-P2-05_invitations.md", title: "Invitations create + accept" }
+    - { id: BE-P2-06, status: done, file: "phases/phase-2/BE-P2-06_member_management.md", title: "Member list, role change, suspend, leave, nickname" }
+    - { id: BE-P2-07, status: done, file: "phases/phase-2/BE-P2-07_ownership_transfer.md", title: "Ownership transfer (reauth + atomic swap)" }
+    - { id: BE-P2-08, status: done, file: "phases/phase-2/BE-P2-08_delete_lifecycle.md", title: "Soft-delete / restore / purge + export" }
+    - { id: BE-P2-09, status: done, file: "phases/phase-2/BE-P2-09_portal_rls.md", title: "Portal + membership RLS policies" }
+    # Phase 3 — Content
+    - { id: BE-P3-01, status: done, file: "phases/phase-3/BE-P3-01_announcements.md", title: "Announcements migration + CRUD + publish/pin/archive" }
+    - { id: BE-P3-02, status: done, file: "phases/phase-3/BE-P3-02_resources.md", title: "Resources migration + CRUD + feature/reorder + signed download" }
+    - { id: BE-P3-03, status: done, file: "phases/phase-3/BE-P3-03_media.md", title: "Media migration + CRUD + allowlisted embeds + reorder" }
+    - { id: BE-P3-04, status: done, file: "phases/phase-3/BE-P3-04_content_rls.md", title: "Content RLS (published visibility + admin writes)" }
+    # Phase 4 — Assignments & Submissions
+    - { id: BE-P4-01, status: done, file: "phases/phase-4/BE-P4-01_assignments_crud.md", title: "Assignments + attachments migration + CRUD + lifecycle" }
+    - { id: BE-P4-02, status: done, file: "phases/phase-4/BE-P4-02_submissions_schema.md", title: "Submissions/versions/files/feedback migration + constraints" }
+    - { id: BE-P4-03, status: done, file: "phases/phase-4/BE-P4-03_upload_target.md", title: "Private upload target + validation" }
+    - { id: BE-P4-04, status: done, file: "phases/phase-4/BE-P4-04_submit_resubmit.md", title: "Submit + resubmit (server timestamp + version history)" }
+    - { id: BE-P4-05, status: done, file: "phases/phase-4/BE-P4-05_review_queue.md", title: "Review queue + review action (XP hook)" }
+    - { id: BE-P4-06, status: done, file: "phases/phase-4/BE-P4-06_signed_file_access.md", title: "Signed submission file access with authorization" }
+    - { id: BE-P4-07, status: done, file: "phases/phase-4/BE-P4-07_submissions_rls.md", title: "Assignments/submissions RLS" }
+    # Phase 5 — Gamification
+    - { id: BE-P5-01, status: done, file: "phases/phase-5/BE-P5-01_gamification_schema.md", title: "xp_events + badges + user_badges + aggregate migration + constraints" }
+    - { id: BE-P5-02, status: done, file: "phases/phase-5/BE-P5-02_award_xp.md", title: "award_xp fn (idempotent) + level_for_xp curve" }
+    - { id: BE-P5-03, status: done, file: "phases/phase-5/BE-P5-03_evaluate_badges.md", title: "evaluate_badges fn (default rules, idempotent)" }
+    - { id: BE-P5-04, status: done, file: "phases/phase-5/BE-P5-04_approval_wiring.md", title: "Wire approval → award_xp + evaluate_badges + notifications" }
+    - { id: BE-P5-05, status: done, file: "phases/phase-5/BE-P5-05_progress_read.md", title: "Progress + badges read endpoints" }
+    - { id: BE-P5-06, status: done, file: "phases/phase-5/BE-P5-06_leaderboard.md", title: "Leaderboard weekly/all-time (privacy + name mode)" }
+    - { id: BE-P5-07, status: done, file: "phases/phase-5/BE-P5-07_custom_badges_xp_adjust.md", title: "Custom badge CRUD + XP adjust/reversal" }
+    - { id: BE-P5-08, status: done, file: "phases/phase-5/BE-P5-08_gamification_rls_seed.md", title: "Gamification RLS + seed default badge templates" }
+    # Phase 6 — Admin, Audit, Notifications
+    - { id: BE-P6-01, status: done, file: "phases/phase-6/BE-P6-01_audit_log.md", title: "audit_logs migration + append helper wired to actions" }
+    - { id: BE-P6-02, status: done, file: "phases/phase-6/BE-P6-02_notifications.md", title: "Notifications migration + create-on-event + list/read" }
+    - { id: BE-P6-03, status: done, file: "phases/phase-6/BE-P6-03_audit_read.md", title: "Audit log read (owner/admin gating)" }
+    - { id: BE-P6-04, status: done, file: "phases/phase-6/BE-P6-04_account_deletion.md", title: "Account deletion (owned-portal guard + reauth)" }
+    - { id: BE-P6-05, status: done, file: "phases/phase-6/BE-P6-05_audit_notifications_rls.md", title: "Audit/notifications RLS" }
+    # Phase 7 — Hardening
+    - { id: BE-P7-01, status: done, file: "phases/phase-7/BE-P7-01_rate_limiting.md", title: "Rate limiting across sensitive endpoints" }
+    - { id: BE-P7-02, status: done, file: "phases/phase-7/BE-P7-02_input_hardening.md", title: "Input hardening pass (sanitize, MIME/size/count, redirect, mass-assign)" }
+    - { id: BE-P7-03, status: done, file: "phases/phase-7/BE-P7-03_rls_authz_tests.md", title: "RLS + authorization test suite" }
+    - { id: BE-P7-04, status: done, file: "phases/phase-7/BE-P7-04_gamification_tests.md", title: "Gamification test suite (dup XP/badge, leaderboard calc)" }
+    - { id: BE-P7-05, status: done, file: "phases/phase-7/BE-P7-05_seed_demo.md", title: "Seed script: AI Summer Camp — Batch 4 demo portal" }
+    - { id: BE-P7-06, status: done, file: "phases/phase-7/BE-P7-06_docs_readme.md", title: "README + setup/migrations/seed/deploy/RLS/file docs" }
+    - { id: BE-P7-07, status: done, file: "phases/phase-7/BE-P7-07_e2e_backend.md", title: "E2E backend happy path test" }
+@end
+```

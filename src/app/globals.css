@@ -1,0 +1,131 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/*
+ * Wise Portals design system — a clean, Google-inspired surface (Material-you
+ * palette, generous whitespace, soft elevation) with our own friendly character:
+ * rounded shapes, calm color, and playful multi-color accents for gamification.
+ * Light-first; the portal accent (--primary / --accent) is overridable per portal
+ * while preserving AA contrast.
+ */
+:root {
+  /* Surfaces */
+  --background: 210 20% 98%;      /* #f8f9fa page */
+  --foreground: 220 8% 15%;       /* #202124 text */
+  --card: 0 0% 100%;
+  --card-foreground: 220 8% 15%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 220 8% 15%;
+  --muted: 210 20% 96%;
+  --muted-foreground: 220 5% 40%; /* #5f6368 */
+  --border: 220 12% 88%;          /* #dadce0 */
+  --input: 220 12% 84%;
+  --ring: 214 82% 51%;            /* Google blue focus */
+
+  /* Brand / accent (Google blue #1a73e8 by default) */
+  --primary: 214 82% 51%;
+  --primary-foreground: 0 0% 100%;
+  --accent: 214 82% 51%;
+  --accent-foreground: 0 0% 100%;
+  --primary-soft: 214 82% 95%;    /* tonal button/chip background */
+
+  /* Status — the four Google colors, tuned for AA on white */
+  --success: 137 55% 36%;         /* green  #188038 */
+  --success-foreground: 0 0% 100%;
+  --warning: 37 100% 40%;         /* amber  #b06000 (accessible yellow) */
+  --warning-foreground: 0 0% 100%;
+  --danger: 4 70% 48%;            /* red    #d33426 */
+  --danger-foreground: 0 0% 100%;
+  --info: 214 82% 51%;
+  --info-foreground: 0 0% 100%;
+
+  /* Signature multi-color marks (logo, badges, celebrations) */
+  --g-blue: 217 89% 61%;
+  --g-red: 5 81% 56%;
+  --g-yellow: 45 97% 50%;
+  --g-green: 136 53% 43%;
+
+  --radius: 1rem;
+
+  /* Google-style soft elevation */
+  --elev-1: 0 1px 2px 0 hsl(220 8% 15% / 0.08), 0 1px 3px 1px hsl(220 8% 15% / 0.06);
+  --elev-2: 0 2px 6px 2px hsl(220 8% 15% / 0.08), 0 1px 2px 0 hsl(220 8% 15% / 0.10);
+}
+
+* {
+  border-color: hsl(var(--border));
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: hsl(var(--background));
+  color: hsl(var(--foreground));
+  font-family: Roboto, "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial,
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* Slightly tighter, confident headings. */
+h1, h2, h3 {
+  letter-spacing: -0.015em;
+}
+
+/* Visible focus for keyboard users (WCAG 2.2 AA). */
+:focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 2px;
+}
+
+.elev-1 { box-shadow: var(--elev-1); }
+.elev-2 { box-shadow: var(--elev-2); }
+
+/* Restrained confetti for meaningful achievements (disabled under reduced-motion). */
+@keyframes confetti-fall {
+  0% { transform: translateY(-10%) rotate(0deg); opacity: 1; }
+  100% { transform: translateY(320px) rotate(360deg); opacity: 0; }
+}
+.confetti-piece {
+  position: absolute;
+  top: 0;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  animation: confetti-fall 1100ms ease-in forwards;
+}
+
+/* Native dialog — modal card, mobile bottom-sheet feel. */
+dialog {
+  margin: auto;
+  max-width: 32rem;
+  width: calc(100% - 2rem);
+  border: none;
+  border-radius: 1.25rem;
+  padding: 0;
+  background: hsl(var(--card));
+  color: hsl(var(--foreground));
+  box-shadow: var(--elev-2);
+}
+dialog::backdrop {
+  background: hsl(220 8% 15% / 0.45);
+  backdrop-filter: blur(2px);
+}
+dialog[open] {
+  animation: pop-in 160ms ease-out;
+}
+
+/* Respect reduced-motion globally (requirement §8.4, §12). */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}

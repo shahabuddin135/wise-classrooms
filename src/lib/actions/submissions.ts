@@ -1,0 +1,299 @@
+"use server";
+
+import { randomUUID } from "crypto";
+import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { AppError, actionGuard, type ActionResult } from "@/lib/errors";
+import { parseInput, uploadTargetSchema, submitSchema, reviewSchema } from "@/lib/validation";
+import { requireVerified, requireUser, requireRole } from "@/lib/auth/permissions";
+import { rateLimitByUser } from "@/lib/rate-limit";
+import { appendAudit } from "@/lib/audit";
+import { notify } from "@/lib/notify";
+import { levelForXp } from "@/lib/levels";
+import type { SubmissionConfig, SubmissionStatus } from "@/lib/supabase/database.types";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/lib/supabase/database.types";
+
+type Admin = SupabaseClient<Database>;
+async function totalXp(admin: Admin, portalId: string, userId: string): Promise<number> {
+  const { data } = await admin
+    .from("leaderboard_totals")
+    .select("total_xp")
+    .eq("portal_id", portalId)
+    .eq("user_id", userId)
+    .maybeSingle<{ total_xp: number }>();
+  return data?.total_xp ?? 0;
+}
+async function badgeCount(admin: Admin, portalId: string, userId: string): Promise<number> {
+  const { count } = await admin
+    .from("user_badges")
+    .select("id", { count: "exact", head: true })
+    .eq("portal_id", portalId)
+    .eq("user_id", userId);
+  return count ?? 0;
+}
+
+const PRIVATE_BUCKET = "private_files";
+const SIGNED_URL_TTL = 120; // seconds
+
+function extOf(name: string): string {
+  const i = name.lastIndexOf(".");
+  return i >= 0 ? name.slice(i + 1).toLowerCase().replace(/[^a-z0-9]/g, "") : "";
+}
+
+/** SUB-07 — Validate files against the assignment config + mint signed upload URLs. */
+export async function requestUploadTargetsAction(
+  input: unknown
+): Promise<ActionResult<{ uploads: { storage_path: string; token: string; signed_url: string }[] }>> {
+  return actionGuard(async () => {
+    const user = await requireVerified();
+    await rateLimitByUser("upload", user.id, 40, 3600);
+    const data = parseInput(uploadTargetSchema, input);
+
+    const supabase = await createClient();
+    const { data: assignment } = await supabase
+      .from("assignments")
+      .select("portal_id, submission_config, status")
+      .eq("id", data.assignment_id)
+      .maybeSingle<{ portal_id: string; submission_config: SubmissionConfig; status: string }>();
+    if (!assignment) throw new AppError("NOT_FOUND", "Assignment not found.");
+
+    // Must be an active member to upload.
+    await requireRole(assignment.portal_id, ["student", "admin", "owner"]);
+
+    const cfg = assignment.submission_config;
+    if (data.files.length > cfg.max_files) {
+      throw new AppError("VALIDATION_ERROR", `You can attach at most ${cfg.max_files} file(s).`);
+    }
+    for (const f of data.files) {
+      const ext = extOf(f.name);
+      if (cfg.allowed_ext.length && !cfg.allowed_ext.includes(ext)) {
+        throw new AppError("VALIDATION_ERROR", `“.${ext || "?"}” files aren't allowed.`);
+      }
+      if (f.size_bytes > cfg.max_bytes) {
+        throw new AppError("VALIDATION_ERROR", "That file is too large.");
+      }
+    }
+
+    const admin = createAdminClient();
+    const uploads: { storage_path: string; token: string; signed_url: string }[] = [];
+    for (const f of data.files) {
+      const ext = extOf(f.name);
+      const storagePath = `${assignment.portal_id}/${user.id}/submissions/${data.assignment_id}/${randomUUID()}${ext ? "." + ext : ""}`;
+      const { data: signed, error } = await admin.storage
+        .from(PRIVATE_BUCKET)
+        .createSignedUploadUrl(storagePath);
+      if (error || !signed) throw new AppError("SERVER_ERROR", "Could not prepare the upload.");
+      uploads.push({ storage_path: storagePath, token: signed.token, signed_url: signed.signedUrl });
+    }
+    return { uploads };
+  });
+}
+
+/** SUB-01 / SUB-02 — Submit or resubmit (server timestamp + version history). */
+export async function submitAssignmentAction(input: unknown): Promise<ActionResult> {
+  return actionGuard(async () => {
+    const user = await requireVerified();
+    await rateLimitByUser("submit", user.id, 30, 3600);
+    const data = parseInput(submitSchema, input);
+    const supabase = await createClient();
+    const { error } = await supabase.rpc("submit_assignment", {
+      p_assignment: data.assignment_id,
+      p_text: data.text ?? null,
+      p_url: data.url ?? null,
+      p_files: data.files ?? null,
+    });
+    if (error) {
+      const m = error.message;
+      if (/NOT_MEMBER/.test(m)) throw new AppError("FORBIDDEN", "Join the class before submitting.");
+      if (/CLOSED/.test(m)) throw new AppError("CONFLICT", "This assignment isn't open for submissions.");
+      if (/LATE_BLOCKED/.test(m)) throw new AppError("CONFLICT", "The deadline has passed.");
+      if (/RESUBMIT_NOT_ALLOWED/.test(m)) throw new AppError("CONFLICT", "You can't resubmit this assignment.");
+      if (/NOT_FOUND/.test(m)) throw new AppError("NOT_FOUND", "Assignment not found.");
+      throw new AppError("SERVER_ERROR", "Could not submit your work.");
+    }
+  });
+}
+
+/** SUB-05 — Review a submission (admin). XP/badges wired in Phase 5. */
+export async function reviewSubmissionAction(
+  portalId: string,
+  input: unknown
+): Promise<ActionResult> {
+  return actionGuard(async () => {
+    const reviewer = await requireRole(portalId, ["admin", "owner"]);
+    void reviewer;
+    const user = await requireUser();
+    const data = parseInput(reviewSchema, input);
+
+    const admin = createAdminClient();
+    const { data: submission } = await admin
+      .from("submissions")
+      .select("id, portal_id, status, student_id, assignment_id")
+      .eq("id", data.submission_id)
+      .eq("portal_id", portalId)
+      .maybeSingle<{
+        id: string;
+        portal_id: string;
+        status: SubmissionStatus;
+        student_id: string;
+        assignment_id: string;
+      }>();
+    if (!submission) throw new AppError("NOT_FOUND", "Submission not found.");
+
+    const nextStatus: SubmissionStatus =
+      data.decision === "approve"
+        ? "approved"
+        : data.decision === "request_changes"
+          ? "needs_changes"
+          : data.decision === "reject"
+            ? "rejected"
+            : "under_review";
+
+    const { data: feedbackRow, error: fbError } = await admin
+      .from("submission_feedback")
+      .insert({
+        submission_id: submission.id,
+        author_id: user.id,
+        message: data.message,
+        decision: data.decision,
+      })
+      .select("id")
+      .single();
+    if (fbError || !feedbackRow) throw new AppError("SERVER_ERROR", "Could not save the feedback.");
+
+    const { error: upError } = await admin
+      .from("submissions")
+      .update({
+        status: nextStatus,
+        reviewed_by: user.id,
+        reviewed_at: new Date().toISOString(),
+      })
+      .eq("id", submission.id);
+    if (upError) throw new AppError("SERVER_ERROR", "Could not update the submission.");
+
+    await appendAudit({
+      portalId,
+      actorId: user.id,
+      action: "assignment.reviewed",
+      entityType: "submission",
+      entityId: submission.id,
+      metadata: { decision: data.decision },
+    });
+
+    // On approval: award the configured XP once (idempotent), grant any bonus,
+    // then evaluate badges. Service-role only (award_xp/evaluate_badges).
+    if (data.decision === "approve") {
+      const preTotal = await totalXp(admin, submission.portal_id, submission.student_id);
+      const preBadges = await badgeCount(admin, submission.portal_id, submission.student_id);
+
+      const { data: assignment } = await admin
+        .from("assignments")
+        .select("xp_reward")
+        .eq("id", submission.assignment_id)
+        .maybeSingle<{ xp_reward: number }>();
+
+      if (assignment && assignment.xp_reward > 0) {
+        await admin.rpc("award_xp", {
+          p_portal: submission.portal_id,
+          p_user: submission.student_id,
+          p_amount: assignment.xp_reward,
+          p_event_type: "assignment_approved",
+          p_assignment: submission.assignment_id,
+          p_submission: submission.id,
+          p_badge: null,
+          p_created_by: user.id,
+          p_reason: null,
+          p_idempotency_key: `assignment_approved:${submission.id}`,
+        });
+      }
+
+      if (data.bonus_xp && data.bonus_reason) {
+        await admin.rpc("award_xp", {
+          p_portal: submission.portal_id,
+          p_user: submission.student_id,
+          p_amount: data.bonus_xp,
+          p_event_type: "approved_bonus",
+          p_assignment: submission.assignment_id,
+          p_submission: submission.id,
+          p_badge: null,
+          p_created_by: user.id,
+          p_reason: data.bonus_reason,
+          p_idempotency_key: `bonus:${feedbackRow.id}`,
+        });
+      }
+
+      await admin.rpc("evaluate_badges", {
+        p_portal: submission.portal_id,
+        p_user: submission.student_id,
+      });
+
+      const postTotal = await totalXp(admin, submission.portal_id, submission.student_id);
+      const postBadges = await badgeCount(admin, submission.portal_id, submission.student_id);
+
+      await notify(submission.portal_id, submission.student_id, "submission_approved", {
+        assignment_id: submission.assignment_id,
+      });
+      if (levelForXp(postTotal).level > levelForXp(preTotal).level) {
+        await notify(submission.portal_id, submission.student_id, "level_gained", {
+          level: levelForXp(postTotal).level,
+        });
+      }
+      if (postBadges > preBadges) {
+        await notify(submission.portal_id, submission.student_id, "badge_unlocked", {
+          count: postBadges - preBadges,
+        });
+      }
+    } else if (data.decision === "request_changes") {
+      await notify(submission.portal_id, submission.student_id, "changes_requested", {
+        assignment_id: submission.assignment_id,
+      });
+    }
+  });
+}
+
+/** SUB-08 — Mint a short-lived signed URL for a submission file (owner or admin). */
+export async function getSubmissionFileUrlAction(
+  fileId: string
+): Promise<ActionResult<{ url: string; expires_at: string }>> {
+  return actionGuard(async () => {
+    const user = await requireUser();
+    const admin = createAdminClient();
+
+    const { data: file } = await admin
+      .from("submission_files")
+      .select("storage_path, submission_version_id")
+      .eq("id", fileId)
+      .maybeSingle<{ storage_path: string; submission_version_id: string }>();
+    if (!file) throw new AppError("NOT_FOUND", "File not found.");
+
+    const { data: version } = await admin
+      .from("submission_versions")
+      .select("submission_id")
+      .eq("id", file.submission_version_id)
+      .maybeSingle<{ submission_id: string }>();
+    const { data: submission } = version
+      ? await admin
+          .from("submissions")
+          .select("student_id, portal_id")
+          .eq("id", version.submission_id)
+          .maybeSingle<{ student_id: string; portal_id: string }>()
+      : { data: null };
+    if (!submission) throw new AppError("NOT_FOUND", "File not found.");
+
+    if (submission.student_id !== user.id) {
+      // Not the owner — must be an admin/owner of the portal.
+      await requireRole(submission.portal_id, ["admin", "owner"]);
+    }
+
+    const { data: signed, error } = await admin.storage
+      .from(PRIVATE_BUCKET)
+      .createSignedUrl(file.storage_path, SIGNED_URL_TTL);
+    if (error || !signed) throw new AppError("SERVER_ERROR", "Could not open the file.");
+
+    return {
+      url: signed.signedUrl,
+      expires_at: new Date(Date.now() + SIGNED_URL_TTL * 1000).toISOString(),
+    };
+  });
+}

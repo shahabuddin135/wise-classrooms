@@ -1,0 +1,734 @@
+/**
+ * Database types.
+ *
+ * NOTE: This file is normally GENERATED from the live schema with:
+ *   pnpm db:types   (supabase gen types typescript --local)
+ *
+ * It is hand-authored here for the tables that exist so far (Phase 0 base
+ * migration). Regenerate it after applying new migrations so it stays in sync.
+ */
+
+export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json | undefined }
+  | Json[];
+
+export type Visibility = "public" | "unlisted" | "private";
+export type JoinMode = "open" | "code" | "invite" | "disabled";
+export type LeaderboardVisibility = "everyone" | "members" | "hidden";
+export type LeaderboardNameMode = "full" | "first_initial" | "nickname";
+export type MemberRole = "owner" | "admin" | "student";
+export type MemberStatus = "invited" | "active" | "suspended";
+export type Importance = "normal" | "important" | "urgent";
+export type ContentStatus = "draft" | "published" | "archived";
+export type ResourceType =
+  | "link"
+  | "document"
+  | "pdf"
+  | "presentation"
+  | "repo"
+  | "download"
+  | "tool"
+  | "website";
+export type MediaType = "image" | "video_file" | "embed";
+export type AssignmentStatus = "draft" | "published" | "closed" | "archived";
+export type LatePolicy = "block" | "allow" | "allow_marked";
+export type ResubmissionPolicy = "disallow" | "until_due" | "until_approved" | "always";
+export type AttachmentType = "file" | "link";
+export type SubmissionStatus =
+  | "draft"
+  | "submitted"
+  | "under_review"
+  | "needs_changes"
+  | "approved"
+  | "rejected";
+export type FeedbackDecision = "comment" | "approve" | "request_changes" | "reject";
+export type XpEventType =
+  | "assignment_approved"
+  | "approved_bonus"
+  | "badge_reward"
+  | "owner_correction"
+  | "xp_reversal";
+export type BadgeRuleType =
+  | "first_approved"
+  | "n_approved"
+  | "resource_assignment"
+  | "early_bird"
+  | "perfect_week"
+  | "xp_milestone"
+  | "manual";
+export type NotificationType =
+  | "new_assignment"
+  | "due_soon"
+  | "submission_approved"
+  | "changes_requested"
+  | "badge_unlocked"
+  | "level_gained"
+  | "invited"
+  | "role_changed";
+
+export type SubmissionConfig = {
+  types: ("text" | "url" | "file")[];
+  max_files: number;
+  allowed_ext: string[];
+  max_bytes: number;
+};
+
+export type SubmissionFileInput = {
+  storage_path: string;
+  original_name: string;
+  mime_type: string;
+  size_bytes: number;
+};
+
+export interface Database {
+  public: {
+    Tables: {
+      profiles: {
+        Row: {
+          id: string;
+          display_name: string;
+          username: string | null;
+          avatar_url: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id: string;
+          display_name: string;
+          username?: string | null;
+          avatar_url?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          display_name?: string;
+          username?: string | null;
+          avatar_url?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      portals: {
+        Row: {
+          id: string;
+          owner_id: string;
+          name: string;
+          slug: string;
+          description: string | null;
+          icon: string | null;
+          icon_path: string | null;
+          cover_path: string | null;
+          accent: string | null;
+          visibility: Visibility;
+          join_mode: JoinMode;
+          join_code_hash: string | null;
+          leaderboard_visibility: LeaderboardVisibility;
+          leaderboard_name_mode: LeaderboardNameMode;
+          deleted_at: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          owner_id: string;
+          name: string;
+          slug: string;
+          description?: string | null;
+          icon?: string | null;
+          icon_path?: string | null;
+          cover_path?: string | null;
+          accent?: string | null;
+          visibility?: Visibility;
+          join_mode?: JoinMode;
+          join_code_hash?: string | null;
+          leaderboard_visibility?: LeaderboardVisibility;
+          leaderboard_name_mode?: LeaderboardNameMode;
+          deleted_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["portals"]["Insert"]>;
+        Relationships: [];
+      };
+      portal_members: {
+        Row: {
+          portal_id: string;
+          user_id: string;
+          role: MemberRole;
+          status: MemberStatus;
+          nickname: string | null;
+          joined_at: string | null;
+          created_at: string;
+        };
+        Insert: {
+          portal_id: string;
+          user_id: string;
+          role: MemberRole;
+          status?: MemberStatus;
+          nickname?: string | null;
+          joined_at?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          role?: MemberRole;
+          status?: MemberStatus;
+          nickname?: string | null;
+          joined_at?: string | null;
+        };
+        Relationships: [];
+      };
+      announcements: {
+        Row: {
+          id: string;
+          portal_id: string;
+          title: string;
+          body: string;
+          importance: Importance;
+          is_pinned: boolean;
+          status: ContentStatus;
+          publish_at: string | null;
+          related_link: string | null;
+          attachment_path: string | null;
+          created_by: string;
+          updated_by: string | null;
+          created_at: string;
+          updated_at: string;
+          archived_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          portal_id: string;
+          title: string;
+          body: string;
+          importance?: Importance;
+          is_pinned?: boolean;
+          status?: ContentStatus;
+          publish_at?: string | null;
+          related_link?: string | null;
+          attachment_path?: string | null;
+          created_by: string;
+          updated_by?: string | null;
+          archived_at?: string | null;
+        };
+        Update: {
+          title?: string;
+          body?: string;
+          importance?: Importance;
+          is_pinned?: boolean;
+          status?: ContentStatus;
+          publish_at?: string | null;
+          related_link?: string | null;
+          attachment_path?: string | null;
+          updated_by?: string | null;
+          archived_at?: string | null;
+        };
+        Relationships: [];
+      };
+      resources: {
+        Row: {
+          id: string;
+          portal_id: string;
+          title: string;
+          description: string | null;
+          resource_type: ResourceType;
+          url: string | null;
+          storage_path: string | null;
+          thumbnail_path: string | null;
+          category: string | null;
+          is_featured: boolean;
+          status: ContentStatus;
+          sort_order: number;
+          created_by: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          portal_id: string;
+          title: string;
+          description?: string | null;
+          resource_type?: ResourceType;
+          url?: string | null;
+          storage_path?: string | null;
+          thumbnail_path?: string | null;
+          category?: string | null;
+          is_featured?: boolean;
+          status?: ContentStatus;
+          sort_order?: number;
+          created_by: string;
+        };
+        Update: {
+          title?: string;
+          description?: string | null;
+          resource_type?: ResourceType;
+          url?: string | null;
+          storage_path?: string | null;
+          thumbnail_path?: string | null;
+          category?: string | null;
+          is_featured?: boolean;
+          status?: ContentStatus;
+          sort_order?: number;
+        };
+        Relationships: [];
+      };
+      media_items: {
+        Row: {
+          id: string;
+          portal_id: string;
+          title: string;
+          caption: string | null;
+          media_type: MediaType;
+          source_url: string | null;
+          storage_path: string | null;
+          thumbnail_path: string | null;
+          category: string | null;
+          status: ContentStatus;
+          sort_order: number;
+          created_by: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          portal_id: string;
+          title: string;
+          caption?: string | null;
+          media_type: MediaType;
+          source_url?: string | null;
+          storage_path?: string | null;
+          thumbnail_path?: string | null;
+          category?: string | null;
+          status?: ContentStatus;
+          sort_order?: number;
+          created_by: string;
+        };
+        Update: {
+          title?: string;
+          caption?: string | null;
+          media_type?: MediaType;
+          source_url?: string | null;
+          storage_path?: string | null;
+          thumbnail_path?: string | null;
+          category?: string | null;
+          status?: ContentStatus;
+          sort_order?: number;
+        };
+        Relationships: [];
+      };
+      assignments: {
+        Row: {
+          id: string;
+          portal_id: string;
+          title: string;
+          summary: string | null;
+          instructions: string | null;
+          due_at: string | null;
+          points: number | null;
+          xp_reward: number;
+          badge_reward_id: string | null;
+          submission_config: SubmissionConfig;
+          late_policy: LatePolicy;
+          resubmission_policy: ResubmissionPolicy;
+          early_deadline_at: string | null;
+          status: AssignmentStatus;
+          created_by: string;
+          updated_by: string | null;
+          published_at: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          portal_id: string;
+          title: string;
+          summary?: string | null;
+          instructions?: string | null;
+          due_at?: string | null;
+          points?: number | null;
+          xp_reward?: number;
+          badge_reward_id?: string | null;
+          submission_config?: SubmissionConfig;
+          late_policy?: LatePolicy;
+          resubmission_policy?: ResubmissionPolicy;
+          early_deadline_at?: string | null;
+          status?: AssignmentStatus;
+          created_by: string;
+          updated_by?: string | null;
+          published_at?: string | null;
+        };
+        Update: {
+          title?: string;
+          summary?: string | null;
+          instructions?: string | null;
+          due_at?: string | null;
+          points?: number | null;
+          xp_reward?: number;
+          badge_reward_id?: string | null;
+          submission_config?: SubmissionConfig;
+          late_policy?: LatePolicy;
+          resubmission_policy?: ResubmissionPolicy;
+          early_deadline_at?: string | null;
+          status?: AssignmentStatus;
+          updated_by?: string | null;
+          published_at?: string | null;
+        };
+        Relationships: [];
+      };
+      assignment_attachments: {
+        Row: {
+          id: string;
+          assignment_id: string;
+          type: AttachmentType;
+          title: string | null;
+          url_or_storage_path: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          assignment_id: string;
+          type: AttachmentType;
+          title?: string | null;
+          url_or_storage_path: string;
+        };
+        Update: { title?: string | null };
+        Relationships: [];
+      };
+      submissions: {
+        Row: {
+          id: string;
+          portal_id: string;
+          assignment_id: string;
+          student_id: string;
+          current_version: number;
+          status: SubmissionStatus;
+          submitted_at: string | null;
+          reviewed_at: string | null;
+          reviewed_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          portal_id: string;
+          assignment_id: string;
+          student_id: string;
+          current_version?: number;
+          status?: SubmissionStatus;
+          submitted_at?: string | null;
+        };
+        Update: {
+          status?: SubmissionStatus;
+          reviewed_at?: string | null;
+          reviewed_by?: string | null;
+        };
+        Relationships: [];
+      };
+      submission_versions: {
+        Row: {
+          id: string;
+          submission_id: string;
+          version_number: number;
+          text_response: string | null;
+          url_response: string | null;
+          submitted_at: string;
+          created_at: string;
+        };
+        Insert: {
+          submission_id: string;
+          version_number: number;
+          text_response?: string | null;
+          url_response?: string | null;
+        };
+        Update: { text_response?: string | null; url_response?: string | null };
+        Relationships: [];
+      };
+      submission_files: {
+        Row: {
+          id: string;
+          submission_version_id: string;
+          storage_path: string;
+          original_name: string;
+          mime_type: string;
+          size_bytes: number;
+          created_at: string;
+        };
+        Insert: {
+          submission_version_id: string;
+          storage_path: string;
+          original_name: string;
+          mime_type: string;
+          size_bytes: number;
+        };
+        Update: { [_ in never]: never };
+        Relationships: [];
+      };
+      submission_feedback: {
+        Row: {
+          id: string;
+          submission_id: string;
+          author_id: string;
+          message: string;
+          decision: FeedbackDecision;
+          created_at: string;
+        };
+        Insert: {
+          submission_id: string;
+          author_id: string;
+          message: string;
+          decision: FeedbackDecision;
+        };
+        Update: { [_ in never]: never };
+        Relationships: [];
+      };
+      xp_events: {
+        Row: {
+          id: string;
+          portal_id: string;
+          user_id: string;
+          amount: number;
+          event_type: XpEventType;
+          assignment_id: string | null;
+          submission_id: string | null;
+          badge_id: string | null;
+          created_by: string | null;
+          reason: string | null;
+          idempotency_key: string;
+          created_at: string;
+        };
+        Insert: {
+          portal_id: string;
+          user_id: string;
+          amount: number;
+          event_type: XpEventType;
+          idempotency_key: string;
+          assignment_id?: string | null;
+          submission_id?: string | null;
+          badge_id?: string | null;
+          created_by?: string | null;
+          reason?: string | null;
+        };
+        Update: { [_ in never]: never };
+        Relationships: [];
+      };
+      badges: {
+        Row: {
+          id: string;
+          portal_id: string | null;
+          name: string;
+          description: string | null;
+          icon: string | null;
+          rule_type: BadgeRuleType;
+          rule_config: Json;
+          xp_reward: number;
+          is_active: boolean;
+          created_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          portal_id: string | null;
+          name: string;
+          rule_type: BadgeRuleType;
+          description?: string | null;
+          icon?: string | null;
+          rule_config?: Json;
+          xp_reward?: number;
+          is_active?: boolean;
+          created_by?: string | null;
+        };
+        Update: {
+          name?: string;
+          description?: string | null;
+          icon?: string | null;
+          rule_config?: Json;
+          xp_reward?: number;
+          is_active?: boolean;
+        };
+        Relationships: [];
+      };
+      user_badges: {
+        Row: {
+          id: string;
+          portal_id: string;
+          user_id: string;
+          badge_id: string;
+          awarded_by: string | null;
+          awarded_at: string;
+          source_reference: string | null;
+        };
+        Insert: {
+          portal_id: string;
+          user_id: string;
+          badge_id: string;
+          awarded_by?: string | null;
+          source_reference?: string | null;
+        };
+        Update: { [_ in never]: never };
+        Relationships: [];
+      };
+      leaderboard_totals: {
+        Row: {
+          portal_id: string;
+          user_id: string;
+          total_xp: number;
+          updated_at: string;
+        };
+        Insert: { portal_id: string; user_id: string; total_xp?: number };
+        Update: { total_xp?: number };
+        Relationships: [];
+      };
+      audit_logs: {
+        Row: {
+          id: string;
+          portal_id: string;
+          actor_id: string | null;
+          action: string;
+          entity_type: string | null;
+          entity_id: string | null;
+          safe_metadata: Json | null;
+          created_at: string;
+        };
+        Insert: {
+          portal_id: string;
+          action: string;
+          actor_id?: string | null;
+          entity_type?: string | null;
+          entity_id?: string | null;
+          safe_metadata?: Json | null;
+        };
+        Update: { [_ in never]: never };
+        Relationships: [];
+      };
+      notifications: {
+        Row: {
+          id: string;
+          portal_id: string;
+          user_id: string;
+          type: NotificationType;
+          payload: Json;
+          read_at: string | null;
+          created_at: string;
+        };
+        Insert: {
+          portal_id: string;
+          user_id: string;
+          type: NotificationType;
+          payload?: Json;
+        };
+        Update: { read_at?: string | null };
+        Relationships: [];
+      };
+    };
+    Views: { [_ in never]: never };
+    Functions: {
+      is_portal_member: {
+        Args: { p_portal: string };
+        Returns: boolean;
+      };
+      portal_role: {
+        Args: { p_portal: string };
+        Returns: MemberRole | null;
+      };
+      is_active_admin: {
+        Args: { p_portal: string };
+        Returns: boolean;
+      };
+      is_portal_owner: {
+        Args: { p_portal: string };
+        Returns: boolean;
+      };
+      create_portal: {
+        Args: {
+          p_name: string;
+          p_slug: string;
+          p_description: string | null;
+          p_icon: string | null;
+          p_accent: string | null;
+          p_visibility: Visibility;
+          p_join_mode: JoinMode;
+          p_join_code_hash: string | null;
+        };
+        Returns: Database["public"]["Tables"]["portals"]["Row"];
+      };
+      join_portal: {
+        Args: { p_slug: string; p_code_hash: string | null };
+        Returns: Database["public"]["Tables"]["portal_members"]["Row"];
+      };
+      transfer_ownership: {
+        Args: { p_portal: string; p_new_owner: string };
+        Returns: undefined;
+      };
+      portal_published_readable: {
+        Args: { p_portal: string };
+        Returns: boolean;
+      };
+      submission_visible: {
+        Args: { p_submission: string };
+        Returns: boolean;
+      };
+      submission_version_visible: {
+        Args: { p_version: string };
+        Returns: boolean;
+      };
+      submit_assignment: {
+        Args: {
+          p_assignment: string;
+          p_text: string | null;
+          p_url: string | null;
+          p_files: SubmissionFileInput[] | null;
+        };
+        Returns: Database["public"]["Tables"]["submissions"]["Row"];
+      };
+      award_xp: {
+        Args: {
+          p_portal: string;
+          p_user: string;
+          p_amount: number;
+          p_event_type: XpEventType;
+          p_assignment: string | null;
+          p_submission: string | null;
+          p_badge: string | null;
+          p_created_by: string | null;
+          p_reason: string | null;
+          p_idempotency_key: string;
+        };
+        Returns: boolean;
+      };
+      evaluate_badges: {
+        Args: { p_portal: string; p_user: string };
+        Returns: undefined;
+      };
+      check_rate_limit: {
+        Args: { p_bucket: string; p_max: number; p_window_seconds: number };
+        Returns: boolean;
+      };
+    };
+    Enums: {
+      visibility: Visibility;
+      join_mode: JoinMode;
+      leaderboard_visibility: LeaderboardVisibility;
+      leaderboard_name_mode: LeaderboardNameMode;
+      member_role: MemberRole;
+      member_status: MemberStatus;
+      importance: Importance;
+      content_status: ContentStatus;
+      resource_type: ResourceType;
+      media_type: MediaType;
+      assignment_status: AssignmentStatus;
+      late_policy: LatePolicy;
+      resubmission_policy: ResubmissionPolicy;
+      attachment_type: AttachmentType;
+      submission_status: SubmissionStatus;
+      feedback_decision: FeedbackDecision;
+      xp_event_type: XpEventType;
+      badge_rule_type: BadgeRuleType;
+      notification_type: NotificationType;
+    };
+    CompositeTypes: { [_ in never]: never };
+  };
+}

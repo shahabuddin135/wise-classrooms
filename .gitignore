@@ -1,0 +1,23 @@
+# SLC secrets — never commit
+.slc_secrets
+
+# Node / Next.js (for the eventual implementation)
+node_modules/
+.next/
+out/
+build/
+dist/
+
+# Env
+.env
+.env.local
+.env*.local
+
+# Logs / OS
+*.log
+.DS_Store
+Thumbs.db
+
+# Supabase local
+supabase/.branches
+supabase/.temp

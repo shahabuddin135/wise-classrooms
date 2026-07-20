@@ -1,0 +1,300 @@
+"use server";
+
+import { createClient } from "@/lib/supabase/server";
+import { AppError, actionGuard, type ActionResult } from "@/lib/errors";
+import {
+  parseInput,
+  announcementCreateSchema,
+  announcementUpdateSchema,
+  resourceCreateSchema,
+  resourceUpdateSchema,
+  mediaCreateSchema,
+  mediaUpdateSchema,
+  reorderSchema,
+} from "@/lib/validation";
+import { requireRole, requireUser } from "@/lib/auth/permissions";
+import { parseEmbed } from "@/lib/media-embed";
+
+async function assertAdmin(portalId: string) {
+  await requireRole(portalId, ["admin", "owner"]);
+  return requireUser();
+}
+
+function serverError(): never {
+  throw new AppError("SERVER_ERROR", "Could not save the change.");
+}
+
+// ===========================================================================
+// Announcements (ANN-03..08)
+// ===========================================================================
+export async function createAnnouncementAction(
+  portalId: string,
+  input: unknown
+): Promise<ActionResult<{ id: string }>> {
+  return actionGuard(async () => {
+    const user = await assertAdmin(portalId);
+    const data = parseInput(announcementCreateSchema, input);
+    const supabase = await createClient();
+    const { data: row, error } = await supabase
+      .from("announcements")
+      .insert({ portal_id: portalId, created_by: user.id, ...data })
+      .select("id")
+      .single();
+    if (error || !row) serverError();
+    return { id: row.id };
+  });
+}
+
+export async function updateAnnouncementAction(
+  portalId: string,
+  id: string,
+  input: unknown
+): Promise<ActionResult> {
+  return actionGuard(async () => {
+    const user = await assertAdmin(portalId);
+    const data = parseInput(announcementUpdateSchema, input);
+    const supabase = await createClient();
+    const { error } = await supabase
+      .from("announcements")
+      .update({ ...data, updated_by: user.id })
+      .eq("id", id)
+      .eq("portal_id", portalId);
+    if (error) serverError();
+  });
+}
+
+export async function setAnnouncementPublishAction(
+  portalId: string,
+  id: string,
+  publish: boolean
+): Promise<ActionResult> {
+  return actionGuard(async () => {
+    const user = await assertAdmin(portalId);
+    const supabase = await createClient();
+    const { error } = await supabase
+      .from("announcements")
+      .update({ status: publish ? "published" : "draft", updated_by: user.id })
+      .eq("id", id)
+      .eq("portal_id", portalId);
+    if (error) serverError();
+  });
+}
+
+export async function setAnnouncementPinAction(
+  portalId: string,
+  id: string,
+  pinned: boolean
+): Promise<ActionResult> {
+  return actionGuard(async () => {
+    const user = await assertAdmin(portalId);
+    const supabase = await createClient();
+    const { error } = await supabase
+      .from("announcements")
+      .update({ is_pinned: pinned, updated_by: user.id })
+      .eq("id", id)
+      .eq("portal_id", portalId);
+    if (error) serverError();
+  });
+}
+
+export async function archiveAnnouncementAction(
+  portalId: string,
+  id: string
+): Promise<ActionResult> {
+  return actionGuard(async () => {
+    const user = await assertAdmin(portalId);
+    const supabase = await createClient();
+    const { error } = await supabase
+      .from("announcements")
+      .update({ status: "archived", archived_at: new Date().toISOString(), updated_by: user.id })
+      .eq("id", id)
+      .eq("portal_id", portalId);
+    if (error) serverError();
+  });
+}
+
+export async function deleteAnnouncementAction(
+  portalId: string,
+  id: string
+): Promise<ActionResult> {
+  return actionGuard(async () => {
+    await assertAdmin(portalId);
+    const supabase = await createClient();
+    const { error } = await supabase
+      .from("announcements")
+      .delete()
+      .eq("id", id)
+      .eq("portal_id", portalId);
+    if (error) serverError();
+  });
+}
+
+// ===========================================================================
+// Resources (RES-02..06)
+// ===========================================================================
+export async function createResourceAction(
+  portalId: string,
+  input: unknown
+): Promise<ActionResult<{ id: string }>> {
+  return actionGuard(async () => {
+    const user = await assertAdmin(portalId);
+    const data = parseInput(resourceCreateSchema, input);
+    const supabase = await createClient();
+    const { data: row, error } = await supabase
+      .from("resources")
+      .insert({ portal_id: portalId, created_by: user.id, ...data })
+      .select("id")
+      .single();
+    if (error || !row) serverError();
+    return { id: row.id };
+  });
+}
+
+export async function updateResourceAction(
+  portalId: string,
+  id: string,
+  input: unknown
+): Promise<ActionResult> {
+  return actionGuard(async () => {
+    await assertAdmin(portalId);
+    const data = parseInput(resourceUpdateSchema, input);
+    const supabase = await createClient();
+    const { error } = await supabase
+      .from("resources")
+      .update(data)
+      .eq("id", id)
+      .eq("portal_id", portalId);
+    if (error) serverError();
+  });
+}
+
+export async function reorderResourcesAction(
+  portalId: string,
+  input: unknown
+): Promise<ActionResult> {
+  return actionGuard(async () => {
+    await assertAdmin(portalId);
+    const { ordered_ids } = parseInput(reorderSchema, input);
+    const supabase = await createClient();
+    for (let i = 0; i < ordered_ids.length; i++) {
+      const { error } = await supabase
+        .from("resources")
+        .update({ sort_order: i })
+        .eq("id", ordered_ids[i]!)
+        .eq("portal_id", portalId);
+      if (error) serverError();
+    }
+  });
+}
+
+export async function deleteResourceAction(
+  portalId: string,
+  id: string
+): Promise<ActionResult> {
+  return actionGuard(async () => {
+    await assertAdmin(portalId);
+    const supabase = await createClient();
+    const { error } = await supabase
+      .from("resources")
+      .delete()
+      .eq("id", id)
+      .eq("portal_id", portalId);
+    if (error) serverError();
+  });
+}
+
+// ===========================================================================
+// Media (MEDIA-02..06) — embeds validated against the allowlist
+// ===========================================================================
+export async function createMediaAction(
+  portalId: string,
+  input: unknown
+): Promise<ActionResult<{ id: string }>> {
+  return actionGuard(async () => {
+    const user = await assertAdmin(portalId);
+    const data = parseInput(mediaCreateSchema, input);
+
+    let sourceUrl = data.source_url ?? null;
+    if (data.media_type === "embed") {
+      const parsed = data.source_url ? parseEmbed(data.source_url) : null;
+      if (!parsed) {
+        throw new AppError("VALIDATION_ERROR", "That embed link isn't supported.", {
+          source_url: ["Only YouTube links are allowed for now."],
+        });
+      }
+      sourceUrl = parsed.embedUrl; // store canonical form only
+    }
+
+    const supabase = await createClient();
+    const { data: row, error } = await supabase
+      .from("media_items")
+      .insert({
+        portal_id: portalId,
+        created_by: user.id,
+        title: data.title,
+        caption: data.caption ?? null,
+        media_type: data.media_type,
+        source_url: sourceUrl,
+        storage_path: data.storage_path ?? null,
+        category: data.category ?? null,
+        status: data.status,
+      })
+      .select("id")
+      .single();
+    if (error || !row) serverError();
+    return { id: row.id };
+  });
+}
+
+export async function updateMediaAction(
+  portalId: string,
+  id: string,
+  input: unknown
+): Promise<ActionResult> {
+  return actionGuard(async () => {
+    await assertAdmin(portalId);
+    const data = parseInput(mediaUpdateSchema, input);
+    const supabase = await createClient();
+    const { error } = await supabase
+      .from("media_items")
+      .update(data)
+      .eq("id", id)
+      .eq("portal_id", portalId);
+    if (error) serverError();
+  });
+}
+
+export async function reorderMediaAction(
+  portalId: string,
+  input: unknown
+): Promise<ActionResult> {
+  return actionGuard(async () => {
+    await assertAdmin(portalId);
+    const { ordered_ids } = parseInput(reorderSchema, input);
+    const supabase = await createClient();
+    for (let i = 0; i < ordered_ids.length; i++) {
+      const { error } = await supabase
+        .from("media_items")
+        .update({ sort_order: i })
+        .eq("id", ordered_ids[i]!)
+        .eq("portal_id", portalId);
+      if (error) serverError();
+    }
+  });
+}
+
+export async function deleteMediaAction(
+  portalId: string,
+  id: string
+): Promise<ActionResult> {
+  return actionGuard(async () => {
+    await assertAdmin(portalId);
+    const supabase = await createClient();
+    const { error } = await supabase
+      .from("media_items")
+      .delete()
+      .eq("id", id)
+      .eq("portal_id", portalId);
+    if (error) serverError();
+  });
+}

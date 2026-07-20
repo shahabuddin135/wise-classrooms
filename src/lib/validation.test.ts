@@ -1,0 +1,39 @@
+import { describe, it, expect } from "vitest";
+import { classCode, slug } from "./validation/common";
+import { submitSchema, reviewSchema } from "./validation/assignments";
+
+describe("validation schemas", () => {
+  it("classCode normalizes case and rejects ambiguous glyphs", () => {
+    expect(classCode.parse("abc234")).toBe("ABC234");
+    expect(classCode.safeParse("ABCI23").success).toBe(false); // contains I
+    expect(classCode.safeParse("ABC").success).toBe(false); // too short
+  });
+
+  it("slug enforces url-safe format", () => {
+    expect(slug.parse("AI-Camp-4")).toBe("ai-camp-4");
+    expect(slug.safeParse("bad slug!").success).toBe(false);
+    expect(slug.safeParse("ab").success).toBe(false);
+  });
+
+  it("submit requires at least one response", () => {
+    const id = "00000000-0000-0000-0000-000000000000";
+    expect(submitSchema.safeParse({ assignment_id: id }).success).toBe(false);
+    expect(submitSchema.safeParse({ assignment_id: id, text: "done" }).success).toBe(true);
+  });
+
+  it("review requires a reason when bonus XP is given", () => {
+    const id = "00000000-0000-0000-0000-000000000000";
+    expect(
+      reviewSchema.safeParse({ submission_id: id, decision: "approve", message: "great", bonus_xp: 10 }).success
+    ).toBe(false);
+    expect(
+      reviewSchema.safeParse({
+        submission_id: id,
+        decision: "approve",
+        message: "great",
+        bonus_xp: 10,
+        bonus_reason: "creative solution",
+      }).success
+    ).toBe(true);
+  });
+});
