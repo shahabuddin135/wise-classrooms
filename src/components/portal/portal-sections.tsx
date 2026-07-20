@@ -1,11 +1,10 @@
 import Link from "next/link";
-import { Pin } from "lucide-react";
+import { Pin, ArrowRight, PenLine, Eye, ClipboardList } from "lucide-react";
 import { listAnnouncements, listResources, listMedia } from "@/lib/data/content";
 import { listAssignments } from "@/lib/data/assignments";
 import { getLeaderboard } from "@/lib/data/gamification";
 import { getUser } from "@/lib/auth/permissions";
 import { publicAssetUrl } from "@/lib/storage-url";
-import { ArrowRight } from "lucide-react";
 import { SafeExternalLink } from "@/components/ui/safe-external-link";
 import { StatusPill, AssignmentStatusPill, type SubmissionDisplayStatus } from "@/components/ui/status-pill";
 import { LeaderboardSection } from "@/components/portal/leaderboard-section";
@@ -87,9 +86,12 @@ export async function PortalSections({
                   <h3 className="font-semibold">{a.title}</h3>
                   <p className="mt-1 whitespace-pre-wrap text-sm text-foreground/90">{a.body}</p>
                   {a.related_link ? (
-                    <p className="mt-2 text-sm">
-                      <SafeExternalLink href={a.related_link}>Related link</SafeExternalLink>
-                    </p>
+                    <SafeExternalLink
+                      href={a.related_link}
+                      className="mt-3 rounded-full border border-input bg-card px-3 py-1.5 text-sm font-medium text-primary no-underline hover:no-underline hover:bg-muted"
+                    >
+                      Related link
+                    </SafeExternalLink>
                   ) : null}
                 </li>
               );
@@ -105,48 +107,58 @@ export async function PortalSections({
           <EmptyState>No assignments yet.</EmptyState>
         ) : (
           <ul className="space-y-3">
-            {assignments.map(({ assignment: a, mySubmissionStatus }) => (
-              <li key={a.id} className="rounded-lg border bg-card p-4 transition-shadow hover:shadow-elev1">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <Link href={`/p/${slug}/a/${a.id}`} className="font-semibold hover:underline">
-                      {a.title}
-                    </Link>
-                    {a.summary ? (
-                      <p className="mt-0.5 text-sm text-muted-foreground">{a.summary}</p>
-                    ) : null}
-                    {a.due_at ? (
-                      <p className="mt-1 text-xs text-muted-foreground">
-                        Due {new Date(a.due_at).toLocaleString()}
-                      </p>
-                    ) : null}
-                  </div>
-                  {isAdmin ? (
-                    <AssignmentStatusPill status={a.status} />
-                  ) : (
-                    <StatusPill status={submissionDisplayStatus(a.status, mySubmissionStatus)} />
-                  )}
-                </div>
-                <div className="mt-3 flex items-center justify-between gap-3">
-                  {a.xp_reward > 0 ? (
-                    <span className="text-xs font-medium text-accent">+{a.xp_reward} XP</span>
-                  ) : (
-                    <span />
-                  )}
+            {assignments.map(({ assignment: a, mySubmissionStatus }) => {
+              const submitted = !!mySubmissionStatus && mySubmissionStatus !== "draft";
+              const cta = isAdmin
+                ? { label: "View & review", Icon: ClipboardList }
+                : submitted
+                  ? { label: "View submission", Icon: Eye }
+                  : { label: "Open & submit", Icon: PenLine };
+              return (
+                <li key={a.id}>
                   <Link
                     href={`/p/${slug}/a/${a.id}`}
-                    className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline"
+                    aria-label={`${cta.label} — ${a.title}`}
+                    className="group flex flex-col gap-3 rounded-xl border bg-card p-4 transition-all hover:border-primary/50 hover:shadow-elev2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                   >
-                    {isAdmin
-                      ? "View & review"
-                      : mySubmissionStatus && mySubmissionStatus !== "draft"
-                        ? "View submission"
-                        : "Open & submit"}
-                    <ArrowRight className="h-4 w-4" aria-hidden />
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <h3 className="font-semibold text-foreground transition-colors group-hover:text-primary">
+                          {a.title}
+                        </h3>
+                        {a.summary ? (
+                          <p className="mt-0.5 text-sm text-muted-foreground">{a.summary}</p>
+                        ) : null}
+                        {a.due_at ? (
+                          <p className="mt-1 text-xs text-muted-foreground">
+                            Due {new Date(a.due_at).toLocaleString()}
+                          </p>
+                        ) : null}
+                      </div>
+                      {isAdmin ? (
+                        <AssignmentStatusPill status={a.status} />
+                      ) : (
+                        <StatusPill status={submissionDisplayStatus(a.status, mySubmissionStatus)} />
+                      )}
+                    </div>
+                    <div className="flex items-center justify-between gap-3">
+                      {a.xp_reward > 0 ? (
+                        <span className="text-xs font-semibold text-accent">+{a.xp_reward} XP</span>
+                      ) : (
+                        <span />
+                      )}
+                      {/* Visual button — the whole card is the link, so this is a
+                          decorative pill that inverts to filled primary on hover. */}
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-soft px-3.5 py-1.5 text-sm font-semibold text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
+                        <cta.Icon className="h-4 w-4" aria-hidden />
+                        {cta.label}
+                        <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden />
+                      </span>
+                    </div>
                   </Link>
-                </div>
-              </li>
-            ))}
+                </li>
+              );
+            })}
           </ul>
         )}
       </section>
@@ -173,9 +185,12 @@ export async function PortalSections({
                   {r.description ? (
                     <p className="mt-1 text-sm text-muted-foreground">{r.description}</p>
                   ) : null}
-                  <p className="mt-2 text-sm">
-                    <SafeExternalLink href={href}>Open resource</SafeExternalLink>
-                  </p>
+                  <SafeExternalLink
+                    href={href}
+                    className="mt-3 rounded-full bg-primary-soft px-3.5 py-1.5 text-sm font-semibold text-primary no-underline hover:no-underline hover:brightness-95"
+                  >
+                    Open resource
+                  </SafeExternalLink>
                 </li>
               );
             })}

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { BookOpen, Plus } from "lucide-react";
+import { BookOpen, Plus, ChevronRight } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { getUser } from "@/lib/auth/permissions";
 import { listNotifications } from "@/lib/data/notifications";
@@ -62,25 +62,32 @@ export default async function AccountPage() {
                 You haven&apos;t joined or created any portals yet.
               </p>
             ) : (
-              <ul className="divide-y">
+              <ul className="space-y-1">
                 {myPortals.map(({ portal, role }) => (
-                  <li key={portal.id} className="flex items-center gap-3 py-2.5">
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-primary-soft text-primary" aria-hidden>
-                      {portal.icon_path ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img src={publicAssetUrl(portal.icon_path)!} alt="" className="h-full w-full object-cover" />
-                      ) : portal.icon ? (
-                        <span className="text-lg leading-none">{portal.icon}</span>
-                      ) : (
-                        <BookOpen className="h-4 w-4" />
-                      )}
-                    </span>
-                    <Link href={`/p/${portal.slug}`} className="min-w-0 flex-1 truncate font-medium hover:underline">
-                      {portal.name}
+                  <li key={portal.id}>
+                    <Link
+                      href={`/p/${portal.slug}`}
+                      aria-label={`Open ${portal.name}`}
+                      className="group -mx-2 flex items-center gap-3 rounded-lg px-2 py-2.5 transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-primary-soft text-primary" aria-hidden>
+                        {portal.icon_path ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={publicAssetUrl(portal.icon_path)!} alt="" className="h-full w-full object-cover" />
+                        ) : portal.icon ? (
+                          <span className="text-lg leading-none">{portal.icon}</span>
+                        ) : (
+                          <BookOpen className="h-4 w-4" />
+                        )}
+                      </span>
+                      <span className="min-w-0 flex-1 truncate font-medium transition-colors group-hover:text-primary">
+                        {portal.name}
+                      </span>
+                      <Chip tone={role === "owner" ? "success" : role === "admin" ? "primary" : "neutral"} className="capitalize">
+                        {role}
+                      </Chip>
+                      <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary" aria-hidden />
                     </Link>
-                    <Chip tone={role === "owner" ? "success" : role === "admin" ? "primary" : "neutral"} className="capitalize">
-                      {role}
-                    </Chip>
                   </li>
                 ))}
               </ul>
