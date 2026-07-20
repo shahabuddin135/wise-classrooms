@@ -61,3 +61,19 @@ export function getSecretKey(): string {
     process.env.SUPABASE_SECRET_KEY ?? process.env.SUPABASE_SERVICE_ROLE_KEY
   );
 }
+
+/**
+ * App-developer (superadmin) allowlist — grants access to /developer. Kept in an
+ * env var (never the database) so it can't be escalated through the app. The
+ * primary owner is baked in as a floor so a missing/empty env can't lock them
+ * out; add more via SUPERADMIN_EMAILS="a@x.com,b@y.com". Server-only.
+ */
+const DEFAULT_SUPERADMINS = ["voyagersvrs135@gmail.com"];
+
+export function getSuperAdminEmails(): string[] {
+  const fromEnv = (process.env.SUPERADMIN_EMAILS ?? "")
+    .split(",")
+    .map((e) => e.trim().toLowerCase())
+    .filter(Boolean);
+  return Array.from(new Set([...DEFAULT_SUPERADMINS, ...fromEnv]));
+}

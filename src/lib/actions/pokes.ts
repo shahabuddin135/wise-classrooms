@@ -1,0 +1,31 @@
+"use server";
+
+import { createClient } from "@/lib/supabase/server";
+import { AppError, actionGuard, type ActionResult } from "@/lib/errors";
+import { parseInput, uuid } from "@/lib/validation";
+import { requireVerified } from "@/lib/auth/permissions";
+import { rateLimitByUser } from "@/lib/rate-limit";
+
+/** Poke a teacher of a portal. Returns the teacher's new poke total there. */
+export async function pokeTeacherAction(
+  portalId: unknown,
+  teacherId: unknown
+): Promise<ActionResult<{ pokes: number }>> {
+  return actionGuard(async () => {
+    const user = await requireVerified();
+    await rateLimitByUser("poke", user.id, 120, 3600); // fun, but not a firehose
+    const p = parseInput(uuid, portalId);
+    const t = parseInput(uuid, teacherId);
+
+    const supabase = await createClient();
+    const { data, error } = await supabase.rpc("poke_teacher", { p_portal: p, p_teacher: t });
+    if (error) {
+      const m = error.message;
+      if (/SELF_POKE/.test(m)) throw new AppError("CONFLICT", "You can't poke yourself!");
+      if (/NOT_MEMBER/.test(m)) throw new AppError("FORBIDDEN", "Join the class to poke your teacher.");
+      if (/NOT_TEACHER/.test(m)) throw new AppError("NOT_FOUND", "That person isn't a teacher here.");
+      throw new AppError("SERVER_ERROR", "Could not poke right now. Try again.");
+    }
+    return { pokes: typeof data === "number" ? data : Number(data ?? 0) };
+  });
+}

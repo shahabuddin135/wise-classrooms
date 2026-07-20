@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { BookOpen, Star, Settings2 } from "lucide-react";
 import { getPortalBySlug } from "@/lib/data/portals";
 import { getProgress, getUserBadges } from "@/lib/data/gamification";
+import { getPortalPokeBoard } from "@/lib/data/pokes";
 import { getUser } from "@/lib/auth/permissions";
 import { publicAssetUrl } from "@/lib/storage-url";
 import { Button } from "@/components/ui/button";
@@ -11,6 +12,7 @@ import { TopBar } from "@/components/ui/top-bar";
 import { Chip } from "@/components/ui/chip";
 import { ProgressCard } from "@/components/portal/progress-card";
 import { PortalSections } from "@/components/portal/portal-sections";
+import { PokeBoard } from "@/components/portal/poke-board";
 import { SectionNav } from "@/components/portal/section-nav";
 import { ClassTour } from "@/components/portal/onboarding-tour";
 import { JoinControls } from "./join-controls";
@@ -37,9 +39,13 @@ export default async function PortalPage({ params }: Props) {
   const isSuspended = membership.kind === "member" && membership.status === "suspended";
   const role = membership.kind === "member" ? membership.role : null;
   const user = await getUser();
-  const [progress, badges] = isActiveMember
-    ? await Promise.all([getProgress(portal.id), getUserBadges(portal.id)])
-    : [null, []];
+  const [progressData, pokeTeachers] = await Promise.all([
+    isActiveMember
+      ? Promise.all([getProgress(portal.id), getUserBadges(portal.id)])
+      : Promise.resolve([null, []] as const),
+    getPortalPokeBoard(portal.id),
+  ]);
+  const [progress, badges] = progressData;
 
   return (
     <>
@@ -129,6 +135,11 @@ export default async function PortalPage({ params }: Props) {
             {isActiveMember && progress ? (
               <div id="tour-progress">
                 <ProgressCard progress={progress} badges={badges} />
+              </div>
+            ) : null}
+            {pokeTeachers.length > 0 ? (
+              <div className="mb-8">
+                <PokeBoard portalId={portal.id} teachers={pokeTeachers} canPoke={isActiveMember} />
               </div>
             ) : null}
             <div id="tour-portal-sections">
