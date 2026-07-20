@@ -1,6 +1,7 @@
 import { type NextRequest, NextResponse } from "next/server";
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
+import { NEXT_COOKIE } from "@/lib/auth/cookies";
 import { createClient } from "@/lib/supabase/server";
 
 /**
@@ -11,9 +12,9 @@ import { createClient } from "@/lib/supabase/server";
  *   - token_hash + type  → verifyOtp  (works cross-device; recommended template)
  *   - code               → exchangeCodeForSession (PKCE; same-device only)
  *
- * `next` comes from the query, or falls back to the short-lived cookie set at
- * sign-up (so an invite link survives the email round-trip). Path-only to
- * prevent open redirects.
+ * `next` normally comes from the redirect URL embedded in the custom email
+ * template, with the short-lived sign-up cookie as a fallback for older
+ * templates. Path-only to prevent open redirects.
  */
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
@@ -42,8 +43,6 @@ export async function GET(request: NextRequest) {
 
   return NextResponse.redirect(new URL("/login?error=verify", request.url));
 }
-
-export const NEXT_COOKIE = "wp_next";
 
 /** Only allow internal, path-relative redirects (open-redirect protection). */
 function sanitizeNext(next: string | null): string {

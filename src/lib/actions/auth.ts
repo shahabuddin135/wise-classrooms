@@ -19,6 +19,7 @@ import {
   REAUTH_COOKIE,
   REAUTH_WINDOW_MINUTES,
 } from "@/lib/auth/permissions";
+import { NEXT_COOKIE } from "@/lib/auth/cookies";
 import { rateLimitByIp, enforceRateLimit } from "@/lib/rate-limit";
 
 const secureCookie = process.env.NODE_ENV === "production";
@@ -31,6 +32,34 @@ const LOGIN_MAX_PER_IP = 40; // per 15 min
 const RESEND_MAX_PER_IP = 20; // per hour
 const RESEND_MAX_PER_EMAIL = 4; // per hour — don't let one inbox get spammed
 
+function confirmationRedirect(next?: string): { url: string; next: string } {
+  const safeNext =
+    next && next.startsWith("/") && !next.startsWith("//") ? next : "/";
+
+  // Always include a query string. The custom Supabase email template appends
+  // token_hash + type with `&`, producing a device-independent confirmation
+  // link while preserving an invite/post-auth destination.
+  return {
+    url: `${publicEnv.siteUrl}/auth/confirm?next=${encodeURIComponent(safeNext)}`,
+    next: safeNext,
+  };
+}
+
+async function rememberConfirmationNext(next: string): Promise<void> {
+  const store = await cookies();
+  if (next === "/") {
+    store.delete(NEXT_COOKIE);
+    return;
+  }
+  store.set(NEXT_COOKIE, next, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: secureCookie,
+    path: "/",
+    maxAge: 60 * 60,
+  });
+}
+
 /**
  * AUTH-01 — Sign up. Sends a verification email. Returns a generic success even
  * for already-registered emails (Supabase obscures this) to avoid user enumeration.
@@ -42,30 +71,14 @@ export async function signupAction(input: unknown, next?: string): Promise<Actio
     // Carry an internal `next` (e.g. an invite link) through the email round-trip
     // so verifying the account lands the user where they started. Path-only to
     // prevent open redirects.
-    const safeNext = next && next.startsWith("/") && !next.startsWith("//") ? next : null;
-    const confirmUrl = safeNext
-      ? `${publicEnv.siteUrl}/auth/confirm?next=${encodeURIComponent(safeNext)}`
-      : `${publicEnv.siteUrl}/auth/confirm`;
-
-    // Persist `next` so it survives the email round-trip even for the
-    // device-independent token_hash link (which can't carry a query we control).
-    if (safeNext) {
-      const store = await cookies();
-      store.set(NEXT_COOKIE, safeNext, {
-        httpOnly: true,
-        sameSite: "lax",
-        secure: secureCookie,
-        path: "/",
-        maxAge: 60 * 60,
-      });
-    }
+    const confirmation = confirmationRedirect(next);
 
     const supabase = await createClient();
     const { error } = await supabase.auth.signUp({
       email: data.email,
       password: data.password,
       options: {
-        emailRedirectTo: confirmUrl,
+        emailRedirectTo: confirmation.url,
         data: { display_name: data.display_name },
       },
     });
@@ -87,6 +100,7 @@ export async function signupAction(input: unknown, next?: string): Promise<Actio
       }
       throw new AppError("VALIDATION_ERROR", "Could not create your account. Please try again.");
     }
+    await rememberConfirmationNext(confirmation.next);
   });
 }
 
@@ -104,18 +118,32 @@ export async function resendVerificationAction(
     await rateLimitByIp("resend", RESEND_MAX_PER_IP, 3600);
     await enforceRateLimit(`resend:email:${value}`, RESEND_MAX_PER_EMAIL, 3600);
 
-    const safeNext = next && next.startsWith("/") && !next.startsWith("//") ? next : null;
-    const confirmUrl = safeNext
-      ? `${publicEnv.siteUrl}/auth/confirm?next=${encodeURIComponent(safeNext)}`
-      : `${publicEnv.siteUrl}/auth/confirm`;
+    const confirmation = confirmationRedirect(next);
 
     const supabase = await createClient();
     // Best-effort: never reveal whether the address exists or is already verified.
-    await supabase.auth.resend({
+    const { error } = await supabase.auth.resend({
       type: "signup",
       email: value,
-      options: { emailRedirectTo: confirmUrl },
+      options: { emailRedirectTo: confirmation.url },
     });
+    if (error?.status === 429 || (error && /rate limit|too many/i.test(error.message))) {
+      throw new AppError(
+        "RATE_LIMITED",
+        "Please wait a minute before requesting another verification email."
+      );
+    }
+    if (
+      error &&
+      /email/i.test(error.message) &&
+      /(send|smtp|deliver|authorized)/i.test(error.message)
+    ) {
+      throw new AppError(
+        "SERVER_ERROR",
+        "We couldn't send the verification email. Please try again shortly."
+      );
+    }
+    await rememberConfirmationNext(confirmation.next);
   });
 }
 
