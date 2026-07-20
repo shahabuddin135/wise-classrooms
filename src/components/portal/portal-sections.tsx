@@ -219,19 +219,39 @@ export async function PortalSections({
                   <video controls preload="none" className="aspect-video w-full bg-black">
                     <source src={publicAssetUrl(m.storage_path) ?? undefined} />
                   </video>
-                ) : m.storage_path ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={publicAssetUrl(m.storage_path) ?? ""}
-                    alt={m.caption ?? m.title}
-                    loading="lazy"
-                    className="aspect-video w-full object-cover"
-                  />
+                ) : m.media_type === "image" && (m.source_url || m.storage_path) ? (
+                  <a
+                    href={m.source_url ?? publicAssetUrl(m.storage_path) ?? "#"}
+                    target="_blank"
+                    rel="noopener noreferrer nofollow"
+                    aria-label={`View ${m.title} full size (opens in a new tab)`}
+                    className="group relative block overflow-hidden bg-muted"
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={m.source_url ?? publicAssetUrl(m.storage_path) ?? ""}
+                      alt={m.caption ?? m.title}
+                      loading="lazy"
+                      referrerPolicy="no-referrer"
+                      className="aspect-video w-full object-cover transition-transform group-hover:scale-[1.02]"
+                    />
+                    <span className="absolute bottom-2 right-2 rounded-full bg-background/90 px-2.5 py-1 text-xs font-medium text-foreground shadow-elev1">
+                      View full size
+                    </span>
+                  </a>
                 ) : null}
                 <div className="p-3">
                   <h3 className="text-sm font-semibold">{m.title}</h3>
                   {m.caption ? (
                     <p className="mt-0.5 text-xs text-muted-foreground">{m.caption}</p>
+                  ) : null}
+                  {m.media_type === "image" && (m.source_url || m.storage_path) ? (
+                    <SafeExternalLink
+                      href={m.source_url ?? publicAssetUrl(m.storage_path) ?? "#"}
+                      className="mt-2 text-xs font-semibold"
+                    >
+                      Open image
+                    </SafeExternalLink>
                   ) : null}
                 </div>
               </li>

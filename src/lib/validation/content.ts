@@ -60,22 +60,52 @@ export const mediaCreateSchema = z
     title,
     caption: optText(500),
     media_type: z.enum(["image", "video_file", "embed"]),
-    source_url: z.string().trim().url().optional(), // required for embed
+    source_url: httpUrl.optional(), // YouTube embed or directly hosted image
     storage_path: z.string().trim().optional(), // required for image/video_file
     category: optText(60),
     status: z.enum(["draft", "published"]).default("draft"),
   })
-  .refine(
-    (v) =>
-      v.media_type === "embed" ? !!v.source_url : !!v.storage_path,
-    { message: "Provide a source for this media.", path: ["source_url"] }
-  );
-export const mediaUpdateSchema = z.object({
-  title: title.optional(),
-  caption: optText(500),
-  category: optText(60),
-  status: z.enum(["draft", "published", "archived"]).optional(),
-});
+  .superRefine((v, ctx) => {
+    const hasSource =
+      v.media_type === "embed"
+        ? !!v.source_url
+        : v.media_type === "image"
+          ? !!v.source_url || !!v.storage_path
+          : !!v.storage_path;
+    if (!hasSource) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Provide a source for this media.",
+        path: [v.media_type === "video_file" ? "storage_path" : "source_url"],
+      });
+    }
+  });
+export const mediaUpdateSchema = z
+  .object({
+    title: title.optional(),
+    caption: optText(500),
+    media_type: z.enum(["image", "video_file", "embed"]).optional(),
+    source_url: httpUrl.nullable().optional(),
+    storage_path: z.string().trim().nullable().optional(),
+    category: optText(60),
+    status: z.enum(["draft", "published", "archived"]).optional(),
+  })
+  .superRefine((v, ctx) => {
+    if (!v.media_type) return;
+    const hasSource =
+      v.media_type === "embed"
+        ? !!v.source_url
+        : v.media_type === "image"
+          ? !!v.source_url || !!v.storage_path
+          : !!v.storage_path;
+    if (!hasSource) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Provide a source for this media.",
+        path: [v.media_type === "video_file" ? "storage_path" : "source_url"],
+      });
+    }
+  });
 
 // ---- Shared ----
 export const reorderSchema = z.object({ ordered_ids: z.array(uuid).min(1).max(500) });

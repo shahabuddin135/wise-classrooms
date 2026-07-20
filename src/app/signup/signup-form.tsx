@@ -28,9 +28,16 @@ export function SignupForm({ next }: { next?: string }) {
     startTransition(async () => {
       const res = await signupAction(input, next);
       if (res.ok) {
-        const q = new URLSearchParams({ email: input.email });
-        if (next) q.set("next", next);
-        router.push(`/verify?${q.toString()}`);
+        if (res.data.requiresEmailConfirmation) {
+          const q = new URLSearchParams({ email: input.email });
+          if (next) q.set("next", next);
+          router.push(`/verify?${q.toString()}`);
+        } else {
+          // Confirm email is disabled in Supabase, so signUp returned a session
+          // and the SSR client has already persisted it to cookies.
+          router.push(next ?? "/me");
+          router.refresh();
+        }
         return;
       }
       if (res.code === "VALIDATION_ERROR" && res.fieldErrors) {

@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { classCode, slug } from "./validation/common";
 import { submitSchema, reviewSchema } from "./validation/assignments";
+import { mediaCreateSchema } from "./validation/content";
 
 describe("validation schemas", () => {
   it("classCode normalizes case and rejects ambiguous glyphs", () => {
@@ -35,5 +36,26 @@ describe("validation schemas", () => {
         bonus_reason: "creative solution",
       }).success
     ).toBe(true);
+  });
+
+  it("media accepts YouTube, image URLs, and uploaded image paths", () => {
+    const common = { title: "Class photo", status: "published" };
+    expect(
+      mediaCreateSchema.safeParse({
+        ...common,
+        media_type: "image",
+        source_url: "https://images.example.com/photo?id=1",
+      }).success
+    ).toBe(true);
+    expect(
+      mediaCreateSchema.safeParse({
+        ...common,
+        media_type: "image",
+        storage_path: "portal-id/media/photo.webp",
+      }).success
+    ).toBe(true);
+    expect(
+      mediaCreateSchema.safeParse({ ...common, media_type: "embed" }).success
+    ).toBe(false);
   });
 });
