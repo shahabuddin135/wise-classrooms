@@ -14,10 +14,12 @@ export function PokeBoard({
   portalId,
   teachers,
   canPoke,
+  currentUserId,
 }: {
   portalId: string;
   teachers: PokeTeacher[];
   canPoke: boolean;
+  currentUserId?: string;
 }) {
   const [board, setBoard] = useState(teachers);
   const [pending, start] = useTransition();
@@ -94,7 +96,7 @@ export function PokeBoard({
                   {t.pokes} {t.pokes === 1 ? "poke" : "pokes"}
                 </p>
               </div>
-              {canPoke ? (
+              {canPoke && t.userId !== currentUserId ? (
                 <button
                   type="button"
                   onClick={() => poke(t)}
@@ -105,7 +107,7 @@ export function PokeBoard({
                   <Hand className="h-4 w-4" aria-hidden /> Poke
                 </button>
               ) : (
-                <span className="text-xs font-medium text-muted-foreground">{i + 1}</span>
+                <span className="text-xs font-medium text-muted-foreground">#{i + 1}</span>
               )}
             </li>
           );

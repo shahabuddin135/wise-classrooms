@@ -139,7 +139,7 @@ export default async function PortalPage({ params }: Props) {
             ) : null}
             {pokeTeachers.length > 0 ? (
               <div className="mb-8">
-                <PokeBoard portalId={portal.id} teachers={pokeTeachers} canPoke={isActiveMember} />
+                <PokeBoard portalId={portal.id} teachers={pokeTeachers} canPoke={isActiveMember} currentUserId={user?.id} />
               </div>
             ) : null}
             <div id="tour-portal-sections">
