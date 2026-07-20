@@ -9,6 +9,7 @@ import { listMyPortals } from "@/lib/data/portals";
 import { publicAssetUrl } from "@/lib/storage-url";
 import { Button } from "@/components/ui/button";
 import { TopBar } from "@/components/ui/top-bar";
+import { SiteFooter } from "@/components/ui/site-footer";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Chip } from "@/components/ui/chip";
 import { NotificationsPanel } from "./notifications-panel";
@@ -105,6 +106,7 @@ export default async function AccountPage() {
           <DangerZone />
         </div>
       </main>
+      <SiteFooter />
     </>
   );
 }

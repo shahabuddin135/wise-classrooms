@@ -134,3 +134,12 @@ export function ClassTour({ autoKey }: { autoKey?: string }) {
   useAutoTour(autoKey, startClassTour);
   return null;
 }
+
+/** Manual "Tour" trigger for the class page — replay the walkthrough anytime. */
+export function ClassTourButton({ className }: { className?: string }) {
+  return (
+    <Button variant="ghost" size="sm" className={className} onClick={() => startClassTour()}>
+      <HelpCircle className="h-4 w-4" /> Tour
+    </Button>
+  );
+}
