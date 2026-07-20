@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { Pin, ArrowRight, PenLine, Eye, ClipboardList } from "lucide-react";
 import { listAnnouncements, listResources, listMedia } from "@/lib/data/content";
@@ -15,11 +16,87 @@ const IMPORTANCE: Record<string, { label: string; className: string }> = {
   urgent: { label: "Urgent", className: "bg-warning/10 text-warning" },
 };
 
-function SectionHeading({ id, children }: { id: string; children: React.ReactNode }) {
+const SECTION_THEMES = {
+  announcements: {
+    art: "/section-art/announcement.png",
+    eyebrow: "Class updates",
+    description: "News, reminders, and important notices",
+    shell: "border-pink-200/80",
+    header: "bg-gradient-to-br from-pink-50 via-orange-50 to-amber-50",
+    eyebrowClass: "bg-pink-100 text-pink-700",
+    glow: "bg-pink-300/35",
+  },
+  assignments: {
+    art: "/section-art/assignment.png",
+    eyebrow: "Your work",
+    description: "Tasks, due dates, submissions, and XP",
+    shell: "border-blue-200/80",
+    header: "bg-gradient-to-br from-blue-50 via-indigo-50 to-violet-50",
+    eyebrowClass: "bg-blue-100 text-blue-700",
+    glow: "bg-blue-300/35",
+  },
+  resources: {
+    art: "/section-art/resources.png",
+    eyebrow: "Learning library",
+    description: "Useful links, files, references, and tools",
+    shell: "border-teal-200/80",
+    header: "bg-gradient-to-br from-teal-50 via-cyan-50 to-emerald-50",
+    eyebrowClass: "bg-teal-100 text-teal-700",
+    glow: "bg-teal-300/35",
+  },
+  media: {
+    art: "/section-art/media.png",
+    eyebrow: "Watch and explore",
+    description: "Videos, images, and class highlights",
+    shell: "border-violet-200/80",
+    header: "bg-gradient-to-br from-violet-50 via-fuchsia-50 to-pink-50",
+    eyebrowClass: "bg-violet-100 text-violet-700",
+    glow: "bg-violet-300/35",
+  },
+} as const;
+
+function SectionFrame({
+  id,
+  title,
+  children,
+}: {
+  id: keyof typeof SECTION_THEMES;
+  title: string;
+  children: React.ReactNode;
+}) {
+  const theme = SECTION_THEMES[id];
   return (
-    <h2 id={id} className="mb-3 scroll-mt-28 text-xl font-semibold tracking-tight">
-      {children}
-    </h2>
+    <section
+      id={id}
+      aria-labelledby={`${id}-heading`}
+      className={`scroll-mt-32 overflow-hidden rounded-3xl border bg-card shadow-elev1 ${theme.shell}`}
+    >
+      <header className={`relative flex min-h-36 items-center overflow-hidden px-5 py-5 sm:px-7 ${theme.header}`}>
+        <div className="relative z-10 min-w-0 max-w-[65%] sm:max-w-none">
+          <span className={`inline-flex rounded-full px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.14em] ${theme.eyebrowClass}`}>
+            {theme.eyebrow}
+          </span>
+          <h2 id={`${id}-heading`} className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">
+            {title}
+          </h2>
+          <p className="mt-1 hidden text-sm font-medium text-muted-foreground sm:block">
+            {theme.description}
+          </p>
+        </div>
+        <div className="absolute -right-2 bottom-0 h-36 w-36 sm:right-4 sm:h-40 sm:w-40" aria-hidden>
+          <span className={`absolute inset-5 rounded-full blur-2xl ${theme.glow}`} />
+          <Image
+            src={theme.art}
+            alt=""
+            width={200}
+            height={200}
+            sizes="(max-width: 640px) 144px, 160px"
+            className="relative h-full w-full object-contain mix-blend-multiply"
+          />
+        </div>
+      </header>
+      <div className="p-4 sm:p-5">{children}</div>
+    </section>
   );
 }
 
@@ -61,10 +138,9 @@ export async function PortalSections({
     ]);
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-12">
       {/* Announcements */}
-      <section aria-labelledby="announcements">
-        <SectionHeading id="announcements">Announcements</SectionHeading>
+      <SectionFrame id="announcements" title="Announcements">
         {announcements.length === 0 ? (
           <EmptyState>No announcements yet.</EmptyState>
         ) : (
@@ -72,7 +148,11 @@ export async function PortalSections({
             {announcements.map((a) => {
               const imp = IMPORTANCE[a.importance] ?? IMPORTANCE.normal!;
               return (
-                <li key={a.id} className="rounded-lg border bg-card p-4">
+                <li
+                  key={a.id}
+                  className="relative overflow-hidden rounded-2xl border border-pink-100 bg-gradient-to-r from-pink-50/70 via-card to-card p-4 pl-5 shadow-sm"
+                >
+                  <span className="absolute inset-y-0 left-0 w-1 bg-gradient-to-b from-pink-400 to-orange-400" aria-hidden />
                   <div className="mb-1 flex items-center gap-2">
                     {a.is_pinned ? (
                       <span className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground">
@@ -98,11 +178,10 @@ export async function PortalSections({
             })}
           </ul>
         )}
-      </section>
+      </SectionFrame>
 
       {/* Assignments */}
-      <section aria-labelledby="assignments">
-        <SectionHeading id="assignments">Assignments</SectionHeading>
+      <SectionFrame id="assignments" title="Assignments">
         {assignments.length === 0 ? (
           <EmptyState>No assignments yet.</EmptyState>
         ) : (
@@ -119,7 +198,7 @@ export async function PortalSections({
                   <Link
                     href={`/p/${slug}/a/${a.id}`}
                     aria-label={`${cta.label} — ${a.title}`}
-                    className="group flex flex-col gap-3 rounded-xl border bg-card p-4 transition-all hover:border-primary/50 hover:shadow-elev2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                    className="group flex flex-col gap-3 rounded-2xl border border-blue-100 bg-gradient-to-br from-blue-50/60 via-card to-card p-4 transition-all hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-elev2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
@@ -161,11 +240,10 @@ export async function PortalSections({
             })}
           </ul>
         )}
-      </section>
+      </SectionFrame>
 
       {/* Resources */}
-      <section aria-labelledby="resources">
-        <SectionHeading id="resources">Resources</SectionHeading>
+      <SectionFrame id="resources" title="Resources">
         {resources.length === 0 ? (
           <EmptyState>No resources yet.</EmptyState>
         ) : (
@@ -173,7 +251,7 @@ export async function PortalSections({
             {resources.map((r) => {
               const href = r.url ?? publicAssetUrl(r.storage_path) ?? "#";
               return (
-                <li key={r.id} className="rounded-lg border bg-card p-4">
+                <li key={r.id} className="rounded-2xl border border-teal-100 bg-gradient-to-br from-teal-50/70 via-card to-card p-4 shadow-sm">
                   <div className="flex items-center justify-between gap-2">
                     <h3 className="font-semibold">{r.title}</h3>
                     {r.is_featured ? (
@@ -187,7 +265,7 @@ export async function PortalSections({
                   ) : null}
                   <SafeExternalLink
                     href={href}
-                    className="mt-3 rounded-full bg-primary-soft px-3.5 py-1.5 text-sm font-semibold text-primary no-underline hover:no-underline hover:brightness-95"
+                    className="mt-3 rounded-full bg-teal-100 px-3.5 py-1.5 text-sm font-semibold text-teal-800 no-underline hover:no-underline hover:bg-teal-200"
                   >
                     Open resource
                   </SafeExternalLink>
@@ -196,17 +274,16 @@ export async function PortalSections({
             })}
           </ul>
         )}
-      </section>
+      </SectionFrame>
 
       {/* Media */}
-      <section aria-labelledby="media">
-        <SectionHeading id="media">Media</SectionHeading>
+      <SectionFrame id="media" title="Media">
         {media.length === 0 ? (
           <EmptyState>No media yet.</EmptyState>
         ) : (
           <ul className="grid gap-4 sm:grid-cols-2">
             {media.map((m) => (
-              <li key={m.id} className="overflow-hidden rounded-lg border bg-card">
+              <li key={m.id} className="overflow-hidden rounded-2xl border border-violet-100 bg-gradient-to-br from-violet-50/60 via-card to-card shadow-sm">
                 {m.media_type === "embed" && m.source_url ? (
                   <iframe
                     src={m.source_url}
@@ -258,12 +335,14 @@ export async function PortalSections({
             ))}
           </ul>
         )}
-      </section>
+      </SectionFrame>
 
       {/* Leaderboard */}
       {allTime.visible ? (
-        <section aria-labelledby="leaderboard">
-          <SectionHeading id="leaderboard">Leaderboard</SectionHeading>
+        <section id="leaderboard" aria-labelledby="leaderboard-heading" className="scroll-mt-32">
+          <h2 id="leaderboard-heading" className="mb-3 text-xl font-semibold tracking-tight">
+            Leaderboard
+          </h2>
           <LeaderboardSection weekly={weekly} allTime={allTime} currentUserId={user?.id} />
         </section>
       ) : null}

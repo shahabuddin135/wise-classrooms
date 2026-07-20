@@ -1,7 +1,16 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Home, Megaphone, ListChecks, FolderOpen, Image as ImageIcon, Trophy } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import {
+  Home,
+  Megaphone,
+  ListChecks,
+  FolderOpen,
+  Image as ImageIcon,
+  Trophy,
+  ChevronLeft,
+  ChevronRight,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const SECTIONS = [
@@ -39,6 +48,50 @@ function useScrollSpy() {
 export function SectionNav({ orientation = "horizontal" }: { orientation?: "horizontal" | "vertical" }) {
   const active = useScrollSpy();
   const vertical = orientation === "vertical";
+  const scrollerRef = useRef<HTMLUListElement>(null);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(false);
+
+  useEffect(() => {
+    if (vertical) return;
+    const scroller = scrollerRef.current;
+    if (!scroller) return;
+
+    const updateEdges = () => {
+      setCanScrollLeft(scroller.scrollLeft > 4);
+      setCanScrollRight(
+        scroller.scrollLeft + scroller.clientWidth < scroller.scrollWidth - 4
+      );
+    };
+    updateEdges();
+    scroller.addEventListener("scroll", updateEdges, { passive: true });
+    const resizeObserver = new ResizeObserver(updateEdges);
+    resizeObserver.observe(scroller);
+    return () => {
+      scroller.removeEventListener("scroll", updateEdges);
+      resizeObserver.disconnect();
+    };
+  }, [vertical]);
+
+  useEffect(() => {
+    if (vertical) return;
+    const scroller = scrollerRef.current;
+    const activeLink = scroller?.querySelector<HTMLAnchorElement>(
+      `a[href="#${active}"]`
+    );
+    if (!scroller || !activeLink) return;
+    scroller.scrollTo({
+      left: activeLink.offsetLeft - (scroller.clientWidth - activeLink.clientWidth) / 2,
+      behavior: "smooth",
+    });
+  }, [active, vertical]);
+
+  function scrollNav(direction: -1 | 1) {
+    scrollerRef.current?.scrollBy({
+      left: direction * Math.max(180, scrollerRef.current.clientWidth * 0.65),
+      behavior: "smooth",
+    });
+  }
 
   return (
     <nav
@@ -49,26 +102,64 @@ export function SectionNav({ orientation = "horizontal" }: { orientation?: "hori
           : "sticky top-14 z-30 -mx-4 mb-6 border-b border-border/60 bg-background/85 px-4 py-2 backdrop-blur-md sm:-mx-6 sm:px-6"
       )}
     >
-      <ul className={cn(vertical ? "flex flex-col gap-1" : "flex gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden")}>
-        {SECTIONS.map(({ id, label, Icon }) => (
-          <li key={id}>
-            <a
-              href={`#${id}`}
-              aria-current={active === id ? "true" : undefined}
-              className={cn(
-                "inline-flex shrink-0 items-center gap-2 rounded-full px-3.5 py-2 text-sm font-medium transition-colors",
-                vertical && "w-full",
-                active === id
-                  ? "bg-primary-soft text-primary"
-                  : "text-muted-foreground hover:bg-muted hover:text-foreground"
-              )}
+      <div className={cn(!vertical && "relative")}>
+        {!vertical && canScrollLeft ? (
+          <div className="pointer-events-none absolute inset-y-0 left-0 z-20 flex w-14 items-center bg-gradient-to-r from-background via-background/95 to-transparent pl-0.5">
+            <button
+              type="button"
+              onClick={() => scrollNav(-1)}
+              aria-label="Show previous sections"
+              aria-controls="mobile-section-links"
+              className="pointer-events-auto flex h-8 w-8 items-center justify-center rounded-full border bg-white text-foreground shadow-elev1 transition-transform active:scale-95"
             >
-              <Icon className="h-4 w-4 shrink-0" aria-hidden />
-              {label}
-            </a>
-          </li>
-        ))}
-      </ul>
+              <ChevronLeft className="h-5 w-5" aria-hidden />
+            </button>
+          </div>
+        ) : null}
+
+        <ul
+          ref={scrollerRef}
+          id={vertical ? undefined : "mobile-section-links"}
+          className={cn(
+            vertical
+              ? "flex flex-col gap-1"
+              : "flex snap-x snap-mandatory gap-1 overflow-x-auto px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          )}
+        >
+          {SECTIONS.map(({ id, label, Icon }) => (
+            <li key={id} className={cn(!vertical && "snap-start")}>
+              <a
+                href={`#${id}`}
+                aria-current={active === id ? "true" : undefined}
+                className={cn(
+                  "inline-flex shrink-0 items-center gap-2 rounded-full px-3.5 py-2 text-sm font-medium transition-colors",
+                  vertical && "w-full",
+                  active === id
+                    ? "bg-primary-soft text-primary"
+                    : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                )}
+              >
+                <Icon className="h-4 w-4 shrink-0" aria-hidden />
+                {label}
+              </a>
+            </li>
+          ))}
+        </ul>
+
+        {!vertical && canScrollRight ? (
+          <div className="pointer-events-none absolute inset-y-0 right-0 z-20 flex w-16 items-center justify-end bg-gradient-to-l from-background via-background/95 to-transparent pr-0.5">
+            <button
+              type="button"
+              onClick={() => scrollNav(1)}
+              aria-label="Show more sections"
+              aria-controls="mobile-section-links"
+              className="pointer-events-auto flex h-8 w-8 items-center justify-center rounded-full border bg-white text-foreground shadow-elev1 transition-transform active:scale-95"
+            >
+              <ChevronRight className="h-5 w-5" aria-hidden />
+            </button>
+          </div>
+        ) : null}
+      </div>
     </nav>
   );
 }
