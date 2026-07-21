@@ -24,6 +24,31 @@ export async function notify(
   }
 }
 
+/**
+ * Notify every active member of a portal (students + teachers) except the actor
+ * who triggered the event. Best-effort; never throws.
+ */
+export async function notifyPortalMembers(
+  portalId: string,
+  actorId: string,
+  type: NotificationType,
+  payload: Payload = {}
+): Promise<void> {
+  try {
+    const admin = createAdminClient();
+    const { data: members } = await admin
+      .from("portal_members")
+      .select("user_id")
+      .eq("portal_id", portalId)
+      .eq("status", "active")
+      .returns<{ user_id: string }[]>();
+    const recipients = (members ?? []).map((m) => m.user_id).filter((id) => id !== actorId);
+    await notifyMany(portalId, recipients, type, payload);
+  } catch {
+    /* best-effort */
+  }
+}
+
 /** Notify many recipients of the same event. */
 export async function notifyMany(
   portalId: string,

@@ -9,8 +9,7 @@ import {
   attachmentCreateSchema,
 } from "@/lib/validation";
 import { requireRole, requireUser } from "@/lib/auth/permissions";
-import { createAdminClient } from "@/lib/supabase/admin";
-import { notifyMany } from "@/lib/notify";
+import { notifyPortalMembers } from "@/lib/notify";
 
 async function assertAdmin(portalId: string) {
   await requireRole(portalId, ["admin", "owner"]);
@@ -40,6 +39,12 @@ export async function createAssignmentAction(
       .select("id")
       .single();
     if (error || !row) serverError();
+    if (data.status === "published") {
+      await notifyPortalMembers(portalId, user.id, "new_assignment", {
+        title: data.title,
+        assignment_id: row.id,
+      });
+    }
     return { id: row.id };
   });
 }
@@ -60,6 +65,18 @@ export async function updateAssignmentAction(
       .eq("id", id)
       .eq("portal_id", portalId);
     if (error) serverError();
+    const { data: a } = await supabase
+      .from("assignments")
+      .select("status, title")
+      .eq("id", id)
+      .eq("portal_id", portalId)
+      .maybeSingle<{ status: string; title: string }>();
+    if (a?.status === "published") {
+      await notifyPortalMembers(portalId, user.id, "assignment_updated", {
+        title: a.title,
+        assignment_id: id,
+      });
+    }
   });
 }
 
@@ -84,19 +101,15 @@ export async function setAssignmentPublishAction(
     if (error) serverError();
 
     if (publish) {
-      const admin = createAdminClient();
-      const { data: members } = await admin
-        .from("portal_members")
-        .select("user_id")
-        .eq("portal_id", portalId)
-        .eq("status", "active")
-        .returns<{ user_id: string }[]>();
-      await notifyMany(
-        portalId,
-        (members ?? []).map((m) => m.user_id),
-        "new_assignment",
-        { assignment_id: id }
-      );
+      const { data: a } = await supabase
+        .from("assignments")
+        .select("title")
+        .eq("id", id)
+        .maybeSingle<{ title: string }>();
+      await notifyPortalMembers(portalId, user.id, "new_assignment", {
+        title: a?.title ?? "",
+        assignment_id: id,
+      });
     }
   });
 }

@@ -1,6 +1,7 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { Toaster } from "@/components/ui/toast";
+import { PwaRegister } from "@/components/pwa-register";
 import { Analytics } from "@vercel/analytics/next"
 
 export const metadata: Metadata = {
@@ -9,6 +10,13 @@ export const metadata: Metadata = {
     template: "%s · Wise Portals",
   },
   description: "Simple, friendly classroom portals — announcements, assignments, resources, progress, and badges.",
+  applicationName: "Wise Portals",
+  appleWebApp: { capable: true, title: "Wise Portals", statusBarStyle: "default" },
+  icons: { icon: "/icon.svg", apple: "/icon.svg" },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#1a73e8",
 };
 
 export default function RootLayout({
@@ -25,6 +33,7 @@ export default function RootLayout({
         </a>
         <div id="main-content">{children}</div>
         <Toaster />
+        <PwaRegister />
         <Analytics/>
       </body>
     </html>

@@ -14,6 +14,7 @@ import {
 } from "@/lib/validation";
 import { requireRole, requireUser } from "@/lib/auth/permissions";
 import { parseEmbed } from "@/lib/media-embed";
+import { notifyPortalMembers } from "@/lib/notify";
 
 async function assertAdmin(portalId: string) {
   await requireRole(portalId, ["admin", "owner"]);
@@ -41,6 +42,12 @@ export async function createAnnouncementAction(
       .select("id")
       .single();
     if (error || !row) serverError();
+    if (data.status === "published") {
+      await notifyPortalMembers(portalId, user.id, "new_announcement", {
+        title: data.title,
+        announcement_id: row.id,
+      });
+    }
     return { id: row.id };
   });
 }
@@ -60,6 +67,19 @@ export async function updateAnnouncementAction(
       .eq("id", id)
       .eq("portal_id", portalId);
     if (error) serverError();
+    // Only nudge people if the announcement is actually live.
+    const { data: ann } = await supabase
+      .from("announcements")
+      .select("status, title")
+      .eq("id", id)
+      .eq("portal_id", portalId)
+      .maybeSingle<{ status: string; title: string }>();
+    if (ann?.status === "published") {
+      await notifyPortalMembers(portalId, user.id, "announcement_updated", {
+        title: ann.title,
+        announcement_id: id,
+      });
+    }
   });
 }
 
@@ -77,6 +97,17 @@ export async function setAnnouncementPublishAction(
       .eq("id", id)
       .eq("portal_id", portalId);
     if (error) serverError();
+    if (publish) {
+      const { data: ann } = await supabase
+        .from("announcements")
+        .select("title")
+        .eq("id", id)
+        .maybeSingle<{ title: string }>();
+      await notifyPortalMembers(portalId, user.id, "new_announcement", {
+        title: ann?.title ?? "",
+        announcement_id: id,
+      });
+    }
   });
 }
 
