@@ -13,7 +13,7 @@ enable_confirmations = true   # email verification required before join/submit
 # Branded verification email (local dev). For HOSTED Supabase, paste
 # supabase/templates/confirmation.html into Authentication → Email Templates.
 [auth.email.template.confirmation]
-subject = "Confirm your Wise Portals account"
+subject = "Confirm your Wise Classrooms account"
 content_path = "./supabase/templates/confirmation.html"
 
 [storage]

@@ -78,7 +78,7 @@ export function AccountMenu({
               Your account
             </MenuLink>
             <MenuLink href="/me" onClick={() => setOpen(false)} icon={<LayoutGrid className="h-4 w-4" />}>
-              Your portals
+              Your classrooms
             </MenuLink>
             {isDeveloper ? (
               <MenuLink href="/developer" onClick={() => setOpen(false)} icon={<Terminal className="h-4 w-4" />}>

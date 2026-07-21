@@ -48,7 +48,7 @@ export async function TopBar({
             <>
               <PresenceBeacon />
               <Button asChild variant="ghost" size="sm" className="hidden sm:inline-flex">
-                <Link href="/me"><LayoutGrid className="h-4 w-4" /> My portals</Link>
+                <Link href="/me"><LayoutGrid className="h-4 w-4" /> My classrooms</Link>
               </Button>
               <AccountMenu displayName={displayName} email={user.email ?? ""} avatarPath={avatarPath} isDeveloper={isSuperAdmin(user)} />
             </>

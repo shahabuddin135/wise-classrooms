@@ -6,12 +6,12 @@ import { Analytics } from "@vercel/analytics/next"
 
 export const metadata: Metadata = {
   title: {
-    default: "Wise Portals",
-    template: "%s · Wise Portals",
+    default: "Wise Classrooms",
+    template: "%s · Wise Classrooms",
   },
-  description: "Simple, friendly classroom portals — announcements, assignments, resources, progress, and badges.",
-  applicationName: "Wise Portals",
-  appleWebApp: { capable: true, title: "Wise Portals", statusBarStyle: "default" },
+  description: "Simple, friendly classrooms — announcements, assignments, resources, progress, and badges.",
+  applicationName: "Wise Classrooms",
+  appleWebApp: { capable: true, title: "Wise Classrooms", statusBarStyle: "default" },
   icons: { icon: "/icon.svg", apple: "/icon.svg" },
 };
 

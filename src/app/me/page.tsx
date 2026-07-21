@@ -52,7 +52,7 @@ export default async function AccountPage() {
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between">
-            <CardTitle>Your portals</CardTitle>
+            <CardTitle>Your classrooms</CardTitle>
             <Button asChild size="sm">
               <Link href="/portals/new"><Plus className="h-4 w-4" /> New</Link>
             </Button>
@@ -60,7 +60,7 @@ export default async function AccountPage() {
           <CardContent>
             {myPortals.length === 0 ? (
               <p className="text-sm text-muted-foreground">
-                You haven&apos;t joined or created any portals yet.
+                You haven&apos;t joined or created any classrooms yet.
               </p>
             ) : (
               <ul className="space-y-1">

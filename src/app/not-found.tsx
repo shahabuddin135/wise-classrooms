@@ -16,7 +16,7 @@ export default function NotFound() {
       </div>
       <div className="flex flex-wrap justify-center gap-3">
         <Button asChild>
-          <Link href="/me">Your portals</Link>
+          <Link href="/me">Your classrooms</Link>
         </Button>
         <Button asChild variant="outline">
           <Link href="/">Home</Link>

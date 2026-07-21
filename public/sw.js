@@ -1,4 +1,4 @@
-/* Wise Portals service worker.
+/* Wise Classrooms service worker.
  * Minimal: a fetch handler (required for installability) plus Web Push handlers
  * that are ready for the day a VAPID-backed push server is added. */
 
@@ -21,7 +21,7 @@ self.addEventListener("push", (event) => {
   } catch {
     data = {};
   }
-  const title = data.title || "Wise Portals";
+  const title = data.title || "Wise Classrooms";
   event.waitUntil(
     self.registration.showNotification(title, {
       body: data.body || "You have a new update.",
