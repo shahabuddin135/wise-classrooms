@@ -5,6 +5,7 @@ import { BookOpen, Star, Settings2 } from "lucide-react";
 import { getPortalBySlug } from "@/lib/data/portals";
 import { getProgress, getUserBadges } from "@/lib/data/gamification";
 import { getPortalPokeBoard } from "@/lib/data/pokes";
+import { getPortalStudents } from "@/lib/data/students";
 import { getUser } from "@/lib/auth/permissions";
 import { createClient } from "@/lib/supabase/server";
 import { publicAssetUrl } from "@/lib/storage-url";
@@ -16,6 +17,7 @@ import { Chip } from "@/components/ui/chip";
 import { ProgressCard } from "@/components/portal/progress-card";
 import { PortalSections } from "@/components/portal/portal-sections";
 import { PokeBoard } from "@/components/portal/poke-board";
+import { StudentRoster } from "@/components/portal/student-roster";
 import { SectionNav } from "@/components/portal/section-nav";
 import { ClassTour, ClassTourButton } from "@/components/portal/onboarding-tour";
 import { JoinControls } from "./join-controls";
@@ -47,11 +49,12 @@ export default async function PortalPage({ params }: Props) {
   const role = membership.kind === "member" ? membership.role : null;
   const user = await getUser();
 
-  const [progressData, pokeTeachers] = await Promise.all([
+  const [progressData, pokeTeachers, roster] = await Promise.all([
     isActiveMember
       ? Promise.all([getProgress(portal.id), getUserBadges(portal.id)])
       : Promise.resolve([null, []] as const),
     getPortalPokeBoard(portal.id),
+    isAdmin ? getPortalStudents(portal.id) : Promise.resolve(null),
   ]);
   const [progress, badges] = progressData;
 
@@ -210,6 +213,12 @@ export default async function PortalPage({ params }: Props) {
                   <JoinControls slug={portal.slug} joinMode={portal.join_mode} isAuthenticated={!!user} />
                 )}
               </div>
+
+              {isAdmin && roster ? (
+                <div className="mt-3">
+                  <StudentRoster roster={roster} />
+                </div>
+              ) : null}
             </header>
 
             {/* Mobile / tablet section navigation */}
