@@ -41,7 +41,7 @@ export default async function LandingPage() {
         />
 
         <section className="mx-auto flex max-w-3xl flex-col items-center gap-6 px-6 pb-16 pt-16 text-center sm:pt-24">
-          <LogoMark className="h-16 w-16 animate-pop-in sm:h-20 sm:w-20" />
+          <LogoMark className="h-11 w-11 animate-pop-in" />
 
           <span className="inline-flex items-center gap-1.5 rounded-full border bg-card px-3 py-1 text-sm font-medium text-muted-foreground shadow-sm">
             <Sparkles className="h-4 w-4 text-amber-500" aria-hidden /> Classrooms made simple

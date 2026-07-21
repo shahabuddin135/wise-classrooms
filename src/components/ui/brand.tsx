@@ -11,16 +11,14 @@ export function LogoMark({ className }: { className?: string }) {
     <span
       aria-hidden
       className={cn(
-        "inline-grid place-items-center rounded-[26%] bg-card p-[15%] shadow-elev1 ring-1 ring-border",
+        "grid aspect-square grid-cols-2 grid-rows-2 gap-[9%] rounded-[26%] bg-card p-[16%] shadow-elev1 ring-1 ring-border",
         className
       )}
     >
-      <svg viewBox="0 0 100 100" className="h-full w-full">
-        <circle cx="29" cy="29" r="20" className="fill-g-blue" />
-        <circle cx="71" cy="29" r="20" className="fill-g-red" />
-        <circle cx="29" cy="71" r="20" className="fill-g-yellow" />
-        <circle cx="71" cy="71" r="20" className="fill-g-green" />
-      </svg>
+      <span className="rounded-full bg-g-blue" />
+      <span className="rounded-full bg-g-red" />
+      <span className="rounded-full bg-g-yellow" />
+      <span className="rounded-full bg-g-green" />
     </span>
   );
 }
