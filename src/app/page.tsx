@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { SiteFooter } from "@/components/ui/site-footer";
 import { getUser } from "@/lib/auth/permissions";
 
 const LOGO = "https://res.cloudinary.com/dqkt0g0he/image/upload/v1784624940/wise-classrooms-logo_n3rt8x.png";
@@ -36,10 +35,23 @@ export default async function LandingPage() {
 
         {/* Transparent header (only on this route) */}
         <header className="relative z-10 mx-auto flex w-full max-w-6xl items-center justify-between px-5 py-4 sm:px-8 sm:py-6">
-          <Link href="/" aria-label="Wise Classrooms" className="inline-flex items-center">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={LOGO} alt="Wise Classrooms" className="h-9 w-auto drop-shadow sm:h-11" />
-          </Link>
+          <div className="flex items-center gap-2.5">
+            <Link href="/" aria-label="Wise Classrooms" className="inline-flex items-center">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={LOGO} alt="Wise Classrooms" className="h-9 w-auto drop-shadow sm:h-11" />
+            </Link>
+            <div className="flex flex-col leading-tight text-white">
+              <span className="font-semibold tracking-tight drop-shadow">Wise Classrooms</span>
+              <a
+                href="https://github.com/shahabuddin135"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-[11px] text-white/75 transition-colors hover:text-white"
+              >
+                by Shahabuddin
+              </a>
+            </div>
+          </div>
           <Link href={user ? "/me" : "/login"} className={`${glass} bg-white/10 px-4 py-2 hover:bg-white/20`}>
             {user ? "Dashboard" : "Sign in"}
           </Link>
@@ -48,20 +60,20 @@ export default async function LandingPage() {
         {/* Hero — title + short subtitle + two buttons */}
         <div className="relative z-10 flex flex-1 flex-col items-center justify-center px-6 pb-24 text-center text-white">
           <h1
-            className="max-w-4xl text-balance text-5xl font-semibold leading-[1.05] tracking-tight sm:text-7xl"
+            className="max-w-4xl text-balance text-4xl font-semibold leading-[1.08] tracking-tight sm:text-6xl"
             style={{ textShadow: "0 2px 24px rgba(0,0,0,0.35)" }}
           >
-            Where learning feels
+            Your whole classroom,
             <span
-              className="mt-2 block text-6xl italic sm:text-8xl"
+              className="mt-2 block text-5xl italic leading-[1.05] sm:text-7xl"
               style={{ fontFamily: "var(--font-playfair), Georgia, serif", fontWeight: 500 }}
             >
-              effortless
+              beautifully organized.
             </span>
           </h1>
 
-          <p className="mt-6 max-w-md text-pretty text-base text-white/90 sm:text-lg" style={{ textShadow: "0 1px 12px rgba(0,0,0,0.35)" }}>
-            One calm, friendly page for your whole class.
+          <p className="mt-6 max-w-lg text-pretty text-base text-white/90 sm:text-lg" style={{ textShadow: "0 1px 12px rgba(0,0,0,0.35)" }}>
+            One calm, friendly place for announcements, assignments, resources, and progress.
           </p>
 
           <div className="mt-10 flex flex-wrap items-center justify-center gap-3">
@@ -74,8 +86,6 @@ export default async function LandingPage() {
           </div>
         </div>
       </section>
-
-      <SiteFooter />
     </>
   );
 }
