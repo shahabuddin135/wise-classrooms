@@ -38,10 +38,7 @@ export function AppBar({
             aria-label="Built by Shahabuddin — GitHub profile"
             className="group inline-flex items-center gap-1.5"
           >
-            <span className="relative flex h-2 w-2">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-g-green/60" />
-              <span className="relative inline-flex h-2 w-2 rounded-full bg-g-green" />
-            </span>
+
             <span className="hidden text-xs font-medium text-muted-foreground transition-colors group-hover:text-foreground sm:inline">
               by Shahabuddin
             </span>

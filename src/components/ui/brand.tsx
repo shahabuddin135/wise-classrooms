@@ -8,18 +8,7 @@ import { cn } from "@/lib/utils";
  */
 export function LogoMark({ className }: { className?: string }) {
   return (
-    <span
-      aria-hidden
-      className={cn(
-        "grid aspect-square grid-cols-2 grid-rows-2 gap-[9%] rounded-[26%] bg-card p-[16%] shadow-elev1 ring-1 ring-border",
-        className
-      )}
-    >
-      <span className="rounded-full bg-g-blue" />
-      <span className="rounded-full bg-g-red" />
-      <span className="rounded-full bg-g-yellow" />
-      <span className="rounded-full bg-g-green" />
-    </span>
+    <img src="https://res.cloudinary.com/dqkt0g0he/image/upload/v1784624940/wise-classrooms-logo_n3rt8x.png" alt="Wise Classrooms" className="h-9 w-auto drop-shadow sm:h-11" />
   );
 }
 

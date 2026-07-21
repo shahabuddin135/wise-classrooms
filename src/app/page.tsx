@@ -63,12 +63,12 @@ export default async function LandingPage() {
             className="max-w-4xl text-balance text-4xl font-semibold leading-[1.08] tracking-tight sm:text-6xl"
             style={{ textShadow: "0 2px 24px rgba(0,0,0,0.35)" }}
           >
-            Your whole classroom,
+            Your Classroom Beautifully,
             <span
               className="mt-2 block text-5xl italic leading-[1.05] sm:text-7xl"
               style={{ fontFamily: "var(--font-playfair), Georgia, serif", fontWeight: 500 }}
             >
-              beautifully organized.
+             Organized.
             </span>
           </h1>
 
