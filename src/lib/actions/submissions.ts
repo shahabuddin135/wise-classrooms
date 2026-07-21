@@ -8,7 +8,7 @@ import { parseInput, uploadTargetSchema, submitSchema, reviewSchema } from "@/li
 import { requireVerified, requireUser, requireRole } from "@/lib/auth/permissions";
 import { rateLimitByUser } from "@/lib/rate-limit";
 import { appendAudit } from "@/lib/audit";
-import { notify } from "@/lib/notify";
+import { notify, notifyPortalTeachers } from "@/lib/notify";
 import { levelForXp } from "@/lib/levels";
 import type { SubmissionConfig, SubmissionStatus } from "@/lib/supabase/database.types";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -97,7 +97,7 @@ export async function submitAssignmentAction(input: unknown): Promise<ActionResu
     await rateLimitByUser("submit", user.id, 30, 3600);
     const data = parseInput(submitSchema, input);
     const supabase = await createClient();
-    const { error } = await supabase.rpc("submit_assignment", {
+    const { data: submission, error } = await supabase.rpc("submit_assignment", {
       p_assignment: data.assignment_id,
       p_text: data.text ?? null,
       p_url: data.url ?? null,
@@ -111,6 +111,21 @@ export async function submitAssignmentAction(input: unknown): Promise<ActionResu
       if (/RESUBMIT_NOT_ALLOWED/.test(m)) throw new AppError("CONFLICT", "You can't resubmit this assignment.");
       if (/NOT_FOUND/.test(m)) throw new AppError("NOT_FOUND", "Assignment not found.");
       throw new AppError("SERVER_ERROR", "Could not submit your work.");
+    }
+
+    // Nudge the teachers that there's work to review.
+    if (submission) {
+      const admin = createAdminClient();
+      const { data: assignment } = await admin
+        .from("assignments")
+        .select("title")
+        .eq("id", submission.assignment_id)
+        .maybeSingle<{ title: string }>();
+      await notifyPortalTeachers(submission.portal_id, user.id, "new_submission", {
+        title: assignment?.title ?? "",
+        assignment_id: submission.assignment_id,
+        submission_id: submission.id,
+      });
     }
   });
 }
@@ -181,33 +196,52 @@ export async function reviewSubmissionAction(
       metadata: { decision: data.decision },
     });
 
-    // On approval: award the configured XP once (idempotent), grant any bonus,
-    // then evaluate badges. Service-role only (award_xp/evaluate_badges).
-    if (data.decision === "approve") {
-      const preTotal = await totalXp(admin, submission.portal_id, submission.student_id);
-      const preBadges = await badgeCount(admin, submission.portal_id, submission.student_id);
+    // Keep the submission's assignment XP in sync with the decision: award it on
+    // approve, reverse it when the decision changes away from approve. This runs
+    // for EVERY decision so changing an approval to reject removes the XP.
+    const preTotal = await totalXp(admin, submission.portal_id, submission.student_id);
+    const preBadges = await badgeCount(admin, submission.portal_id, submission.student_id);
 
-      const { data: assignment } = await admin
-        .from("assignments")
-        .select("xp_reward")
-        .eq("id", submission.assignment_id)
-        .maybeSingle<{ xp_reward: number }>();
+    const { data: assignment } = await admin
+      .from("assignments")
+      .select("xp_reward")
+      .eq("id", submission.assignment_id)
+      .maybeSingle<{ xp_reward: number }>();
+    const xpReward = assignment?.xp_reward ?? 0;
 
-      if (assignment && assignment.xp_reward > 0) {
+    if (xpReward > 0) {
+      // Net of what this submission has already contributed for the assignment
+      // reward (approvals minus reversals). The event count seeds a stable
+      // idempotency key so double-clicks are no-ops while genuine transitions
+      // (approve → reject → approve …) each apply exactly once.
+      const { data: xpRows } = await admin
+        .from("xp_events")
+        .select("amount")
+        .eq("submission_id", submission.id)
+        .in("event_type", ["assignment_approved", "xp_reversal"])
+        .returns<{ amount: number }[]>();
+      const rows = xpRows ?? [];
+      const netAwarded = rows.reduce((sum, r) => sum + r.amount, 0);
+      const target = data.decision === "approve" ? xpReward : 0;
+      const delta = target - netAwarded;
+
+      if (delta !== 0) {
         await admin.rpc("award_xp", {
           p_portal: submission.portal_id,
           p_user: submission.student_id,
-          p_amount: assignment.xp_reward,
-          p_event_type: "assignment_approved",
+          p_amount: delta,
+          p_event_type: delta > 0 ? "assignment_approved" : "xp_reversal",
           p_assignment: submission.assignment_id,
           p_submission: submission.id,
           p_badge: null,
           p_created_by: user.id,
-          p_reason: null,
-          p_idempotency_key: `assignment_approved:${submission.id}`,
+          p_reason: delta < 0 ? "Approval changed" : null,
+          p_idempotency_key: `assignment_xp:${submission.id}:${rows.length}`,
         });
       }
+    }
 
+    if (data.decision === "approve") {
       if (data.bonus_xp && data.bonus_reason) {
         await admin.rpc("award_xp", {
           p_portal: submission.portal_id,
@@ -246,6 +280,10 @@ export async function reviewSubmissionAction(
       }
     } else if (data.decision === "request_changes") {
       await notify(submission.portal_id, submission.student_id, "changes_requested", {
+        assignment_id: submission.assignment_id,
+      });
+    } else if (data.decision === "reject") {
+      await notify(submission.portal_id, submission.student_id, "submission_rejected", {
         assignment_id: submission.assignment_id,
       });
     }

@@ -1,21 +1,44 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
+import { Poppins, Playfair_Display } from "next/font/google";
 import "./globals.css";
 import { Toaster } from "@/components/ui/toast";
+import { PwaRegister } from "@/components/pwa-register";
 import { Analytics } from "@vercel/analytics/next"
+
+const poppins = Poppins({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-poppins",
+  display: "swap",
+});
+const playfair = Playfair_Display({
+  subsets: ["latin"],
+  weight: ["500", "600"],
+  style: ["normal", "italic"],
+  variable: "--font-playfair",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   title: {
-    default: "Wise Portals",
-    template: "%s · Wise Portals",
+    default: "Wise Classrooms",
+    template: "%s · Wise Classrooms",
   },
-  description: "Simple, friendly classroom portals — announcements, assignments, resources, progress, and badges.",
+  description: "Simple, friendly classrooms — announcements, assignments, resources, progress, and badges.",
+  applicationName: "Wise Classrooms",
+  appleWebApp: { capable: true, title: "Wise Classrooms", statusBarStyle: "default" },
+  icons: { icon: "/icon.svg", apple: "/icon.svg" },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#1a73e8",
 };
 
 export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en">
+    <html lang="en" className={`${poppins.variable} ${playfair.variable}`}>
       <body className="min-h-dvh antialiased">
         <a
           href="#main-content"
@@ -25,6 +48,7 @@ export default function RootLayout({
         </a>
         <div id="main-content">{children}</div>
         <Toaster />
+        <PwaRegister />
         <Analytics/>
       </body>
     </html>

@@ -13,9 +13,10 @@ import {
   TrendingUp,
 } from "lucide-react";
 import { getSuperAdmin } from "@/lib/auth/superadmin";
-import { getDeveloperStats, getLiveActiveCounts } from "@/lib/data/developer";
+import { getDeveloperStats, getLiveActiveCounts, getAllPortalsForDev } from "@/lib/data/developer";
 import { TopBar } from "@/components/ui/top-bar";
 import { LiveCounts } from "./live-counts";
+import { PortalsExplorer } from "./portals-explorer";
 
 export const metadata: Metadata = {
   title: "Developer",
@@ -28,7 +29,11 @@ export default async function DeveloperPage() {
   const dev = await getSuperAdmin();
   if (!dev) notFound();
 
-  const [stats, live] = await Promise.all([getDeveloperStats(), getLiveActiveCounts()]);
+  const [stats, live, portals] = await Promise.all([
+    getDeveloperStats(),
+    getLiveActiveCounts(),
+    getAllPortalsForDev(),
+  ]);
 
   return (
     <>
@@ -66,6 +71,8 @@ export default async function DeveloperPage() {
           <Stat Icon={UserPlus} label="Signups · 24h" value={stats.signups24h} />
           <Stat Icon={TrendingUp} label="Signups · 7d" value={stats.signups7d} />
         </StatGroup>
+
+        <PortalsExplorer portals={portals} />
       </main>
     </>
   );

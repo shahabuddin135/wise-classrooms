@@ -2,8 +2,9 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Copy, Link2, UserPlus, GraduationCap, Trash2, RefreshCw } from "lucide-react";
+import { Copy, Link2, UserPlus, GraduationCap, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { ConfirmButton } from "@/components/ui/confirm-button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Chip } from "@/components/ui/chip";
 import { toast } from "@/components/ui/toast";
@@ -123,10 +124,16 @@ export function MembersPanel({
                   </span>
                   <span className="flex-1" />
                   <Button size="sm" variant="ghost" onClick={() => copy(inv.url)} aria-label="Copy link"><Copy className="h-4 w-4" /></Button>
-                  <Button size="sm" variant="ghost" className="text-danger hover:bg-danger/10"
-                    onClick={() => run(() => revokeInviteAction(portalId, inv.id), "Invite revoked.")} aria-label="Revoke">
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
+                  <ConfirmButton
+                    variant="delete"
+                    iconOnly
+                    label="Revoke invite"
+                    title="Revoke this invite link?"
+                    body="The link will stop working immediately. People who already joined keep their access."
+                    confirmLabel="Revoke"
+                    action={() => revokeInviteAction(portalId, inv.id)}
+                    onDone={() => { toast("Invite revoked.", "success"); router.refresh(); }}
+                  />
                 </li>
               ))}
             </ul>
@@ -142,15 +149,23 @@ export function MembersPanel({
         </CardHeader>
         <CardContent>
           <ul className="divide-y">
-            {members.map((m) => (
-              <li key={m.user_id} className="flex flex-wrap items-center gap-2 py-2.5">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary-soft text-xs font-semibold text-primary" aria-hidden>
+            {members.map((m) => {
+              const isTeacher = m.role === "owner" || m.role === "admin";
+              return (
+              <li
+                key={m.user_id}
+                className={`flex flex-wrap items-center gap-2 px-2 py-2.5 ${isTeacher ? "rounded-lg bg-primary-soft/50" : ""}`}
+              >
+                <span className={`flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full text-xs font-semibold ${isTeacher ? "bg-primary text-primary-foreground ring-2 ring-primary/30" : "bg-muted text-muted-foreground"}`} aria-hidden>
                   {m.avatar_url ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={publicAssetUrl(m.avatar_url)!} alt="" className="h-full w-full object-cover" />
                   ) : (m.display_name.slice(0, 1).toUpperCase())}
                 </span>
-                <span className="min-w-0 flex-1 truncate text-sm font-medium">{m.display_name}</span>
+                <span className="min-w-0 flex-1 truncate text-sm font-medium">
+                  {m.display_name}
+                  {isTeacher ? <GraduationCap className="ml-1.5 inline h-3.5 w-3.5 text-primary align-text-bottom" aria-label="Teacher" /> : null}
+                </span>
                 <Chip tone={m.role === "owner" ? "success" : m.role === "admin" ? "primary" : "neutral"} className="capitalize">{m.role}</Chip>
                 {m.status !== "active" ? <Chip tone="warning" className="capitalize">{m.status}</Chip> : null}
                 {m.role !== "owner" ? (
@@ -161,14 +176,28 @@ export function MembersPanel({
                         {m.role === "admin" ? "Make student" : "Make admin"}
                       </Button>
                     ) : null}
-                    <Button size="sm" variant="ghost" disabled={pending}
-                      onClick={() => run(() => setMemberStatusAction(portalId, { user_id: m.user_id, status: m.status === "suspended" ? "active" : "suspended" }), "Updated.")}>
-                      {m.status === "suspended" ? "Reactivate" : "Suspend"}
-                    </Button>
+                    {m.status === "suspended" ? (
+                      <Button size="sm" variant="ghost" disabled={pending}
+                        onClick={() => run(() => setMemberStatusAction(portalId, { user_id: m.user_id, status: "active" }), "Member reactivated.")}>
+                        <RefreshCw className="h-4 w-4" /> Reactivate
+                      </Button>
+                    ) : (
+                      <ConfirmButton
+                        variant="suspend"
+                        label="Suspend"
+                        title={`Suspend ${m.display_name}?`}
+                        body="They'll lose access to this class until you reactivate them. You can undo this anytime."
+                        confirmLabel="Suspend"
+                        disabled={pending}
+                        action={() => setMemberStatusAction(portalId, { user_id: m.user_id, status: "suspended" })}
+                        onDone={() => { toast("Member suspended.", "success"); router.refresh(); }}
+                      />
+                    )}
                   </div>
                 ) : null}
               </li>
-            ))}
+              );
+            })}
           </ul>
         </CardContent>
       </Card>

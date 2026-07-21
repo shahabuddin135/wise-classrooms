@@ -7,6 +7,7 @@ import { getLeaderboard } from "@/lib/data/gamification";
 import { getUser } from "@/lib/auth/permissions";
 import { publicAssetUrl } from "@/lib/storage-url";
 import { SafeExternalLink } from "@/components/ui/safe-external-link";
+import { CollapsibleList } from "@/components/ui/collapsible-list";
 import { StatusPill, AssignmentStatusPill, type SubmissionDisplayStatus } from "@/components/ui/status-pill";
 import { LeaderboardSection } from "@/components/portal/leaderboard-section";
 
@@ -140,19 +141,21 @@ export async function PortalSections({
   portalId,
   slug,
   isAdmin = false,
+  ghost = false,
 }: {
   portalId: string;
   slug: string;
   isAdmin?: boolean;
+  ghost?: boolean;
 }) {
   const [announcements, assignments, resources, media, allTime, weekly, user] =
     await Promise.all([
-      listAnnouncements(portalId),
-      listAssignments(portalId),
-      listResources(portalId),
-      listMedia(portalId),
-      getLeaderboard(portalId, "all_time"),
-      getLeaderboard(portalId, "weekly"),
+      listAnnouncements(portalId, ghost),
+      listAssignments(portalId, ghost),
+      listResources(portalId, ghost),
+      listMedia(portalId, ghost),
+      getLeaderboard(portalId, "all_time", ghost),
+      getLeaderboard(portalId, "weekly", ghost),
       getUser(),
     ]);
 
@@ -163,7 +166,7 @@ export async function PortalSections({
         {announcements.length === 0 ? (
           <EmptyState>No announcements yet.</EmptyState>
         ) : (
-          <ul className="space-y-3">
+          <CollapsibleList className="space-y-3" initial={4} step={5}>
             {announcements.map((a) => {
               const imp = IMPORTANCE[a.importance] ?? IMPORTANCE.normal!;
               return (
@@ -195,7 +198,7 @@ export async function PortalSections({
                 </li>
               );
             })}
-          </ul>
+          </CollapsibleList>
         )}
       </SectionFrame>
 
@@ -204,7 +207,7 @@ export async function PortalSections({
         {assignments.length === 0 ? (
           <EmptyState>No assignments yet.</EmptyState>
         ) : (
-          <ul className="space-y-3">
+          <CollapsibleList className="space-y-3" initial={5} step={5}>
             {assignments.map(({ assignment: a, mySubmissionStatus }) => {
               const submitted = !!mySubmissionStatus && mySubmissionStatus !== "draft";
               const cta = isAdmin
@@ -257,7 +260,7 @@ export async function PortalSections({
                 </li>
               );
             })}
-          </ul>
+          </CollapsibleList>
         )}
       </SectionFrame>
 
@@ -266,7 +269,11 @@ export async function PortalSections({
         {resources.length === 0 ? (
           <EmptyState>No resources yet.</EmptyState>
         ) : (
-          <ul className={resources.length > 1 ? "grid gap-3 sm:grid-cols-2" : "max-w-xl"}>
+          <CollapsibleList
+            className={resources.length > 1 ? "grid gap-3 sm:grid-cols-2" : "max-w-xl"}
+            initial={6}
+            step={6}
+          >
             {resources.map((r) => {
               const href = r.url ?? publicAssetUrl(r.storage_path) ?? "#";
               return (
@@ -291,7 +298,7 @@ export async function PortalSections({
                 </li>
               );
             })}
-          </ul>
+          </CollapsibleList>
         )}
       </SectionFrame>
 
@@ -300,7 +307,7 @@ export async function PortalSections({
         {media.length === 0 ? (
           <EmptyState>No media yet.</EmptyState>
         ) : (
-          <ul className="space-y-3">
+          <CollapsibleList className="space-y-3" initial={4} step={4}>
             {media.map((m) => {
               const imgHref = m.source_url ?? publicAssetUrl(m.storage_path) ?? "#";
               const isImage = m.media_type === "image" && !!(m.source_url || m.storage_path);
@@ -355,7 +362,7 @@ export async function PortalSections({
                 </li>
               );
             })}
-          </ul>
+          </CollapsibleList>
         )}
       </SectionFrame>
 

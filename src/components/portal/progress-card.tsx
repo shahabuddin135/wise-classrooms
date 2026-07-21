@@ -2,6 +2,8 @@ import { Award } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import type { Progress, EarnedBadge } from "@/lib/data/gamification";
 
+const XP_ICON = "https://res.cloudinary.com/dqkt0g0he/image/upload/v1784614860/xp_l9spmi.png";
+
 /** Your progress: level bar + earned badges shelf (FE-P5-01). */
 export function ProgressCard({
   progress,
@@ -17,17 +19,21 @@ export function ProgressCard({
   return (
     <Card className="mb-6">
       <CardContent className="p-5">
-        <div className="flex items-end justify-between gap-3">
-          <div>
-            <p className="text-sm text-muted-foreground">Your progress</p>
-            <p className="text-2xl font-bold tracking-tight">
-              Level {level.level}
-              <span className="ml-2 text-base font-medium text-muted-foreground">
-                {progress.totalXp} XP
-              </span>
-            </p>
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={XP_ICON} alt="" className="h-11 w-11 shrink-0 object-contain" aria-hidden />
+            <div>
+              <p className="text-sm text-muted-foreground">Your progress</p>
+              <p className="text-2xl font-bold tracking-tight">
+                Level {level.level}
+                <span className="ml-2 text-base font-medium text-muted-foreground">
+                  {progress.totalXp} XP
+                </span>
+              </p>
+            </div>
           </div>
-          <p className="text-sm text-muted-foreground">
+          <p className="text-right text-sm text-muted-foreground">
             {level.xpForNext} XP to level {level.level + 1}
           </p>
         </div>

@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { getUser } from "@/lib/auth/permissions";
 import type { Database, SubmissionStatus } from "@/lib/supabase/database.types";
 
@@ -16,18 +17,19 @@ export type AssignmentListItem = {
   mySubmissionStatus: SubmissionStatus | null;
 };
 
-/** List assignments (RLS-gated) with the caller's submission status per item. */
-export async function listAssignments(portalId: string): Promise<AssignmentListItem[]> {
-  const supabase = await createClient();
-  const { data: assignments } = await supabase
-    .from("assignments")
-    .select("*")
-    .eq("portal_id", portalId)
+/** List assignments (RLS-gated) with the caller's submission status per item.
+ *  `ghost` = a developer viewing a class they're not in: read via the admin
+ *  client, published only, and skip the (nonexistent) submission lookup. */
+export async function listAssignments(portalId: string, ghost = false): Promise<AssignmentListItem[]> {
+  const supabase = ghost ? createAdminClient() : await createClient();
+  let q = supabase.from("assignments").select("*").eq("portal_id", portalId);
+  if (ghost) q = q.eq("status", "published");
+  const { data: assignments } = await q
     .order("created_at", { ascending: false })
     .returns<Assignment[]>();
   if (!assignments?.length) return [];
 
-  const user = await getUser();
+  const user = ghost ? null : await getUser();
   const statusById = new Map<string, SubmissionStatus>();
   if (user) {
     const { data: subs } = await supabase

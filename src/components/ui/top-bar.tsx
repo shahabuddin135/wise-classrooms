@@ -3,10 +3,12 @@ import { LayoutGrid } from "lucide-react";
 import { getUser } from "@/lib/auth/permissions";
 import { isSuperAdmin } from "@/lib/auth/superadmin";
 import { createClient } from "@/lib/supabase/server";
+import { getNotificationFeed } from "@/lib/data/notifications";
 import { AppBar } from "./app-bar";
 import { AccountMenu } from "./account-menu";
 import { Button } from "./button";
 import { PresenceBeacon } from "@/components/presence-beacon";
+import { NotificationBell } from "@/components/notifications/notification-bell";
 
 /** App bar with the account menu (or sign-in) resolved server-side. */
 export async function TopBar({
@@ -32,6 +34,8 @@ export async function TopBar({
     avatarPath = data?.avatar_url ?? null;
   }
 
+  const feed = user ? await getNotificationFeed() : null;
+
   return (
     <AppBar
       brandHref={brandHref}
@@ -43,8 +47,9 @@ export async function TopBar({
             <>
               <PresenceBeacon />
               <Button asChild variant="ghost" size="sm" className="hidden sm:inline-flex">
-                <Link href="/me"><LayoutGrid className="h-4 w-4" /> My portals</Link>
+                <Link href="/me"><LayoutGrid className="h-4 w-4" /> My classrooms</Link>
               </Button>
+              {feed ? <NotificationBell items={feed.items} unreadCount={feed.unreadCount} /> : null}
               <AccountMenu displayName={displayName} email={user.email ?? ""} avatarPath={avatarPath} isDeveloper={isSuperAdmin(user)} />
             </>
           ) : (

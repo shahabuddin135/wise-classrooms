@@ -4,7 +4,7 @@ import { TopBar } from "@/components/ui/top-bar";
 
 export const metadata: Metadata = {
   title: "Privacy Policy",
-  description: "How Wise Portals collects, uses, and protects your data.",
+  description: "How Wise Classrooms collects, uses, and protects your data.",
 };
 
 const UPDATED = "July 20, 2026";
@@ -22,7 +22,7 @@ export default function PrivacyPage() {
         <div className="space-y-8 text-pretty leading-relaxed text-foreground">
           <section className="space-y-3">
             <p className="text-muted-foreground">
-              Wise Portals (&ldquo;we&rdquo;, &ldquo;us&rdquo;) is a classroom portal where teachers run a page per
+              Wise Classrooms (&ldquo;we&rdquo;, &ldquo;us&rdquo;) is a classroom portal where teachers run a page per
               class and students join to read along, submit work, and earn XP. This
               policy explains what we collect, why, and the choices you have. If
               anything here is unclear, email us at{" "}
@@ -92,7 +92,7 @@ export default function PrivacyPage() {
 
           <Section title="Students, teachers & schools">
             <p className="text-muted-foreground">
-              Wise Portals is designed for classroom use. Where a school or teacher
+              Wise Classrooms is designed for classroom use. Where a school or teacher
               invites students, that school or teacher is responsible for obtaining
               any consent required under local law before students create accounts or
               submit work. Teachers and owners can manage members and remove content

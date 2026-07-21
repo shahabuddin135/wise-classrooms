@@ -62,8 +62,13 @@ export type BadgeRuleType =
   | "manual";
 export type NotificationType =
   | "new_assignment"
+  | "assignment_updated"
+  | "new_announcement"
+  | "announcement_updated"
+  | "new_submission"
   | "due_soon"
   | "submission_approved"
+  | "submission_rejected"
   | "changes_requested"
   | "badge_unlocked"
   | "level_gained"

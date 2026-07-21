@@ -295,13 +295,28 @@ function Row({
 }
 
 function DeleteButton({ onDelete, pending }: { onDelete: () => void; pending: boolean }) {
+  const [open, setOpen] = useState(false);
   return (
-    <Button size="sm" variant="ghost" disabled={pending}
-      className="text-danger hover:bg-danger/10"
-      onClick={() => { if (confirm("Delete this? This can't be undone.")) onDelete(); }}>
-      <Trash2 className="h-4 w-4" />
-      <span className="sr-only">Delete</span>
-    </Button>
+    <>
+      <Button size="sm" variant="ghost" disabled={pending} aria-label="Delete"
+        className="text-danger hover:bg-danger/10" onClick={() => setOpen(true)}>
+        <Trash2 className="h-4 w-4" />
+        <span className="sr-only">Delete</span>
+      </Button>
+      <Dialog open={open} onClose={() => setOpen(false)} title="Delete this item?">
+        <div className="space-y-4">
+          <p className="text-sm text-muted-foreground">This can&apos;t be undone.</p>
+          <div className="flex justify-end gap-2">
+            <Button variant="outline" size="sm" onClick={() => setOpen(false)}>Cancel</Button>
+            <Button size="sm" variant="ghost" disabled={pending}
+              className="bg-danger text-danger-foreground shadow-elev1 hover:brightness-105"
+              onClick={() => { onDelete(); setOpen(false); }}>
+              <Trash2 className="h-4 w-4" /> Delete
+            </Button>
+          </div>
+        </div>
+      </Dialog>
+    </>
   );
 }
 

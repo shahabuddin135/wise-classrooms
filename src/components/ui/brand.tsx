@@ -1,21 +1,14 @@
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 
-/** Signature four-color logo mark — quiet, simple, a little playful. */
+/**
+ * Signature four-color logo mark — quiet, simple, a little playful. Scales
+ * cleanly to any size (via SVG), so the header and the landing hero always
+ * render the same mark.
+ */
 export function LogoMark({ className }: { className?: string }) {
   return (
-    <span
-      aria-hidden
-      className={cn(
-        "grid grid-cols-2 gap-[3px] rounded-[9px] bg-card p-[5px] shadow-elev1 ring-1 ring-border",
-        className
-      )}
-    >
-      <span className="block h-2 w-2 rounded-full bg-g-blue" />
-      <span className="block h-2 w-2 rounded-full bg-g-red" />
-      <span className="block h-2 w-2 rounded-full bg-g-yellow" />
-      <span className="block h-2 w-2 rounded-full bg-g-green" />
-    </span>
+    <img src="https://res.cloudinary.com/dqkt0g0he/image/upload/v1784624940/wise-classrooms-logo_n3rt8x.png" alt="Wise Classrooms" className="h-9 w-auto drop-shadow sm:h-11" />
   );
 }
 
@@ -38,7 +31,7 @@ export function Brand({
       )}
     >
       <LogoMark className="h-7 w-7" />
-      {withWordmark ? <span className="tracking-tight">Wise Portals</span> : null}
+      {withWordmark ? <span className="tracking-tight">Wise Classrooms</span> : null}
     </Link>
   );
 }

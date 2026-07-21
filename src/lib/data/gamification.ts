@@ -83,7 +83,8 @@ export type Leaderboard = {
 /** GAME-03 — leaderboard honoring visibility + name mode. Never exposes email. */
 export async function getLeaderboard(
   portalId: string,
-  range: "weekly" | "all_time"
+  range: "weekly" | "all_time",
+  ghost = false
 ): Promise<Leaderboard> {
   const admin = createAdminClient();
   const { data: portal } = await admin
@@ -99,7 +100,7 @@ export async function getLeaderboard(
   }
 
   const user = await getUser();
-  if (portal.leaderboard_visibility === "members") {
+  if (portal.leaderboard_visibility === "members" && !ghost) {
     if (!user) return { visible: false, range, rows: [], myPosition: null };
     const { data: m } = await admin
       .from("portal_members")

@@ -1,77 +1,91 @@
 import Link from "next/link";
-import { LayoutDashboard, Send, Trophy, ArrowRight } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { TopBar } from "@/components/ui/top-bar";
-import { LogoMark } from "@/components/ui/brand";
-import { SiteFooter } from "@/components/ui/site-footer";
+import { ArrowRight } from "lucide-react";
 import { getUser } from "@/lib/auth/permissions";
 
-const FEATURES = [
-  { Icon: LayoutDashboard, title: "One clear page", body: "Announcements, assignments, resources, and media — all in one friendly place." },
-  { Icon: Send, title: "Simple submissions", body: "Students submit in a tap, see their status, and get feedback that helps." },
-  { Icon: Trophy, title: "Motivating, not noisy", body: "XP, levels, and badges that reward real work — never shame or pressure." },
-];
+const LOGO = "https://res.cloudinary.com/dqkt0g0he/image/upload/v1784624940/wise-classrooms-logo_n3rt8x.png";
+const BG_DESKTOP = "https://res.cloudinary.com/dqkt0g0he/image/upload/v1784625872/bg-desktop-view_gzxtnv.png";
+const BG_MOBILE = "https://res.cloudinary.com/dqkt0g0he/image/upload/v1784625869/bg-mobile-view_ksslhu.png";
+
+// Frosted-glass button.
+const glass =
+  "inline-flex items-center justify-center gap-2 rounded-full border border-white/40 px-7 py-3 text-sm font-medium text-white backdrop-blur-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60";
 
 export default async function LandingPage() {
   const user = await getUser();
+  const primary = user
+    ? { href: "/me", label: "Go to your classrooms" }
+    : { href: "/signup", label: "Create a classroom" };
+  const secondary = user
+    ? { href: "/portals/new", label: "New classroom" }
+    : { href: "/login", label: "I have an account" };
+
   return (
     <>
-      <TopBar />
+      <section
+        className="relative flex min-h-[100svh] flex-col overflow-hidden"
+        style={{ fontFamily: "var(--font-poppins), system-ui, sans-serif" }}
+      >
+        {/* Background — separate art for phone / desktop */}
+        {/* eslint-disable @next/next/no-img-element */}
+        <img src={BG_MOBILE} alt="" aria-hidden className="absolute inset-0 -z-20 h-full w-full object-cover sm:hidden" />
+        <img src={BG_DESKTOP} alt="" aria-hidden className="absolute inset-0 -z-20 hidden h-full w-full object-cover sm:block" />
+        {/* eslint-enable @next/next/no-img-element */}
+        {/* Soft scrim so the type stays legible over any artwork */}
+        <div aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-b from-black/35 via-black/15 to-black/45" />
 
-      <main className="mx-auto max-w-5xl px-6">
-        <section className="flex flex-col items-center gap-7 pb-16 pt-16 text-center sm:pt-24">
-          <LogoMark className="h-14 w-14 animate-pop-in" />
-          <div className="space-y-4">
-            <h1 className="text-balance text-4xl font-bold tracking-tight sm:text-6xl">
-              A friendly portal for
-              <br className="hidden sm:block" />{" "}
-              <span className="bg-gradient-to-r from-g-blue via-g-green to-g-red bg-clip-text text-transparent">
-                every classroom
-              </span>
-            </h1>
-            <p className="mx-auto max-w-xl text-pretty text-lg text-muted-foreground">
-              Teachers run one mobile-friendly page per class. Share a link so anyone
-              can read along — students join to submit work, earn XP, and climb the
-              leaderboard.
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center justify-center gap-3">
-            {user ? (
-              <>
-                <Button asChild size="lg">
-                  <Link href="/me">Go to your portals <ArrowRight className="h-4 w-4" /></Link>
-                </Button>
-                <Button asChild size="lg" variant="outline">
-                  <Link href="/portals/new">Create a portal</Link>
-                </Button>
-              </>
-            ) : (
-              <>
-                <Button asChild size="lg">
-                  <Link href="/signup">Create a portal</Link>
-                </Button>
-                <Button asChild size="lg" variant="outline">
-                  <Link href="/login">I have an account</Link>
-                </Button>
-              </>
-            )}
-          </div>
-        </section>
-
-        <section className="grid gap-4 pb-24 sm:grid-cols-3">
-          {FEATURES.map(({ Icon, title, body }) => (
-            <div key={title} className="rounded-2xl border bg-card p-6 shadow-elev1">
-              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary-soft text-primary">
-                <Icon className="h-5 w-5" aria-hidden />
-              </div>
-              <h2 className="mt-3 font-semibold">{title}</h2>
-              <p className="mt-1 text-sm text-muted-foreground">{body}</p>
+        {/* Transparent header (only on this route) */}
+        <header className="relative z-10 mx-auto flex w-full max-w-6xl items-center justify-between px-5 py-4 sm:px-8 sm:py-6">
+          <div className="flex items-center gap-2.5">
+            <Link href="/" aria-label="Wise Classrooms" className="inline-flex items-center">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={LOGO} alt="Wise Classrooms" className="h-9 w-auto drop-shadow sm:h-11" />
+            </Link>
+            <div className="flex flex-col leading-tight text-white">
+              <span className="font-semibold tracking-tight drop-shadow">Wise Classrooms</span>
+              <a
+                href="https://github.com/shahabuddin135"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-[11px] text-white/75 transition-colors hover:text-white"
+              >
+                by Shahabuddin
+              </a>
             </div>
-          ))}
-        </section>
-      </main>
+          </div>
+          <Link href={user ? "/me" : "/login"} className={`${glass} bg-white/10 px-4 py-2 hover:bg-white/20`}>
+            {user ? "Dashboard" : "Sign in"}
+          </Link>
+        </header>
 
-      <SiteFooter />
+        {/* Hero — title + short subtitle + two buttons */}
+        <div className="relative z-10 flex flex-1 flex-col items-center justify-center px-6 pb-24 text-center text-white">
+          <h1
+            className="max-w-4xl text-balance text-4xl font-semibold leading-[1.08] tracking-tight sm:text-6xl"
+            style={{ textShadow: "0 2px 24px rgba(0,0,0,0.35)" }}
+          >
+            Your Classroom Beautifully,
+            <span
+              className="mt-2 block text-5xl italic leading-[1.05] sm:text-7xl"
+              style={{ fontFamily: "var(--font-playfair), Georgia, serif", fontWeight: 500 }}
+            >
+             Organized.
+            </span>
+          </h1>
+
+          <p className="mt-6 max-w-lg text-pretty text-base text-white/90 sm:text-lg" style={{ textShadow: "0 1px 12px rgba(0,0,0,0.35)" }}>
+            One calm, friendly place for announcements, assignments, resources, and progress.
+          </p>
+
+          <div className="mt-10 flex flex-wrap items-center justify-center gap-3">
+            <Link href={primary.href} className={`${glass} bg-white/25 shadow-[0_8px_30px_rgba(0,0,0,0.25)] hover:bg-white/35`}>
+              {primary.label} <ArrowRight className="h-4 w-4" aria-hidden />
+            </Link>
+            <Link href={secondary.href} className={`${glass} bg-white/10 hover:bg-white/20`}>
+              {secondary.label}
+            </Link>
+          </div>
+        </div>
+      </section>
     </>
   );
 }

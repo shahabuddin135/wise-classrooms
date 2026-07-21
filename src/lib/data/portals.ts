@@ -1,5 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { getUser } from "@/lib/auth/permissions";
+import { isSuperAdmin } from "@/lib/auth/superadmin";
 import type { MemberRole, MemberStatus } from "@/lib/supabase/database.types";
 
 /** Safe portal columns for display — never includes join_code_hash. */
@@ -34,6 +36,9 @@ export type PortalView = {
   membership: MembershipState;
   isAdmin: boolean;
   isOwner: boolean;
+  /** A superadmin (developer) viewing a class they're not a member of — read-only
+   *  "ghost" access that never creates a membership or appears in the class. */
+  isGhost: boolean;
 };
 
 /**
@@ -43,15 +48,23 @@ export type PortalView = {
  */
 export async function getPortalBySlug(slug: string): Promise<PortalView | null> {
   const supabase = await createClient();
-  const { data: portal } = await supabase
-    .from("portals")
-    .select(PORTAL_COLUMNS)
-    .eq("slug", slug)
-    .maybeSingle<PortalPublic>();
+  const user = await getUser();
+  const superadmin = isSuperAdmin(user);
 
+  let portal =
+    (await supabase.from("portals").select(PORTAL_COLUMNS).eq("slug", slug).maybeSingle<PortalPublic>())
+      .data ?? null;
+
+  // Developer ghost access: if RLS hid the portal (private / not a member), a
+  // superadmin can still resolve it via the admin client — even if soft-deleted.
+  if (!portal && superadmin) {
+    const admin = createAdminClient();
+    portal =
+      (await admin.from("portals").select(PORTAL_COLUMNS).eq("slug", slug).maybeSingle<PortalPublic>())
+        .data ?? null;
+  }
   if (!portal) return null;
 
-  const user = await getUser();
   let membership: MembershipState = { kind: "none" };
   if (user) {
     const { data: m } = await supabase
@@ -70,6 +83,7 @@ export async function getPortalBySlug(slug: string): Promise<PortalView | null> 
     membership,
     isAdmin: active && (role === "admin" || role === "owner"),
     isOwner: active && role === "owner",
+    isGhost: superadmin && membership.kind !== "member",
   };
 }
 
