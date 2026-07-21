@@ -28,6 +28,58 @@ export type LiveActiveCounts = {
 
 const PRESENCE_WINDOW_MS = 5 * 60_000; // "active now" = seen in the last 5 minutes
 
+export type DevPortalRow = {
+  id: string;
+  name: string;
+  slug: string;
+  visibility: "public" | "unlisted" | "private";
+  ownerName: string;
+  memberCount: number;
+  deleted: boolean;
+  createdAt: string;
+};
+
+/** Every class on the platform (incl. soft-deleted) with owner + member count. */
+export async function getAllPortalsForDev(): Promise<DevPortalRow[]> {
+  const admin = createAdminClient();
+  const { data: portals } = await admin
+    .from("portals")
+    .select("id, name, slug, visibility, owner_id, deleted_at, created_at")
+    .order("created_at", { ascending: false })
+    .returns<
+      {
+        id: string;
+        name: string;
+        slug: string;
+        visibility: "public" | "unlisted" | "private";
+        owner_id: string;
+        deleted_at: string | null;
+        created_at: string;
+      }[]
+    >();
+  if (!portals?.length) return [];
+
+  const ownerIds = Array.from(new Set(portals.map((p) => p.owner_id)));
+  const [{ data: owners }, { data: mems }] = await Promise.all([
+    admin.from("profiles").select("id, display_name").in("id", ownerIds).returns<{ id: string; display_name: string }[]>(),
+    admin.from("portal_members").select("portal_id").eq("status", "active").returns<{ portal_id: string }[]>(),
+  ]);
+  const ownerById = new Map((owners ?? []).map((o) => [o.id, o.display_name]));
+  const countByPortal = new Map<string, number>();
+  for (const m of mems ?? []) countByPortal.set(m.portal_id, (countByPortal.get(m.portal_id) ?? 0) + 1);
+
+  return portals.map((p) => ({
+    id: p.id,
+    name: p.name,
+    slug: p.slug,
+    visibility: p.visibility,
+    ownerName: ownerById.get(p.owner_id) ?? "—",
+    memberCount: countByPortal.get(p.id) ?? 0,
+    deleted: !!p.deleted_at,
+    createdAt: p.created_at,
+  }));
+}
+
 /** Global platform stats for the developer dashboard (admin client, no RLS). */
 export async function getDeveloperStats(): Promise<DeveloperStats> {
   const admin = createAdminClient();

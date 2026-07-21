@@ -141,19 +141,21 @@ export async function PortalSections({
   portalId,
   slug,
   isAdmin = false,
+  ghost = false,
 }: {
   portalId: string;
   slug: string;
   isAdmin?: boolean;
+  ghost?: boolean;
 }) {
   const [announcements, assignments, resources, media, allTime, weekly, user] =
     await Promise.all([
-      listAnnouncements(portalId),
-      listAssignments(portalId),
-      listResources(portalId),
-      listMedia(portalId),
-      getLeaderboard(portalId, "all_time"),
-      getLeaderboard(portalId, "weekly"),
+      listAnnouncements(portalId, ghost),
+      listAssignments(portalId, ghost),
+      listResources(portalId, ghost),
+      listMedia(portalId, ghost),
+      getLeaderboard(portalId, "all_time", ghost),
+      getLeaderboard(portalId, "weekly", ghost),
       getUser(),
     ]);
 

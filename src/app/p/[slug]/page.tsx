@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { BookOpen, Star, Settings2 } from "lucide-react";
+import { BookOpen, Star, Settings2, Users, Eye } from "lucide-react";
 import { getPortalBySlug } from "@/lib/data/portals";
 import { getProgress, getUserBadges } from "@/lib/data/gamification";
 import { getPortalPokeBoard } from "@/lib/data/pokes";
-import { getPortalStudents } from "@/lib/data/students";
+import { getPortalStudents, getPortalMemberCount } from "@/lib/data/students";
 import { getUser } from "@/lib/auth/permissions";
 import { createClient } from "@/lib/supabase/server";
 import { publicAssetUrl } from "@/lib/storage-url";
@@ -43,18 +43,20 @@ export default async function PortalPage({ params }: Props) {
   const view = await getPortalBySlug(slug);
   if (!view) notFound();
 
-  const { portal, membership, isAdmin } = view;
+  const { portal, membership, isAdmin, isGhost } = view;
   const isActiveMember = membership.kind === "member" && membership.status === "active";
   const isSuspended = membership.kind === "member" && membership.status === "suspended";
   const role = membership.kind === "member" ? membership.role : null;
+  const canPoke = isActiveMember && role === "student"; // teachers can't poke
   const user = await getUser();
 
-  const [progressData, pokeTeachers, roster] = await Promise.all([
+  const [progressData, pokeTeachers, roster, memberCount] = await Promise.all([
     isActiveMember
       ? Promise.all([getProgress(portal.id), getUserBadges(portal.id)])
       : Promise.resolve([null, []] as const),
     getPortalPokeBoard(portal.id),
     isAdmin ? getPortalStudents(portal.id) : Promise.resolve(null),
+    isAdmin ? Promise.resolve(0) : getPortalMemberCount(portal.id),
   ]);
   const [progress, badges] = progressData;
 
@@ -164,6 +166,12 @@ export default async function PortalPage({ params }: Props) {
 
           {/* ---- Main classroom content ---- */}
           <div className="min-w-0 py-6 lg:py-0">
+            {isGhost ? (
+              <div className="mb-4 flex items-center gap-2 rounded-xl border border-warning/40 bg-warning/10 px-3 py-2 text-sm font-medium text-warning">
+                <Eye className="h-4 w-4 shrink-0" aria-hidden />
+                Developer ghost view — read-only. You are not a member and don&apos;t appear in this class.
+              </div>
+            ) : null}
             {coverUrl ? (
               <div className="overflow-hidden rounded-2xl border bg-muted shadow-elev1 sm:rounded-[20px]">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -218,6 +226,14 @@ export default async function PortalPage({ params }: Props) {
                 <div className="mt-3">
                   <StudentRoster roster={roster} />
                 </div>
+              ) : memberCount > 0 ? (
+                <div className="mt-3">
+                  <span className="inline-flex items-center gap-2 rounded-full border bg-card px-3 py-1.5 text-sm shadow-sm">
+                    <Users className="h-4 w-4 text-muted-foreground" aria-hidden />
+                    <span className="font-semibold">{memberCount}</span>
+                    <span className="text-muted-foreground">{memberCount === 1 ? "member" : "members"}</span>
+                  </span>
+                </div>
               ) : null}
             </header>
 
@@ -246,7 +262,7 @@ export default async function PortalPage({ params }: Props) {
                     <PokeBoard
                       portalId={portal.id}
                       teachers={pokeTeachers}
-                      canPoke={isActiveMember}
+                      canPoke={canPoke}
                       currentUserId={user?.id}
                     />
                   </div>
@@ -256,7 +272,7 @@ export default async function PortalPage({ params }: Props) {
 
             {/* Classroom sections (announcements → leaderboard) */}
             <div id="tour-portal-sections" className="mt-4 sm:mt-5">
-              <PortalSections portalId={portal.id} slug={portal.slug} isAdmin={isAdmin} />
+              <PortalSections portalId={portal.id} slug={portal.slug} isAdmin={isAdmin} ghost={isGhost} />
             </div>
 
             {/* Teacher poke on mobile — after the classroom content */}
@@ -265,7 +281,7 @@ export default async function PortalPage({ params }: Props) {
                 <PokeBoard
                   portalId={portal.id}
                   teachers={pokeTeachers}
-                  canPoke={isActiveMember}
+                  canPoke={canPoke}
                   currentUserId={user?.id}
                   collapsibleAfter={3}
                 />

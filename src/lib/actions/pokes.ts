@@ -22,6 +22,7 @@ export async function pokeTeacherAction(
     if (error) {
       const m = error.message;
       if (/SELF_POKE/.test(m)) throw new AppError("CONFLICT", "You can't poke yourself!");
+      if (/TEACHERS_CANT_POKE/.test(m)) throw new AppError("FORBIDDEN", "Only students can poke teachers.");
       if (/NOT_MEMBER/.test(m)) throw new AppError("FORBIDDEN", "Join the class to poke your teacher.");
       if (/NOT_TEACHER/.test(m)) throw new AppError("NOT_FOUND", "That person isn't a teacher here.");
       throw new AppError("SERVER_ERROR", "Could not poke right now. Try again.");

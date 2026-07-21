@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
+import { ConfirmButton } from "@/components/ui/confirm-button";
 import { Input, Textarea, Select } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Chip } from "@/components/ui/chip";
@@ -295,10 +296,16 @@ export function SettingsClient({
               <p className="text-xs text-muted-foreground">Purging permanently erases the portal and all its data. This cannot be undone.</p>
             </div>
           ) : (
-            <Button variant="danger" disabled={pending}
-              onClick={() => { if (confirm("Delete this portal? You can restore it afterwards.")) run(() => softDeletePortalAction(portal.id), "Portal deleted."); }}>
-              Delete portal
-            </Button>
+            <ConfirmButton
+              variant="delete"
+              label="Delete portal"
+              title="Delete this portal?"
+              body="Students lose access immediately. You can restore it afterwards from this page."
+              confirmLabel="Delete portal"
+              disabled={pending}
+              action={() => softDeletePortalAction(portal.id)}
+              onDone={() => { setMsg("Portal deleted."); router.refresh(); }}
+            />
           )}
         </CardContent>
       </Card>

@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { publicAssetUrl } from "@/lib/storage-url";
 
 export type RosterStudent = {
@@ -16,6 +17,25 @@ export type StudentRoster = {
 
 const EMPTY: StudentRoster = { students: [], total: 0, activeCount: 0 };
 const ACTIVE_WINDOW_MS = 5 * 60_000; // "active now" = seen in the last 5 minutes
+
+/**
+ * Total active member count for a portal — safe to show to anyone (a bare
+ * number, no profiles). Uses the admin client since RLS hides the member table
+ * from non-members. Never throws.
+ */
+export async function getPortalMemberCount(portalId: string): Promise<number> {
+  try {
+    const admin = createAdminClient();
+    const { count } = await admin
+      .from("portal_members")
+      .select("*", { count: "exact", head: true })
+      .eq("portal_id", portalId)
+      .eq("status", "active");
+    return count ?? 0;
+  } catch {
+    return 0;
+  }
+}
 
 /**
  * Active students of a portal with presence, for the teacher/admin roster.
