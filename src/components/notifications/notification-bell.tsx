@@ -1,0 +1,194 @@
+"use client";
+
+import { useEffect, useRef, useState, useTransition } from "react";
+import Link from "next/link";
+import {
+  Bell,
+  ClipboardList,
+  Megaphone,
+  Inbox,
+  Clock,
+  CheckCircle2,
+  XCircle,
+  PencilLine,
+  Award,
+  TrendingUp,
+  Mail,
+  UserCog,
+  type LucideIcon,
+} from "lucide-react";
+import { toast } from "@/components/ui/toast";
+import { markNotificationsReadAction } from "@/lib/actions/account";
+import type { NotificationFeedItem } from "@/lib/data/notifications";
+import type { NotificationType } from "@/lib/supabase/database.types";
+
+const META: Record<NotificationType, { label: string; Icon: LucideIcon }> = {
+  new_assignment: { label: "New assignment", Icon: ClipboardList },
+  assignment_updated: { label: "Assignment updated", Icon: ClipboardList },
+  new_announcement: { label: "New announcement", Icon: Megaphone },
+  announcement_updated: { label: "Announcement updated", Icon: Megaphone },
+  new_submission: { label: "New submission to review", Icon: Inbox },
+  due_soon: { label: "Assignment due soon", Icon: Clock },
+  submission_approved: { label: "Submission approved", Icon: CheckCircle2 },
+  submission_rejected: { label: "Submission not accepted", Icon: XCircle },
+  changes_requested: { label: "Changes requested", Icon: PencilLine },
+  badge_unlocked: { label: "Badge unlocked", Icon: Award },
+  level_gained: { label: "You leveled up!", Icon: TrendingUp },
+  invited: { label: "You were invited", Icon: Mail },
+  role_changed: { label: "Your role changed", Icon: UserCog },
+};
+
+const CURSOR_KEY = "wp-notif-cursor";
+
+function setBadge(count: number) {
+  try {
+    const nav = navigator as Navigator & {
+      setAppBadge?: (n?: number) => Promise<void>;
+      clearAppBadge?: () => Promise<void>;
+    };
+    if (count > 0) nav.setAppBadge?.(count);
+    else nav.clearAppBadge?.();
+  } catch {
+    /* unsupported */
+  }
+}
+
+function timeAgo(iso: string): string {
+  const s = Math.max(1, Math.floor((Date.now() - Date.parse(iso)) / 1000));
+  if (s < 60) return "now";
+  const m = Math.floor(s / 60);
+  if (m < 60) return `${m}m`;
+  const h = Math.floor(m / 60);
+  if (h < 24) return `${h}h`;
+  return `${Math.floor(h / 24)}d`;
+}
+
+/** The single home for notifications: a header bell with an unread badge and a
+ *  dropdown feed. Also sets the installed-app icon badge and nudges (toast) when
+ *  new notifications have arrived since this browser last looked. */
+export function NotificationBell({
+  items,
+  unreadCount,
+}: {
+  items: NotificationFeedItem[];
+  unreadCount: number;
+}) {
+  const [open, setOpen] = useState(false);
+  const [unread, setUnread] = useState(unreadCount);
+  const [, start] = useTransition();
+  const ref = useRef<HTMLDivElement>(null);
+
+  // Badge + toast nudge on load, once per new batch (per browser).
+  useEffect(() => {
+    setBadge(unreadCount);
+    if (items.length === 0) return;
+    let cursor = 0;
+    try {
+      cursor = Number(localStorage.getItem(CURSOR_KEY) ?? 0);
+    } catch {
+      cursor = 0;
+    }
+    const fresh = items.filter((i) => !i.readAt && Date.parse(i.createdAt) > cursor);
+    const newest = Date.parse(items[0]!.createdAt);
+    try {
+      if (Number.isFinite(newest)) localStorage.setItem(CURSOR_KEY, String(newest));
+    } catch {
+      /* ignore */
+    }
+    if (fresh.length > 0) {
+      const n = fresh.length;
+      toast(`You have ${n} new notification${n > 1 ? "s" : ""} — open the bell`, "info");
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    const onClick = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("mousedown", onClick);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onClick);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  function toggle() {
+    const next = !open;
+    setOpen(next);
+    // Opening clears the unread state (badge + server read_at).
+    if (next && unread > 0) {
+      setUnread(0);
+      setBadge(0);
+      start(async () => {
+        await markNotificationsReadAction({ all: true });
+      });
+    }
+  }
+
+  return (
+    <div ref={ref} className="relative">
+      <button
+        type="button"
+        onClick={toggle}
+        aria-label={unread > 0 ? `Notifications, ${unread} unread` : "Notifications"}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        className="relative flex h-9 w-9 items-center justify-center rounded-full text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        <Bell className="h-5 w-5" aria-hidden />
+        {unread > 0 ? (
+          <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-danger px-1 text-[10px] font-bold leading-none text-danger-foreground ring-2 ring-background">
+            {unread > 9 ? "9+" : unread}
+          </span>
+        ) : null}
+      </button>
+
+      {open ? (
+        <div
+          role="menu"
+          className="absolute right-0 z-50 mt-2 w-80 max-w-[calc(100vw-1.5rem)] origin-top-right animate-pop-in overflow-hidden rounded-2xl border bg-card shadow-elev2"
+        >
+          <div className="border-b px-4 py-3">
+            <p className="text-sm font-semibold">Notifications</p>
+          </div>
+          {items.length === 0 ? (
+            <p className="px-4 py-8 text-center text-sm text-muted-foreground">You&apos;re all caught up.</p>
+          ) : (
+            <ul className="max-h-[70vh] divide-y overflow-y-auto sm:max-h-96">
+              {items.map((n) => {
+                const meta = META[n.type] ?? { label: "Notification", Icon: Bell };
+                const href = n.portalSlug ? `/p/${n.portalSlug}` : "/me";
+                return (
+                  <li key={n.id}>
+                    <Link
+                      href={href}
+                      onClick={() => setOpen(false)}
+                      className={`flex items-start gap-3 px-4 py-3 transition-colors hover:bg-muted ${n.readAt ? "" : "bg-primary-soft/30"}`}
+                    >
+                      <span
+                        className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${n.readAt ? "bg-muted text-muted-foreground" : "bg-primary-soft text-primary"}`}
+                      >
+                        <meta.Icon className="h-4 w-4" aria-hidden />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-sm font-medium text-foreground">{meta.label}</span>
+                        <span className="block truncate text-xs text-muted-foreground">
+                          {n.title ? n.title : n.portalName}
+                        </span>
+                      </span>
+                      <span className="shrink-0 text-xs text-muted-foreground">{timeAgo(n.createdAt)}</span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
+      ) : null}
+    </div>
+  );
+}

@@ -49,6 +49,29 @@ export async function notifyPortalMembers(
   }
 }
 
+/** Notify only the active teachers (owner/admin) of a portal, except the actor. */
+export async function notifyPortalTeachers(
+  portalId: string,
+  actorId: string,
+  type: NotificationType,
+  payload: Payload = {}
+): Promise<void> {
+  try {
+    const admin = createAdminClient();
+    const { data: teachers } = await admin
+      .from("portal_members")
+      .select("user_id")
+      .eq("portal_id", portalId)
+      .eq("status", "active")
+      .in("role", ["owner", "admin"])
+      .returns<{ user_id: string }[]>();
+    const recipients = (teachers ?? []).map((t) => t.user_id).filter((id) => id !== actorId);
+    await notifyMany(portalId, recipients, type, payload);
+  } catch {
+    /* best-effort */
+  }
+}
+
 /** Notify many recipients of the same event. */
 export async function notifyMany(
   portalId: string,

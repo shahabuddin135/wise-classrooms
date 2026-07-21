@@ -3,12 +3,12 @@ import { LayoutGrid } from "lucide-react";
 import { getUser } from "@/lib/auth/permissions";
 import { isSuperAdmin } from "@/lib/auth/superadmin";
 import { createClient } from "@/lib/supabase/server";
-import { getNotificationAlerts } from "@/lib/data/notifications";
+import { getNotificationFeed } from "@/lib/data/notifications";
 import { AppBar } from "./app-bar";
 import { AccountMenu } from "./account-menu";
 import { Button } from "./button";
 import { PresenceBeacon } from "@/components/presence-beacon";
-import { NotificationAlerts } from "@/components/notifications/notification-alerts";
+import { NotificationBell } from "@/components/notifications/notification-bell";
 
 /** App bar with the account menu (or sign-in) resolved server-side. */
 export async function TopBar({
@@ -34,10 +34,9 @@ export async function TopBar({
     avatarPath = data?.avatar_url ?? null;
   }
 
-  const alerts = user ? await getNotificationAlerts() : null;
+  const feed = user ? await getNotificationFeed() : null;
 
   return (
-    <>
     <AppBar
       brandHref={brandHref}
       wide={wide}
@@ -50,6 +49,7 @@ export async function TopBar({
               <Button asChild variant="ghost" size="sm" className="hidden sm:inline-flex">
                 <Link href="/me"><LayoutGrid className="h-4 w-4" /> My classrooms</Link>
               </Button>
+              {feed ? <NotificationBell items={feed.items} unreadCount={feed.unreadCount} /> : null}
               <AccountMenu displayName={displayName} email={user.email ?? ""} avatarPath={avatarPath} isDeveloper={isSuperAdmin(user)} />
             </>
           ) : (
@@ -65,7 +65,5 @@ export async function TopBar({
         </>
       }
     />
-    {alerts ? <NotificationAlerts items={alerts.items} unreadCount={alerts.unreadCount} /> : null}
-    </>
   );
 }

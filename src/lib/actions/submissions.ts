@@ -8,7 +8,7 @@ import { parseInput, uploadTargetSchema, submitSchema, reviewSchema } from "@/li
 import { requireVerified, requireUser, requireRole } from "@/lib/auth/permissions";
 import { rateLimitByUser } from "@/lib/rate-limit";
 import { appendAudit } from "@/lib/audit";
-import { notify } from "@/lib/notify";
+import { notify, notifyPortalTeachers } from "@/lib/notify";
 import { levelForXp } from "@/lib/levels";
 import type { SubmissionConfig, SubmissionStatus } from "@/lib/supabase/database.types";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -97,7 +97,7 @@ export async function submitAssignmentAction(input: unknown): Promise<ActionResu
     await rateLimitByUser("submit", user.id, 30, 3600);
     const data = parseInput(submitSchema, input);
     const supabase = await createClient();
-    const { error } = await supabase.rpc("submit_assignment", {
+    const { data: submission, error } = await supabase.rpc("submit_assignment", {
       p_assignment: data.assignment_id,
       p_text: data.text ?? null,
       p_url: data.url ?? null,
@@ -111,6 +111,21 @@ export async function submitAssignmentAction(input: unknown): Promise<ActionResu
       if (/RESUBMIT_NOT_ALLOWED/.test(m)) throw new AppError("CONFLICT", "You can't resubmit this assignment.");
       if (/NOT_FOUND/.test(m)) throw new AppError("NOT_FOUND", "Assignment not found.");
       throw new AppError("SERVER_ERROR", "Could not submit your work.");
+    }
+
+    // Nudge the teachers that there's work to review.
+    if (submission) {
+      const admin = createAdminClient();
+      const { data: assignment } = await admin
+        .from("assignments")
+        .select("title")
+        .eq("id", submission.assignment_id)
+        .maybeSingle<{ title: string }>();
+      await notifyPortalTeachers(submission.portal_id, user.id, "new_submission", {
+        title: assignment?.title ?? "",
+        assignment_id: submission.assignment_id,
+        submission_id: submission.id,
+      });
     }
   });
 }
@@ -246,6 +261,10 @@ export async function reviewSubmissionAction(
       }
     } else if (data.decision === "request_changes") {
       await notify(submission.portal_id, submission.student_id, "changes_requested", {
+        assignment_id: submission.assignment_id,
+      });
+    } else if (data.decision === "reject") {
+      await notify(submission.portal_id, submission.student_id, "submission_rejected", {
         assignment_id: submission.assignment_id,
       });
     }
