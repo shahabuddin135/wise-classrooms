@@ -11,6 +11,7 @@ import {
 } from "@/lib/validation";
 import { requireRole, requireUser } from "@/lib/auth/permissions";
 import { appendAudit } from "@/lib/audit";
+import { notify } from "@/lib/notify";
 import type { Json } from "@/lib/supabase/database.types";
 
 /** GAME-07 — Owner XP correction / reversal (idempotent, reason required). */
@@ -48,6 +49,15 @@ export async function adjustXpAction(
       entityType: "member",
       entityId: data.user_id,
       metadata: { amount: data.amount, event_type: data.event_type },
+    });
+    // Tell the student their total moved — an XP change they never hear about
+    // just looks like a bug from their side.
+    await notify(portalId, data.user_id, "xp_awarded", {
+      title:
+        data.amount >= 0
+          ? `You were awarded ${data.amount} XP`
+          : `An XP correction of ${data.amount} was applied`,
+      amount: data.amount,
     });
     return { applied: true };
   });

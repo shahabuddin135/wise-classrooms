@@ -5,6 +5,7 @@ import { BookOpen, Plus, ChevronRight } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { getUser } from "@/lib/auth/permissions";
 import { listMyPortals } from "@/lib/data/portals";
+import { getMyPushChannel } from "@/lib/data/push";
 import { publicAssetUrl } from "@/lib/storage-url";
 import { Button } from "@/components/ui/button";
 import { TopBar } from "@/components/ui/top-bar";
@@ -14,6 +15,7 @@ import { Chip } from "@/components/ui/chip";
 import { ProfileCard } from "./profile-card";
 import { JoinClass } from "./join-class";
 import { DangerZone } from "./danger";
+import { PushSettings } from "@/components/notifications/push-settings";
 
 export const metadata: Metadata = { title: "Your account" };
 
@@ -28,7 +30,7 @@ export default async function AccountPage() {
     .eq("id", user.id)
     .maybeSingle<{ display_name: string; username: string | null; avatar_url: string | null }>();
 
-  const myPortals = await listMyPortals();
+  const [myPortals, pushChannel] = await Promise.all([listMyPortals(), getMyPushChannel()]);
 
   return (
     <>
@@ -92,6 +94,10 @@ export default async function AccountPage() {
         </Card>
 
         <JoinClass />
+
+        <div className="lg:col-span-2">
+          <PushSettings channel={pushChannel} />
+        </div>
 
         <div className="lg:col-span-2">
           <DangerZone />

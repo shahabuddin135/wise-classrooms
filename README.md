@@ -27,6 +27,29 @@ Copy `.env.example` → `.env.local` and fill in from **Supabase → Project Set
 | `SUPABASE_SECRET_KEY` | **Server-only** secret key (bypasses RLS). Legacy `SUPABASE_SERVICE_ROLE_KEY` also accepted |
 | `NEXT_PUBLIC_SITE_URL` | Base URL for auth email redirects |
 
+Optional — phone notifications and scheduled reminders.
+
+Push works with **no configuration**: it defaults to the public `https://ntfy.sh`
+server, and nothing is ever sent for anyone until they personally switch push on
+from **Your account**. Each person gets a private, randomly generated topic that
+only they can read, and push bodies stay title-level ("Submission approved ·
+Algebra") — never feedback text, marks, or another student's name. Set
+`NTFY_BASE_URL` to run your own ntfy server instead.
+
+`CRON_SECRET` is the one that genuinely gates a feature: without it the reminder
+route refuses every request, so class reminders and due-date nudges never fire.
+
+| Variable | Purpose |
+|---|---|
+| `NTFY_BASE_URL` | ntfy server for push delivery (default `https://ntfy.sh`; self-hostable) |
+| `NTFY_TOKEN` | Access token, only if your ntfy server requires auth to publish |
+| `NTFY_TOPIC_PREFIX` | Cosmetic prefix on generated topic names (default `wisecls`) |
+| `CRON_SECRET` | Bearer token for `GET /api/cron/reminders`. **Required** for class reminders, live-class pings, and due-date nudges — the route fails closed without it |
+
+`vercel.json` schedules that route every 5 minutes on Vercel Cron; on any other
+host, hit it on a schedule with
+`curl -H "Authorization: Bearer $CRON_SECRET" https://…/api/cron/reminders`.
+
 `.env.local` is gitignored. **Never** commit real keys, and never expose the
 secret key to the browser (it's only imported by `server-only` modules).
 

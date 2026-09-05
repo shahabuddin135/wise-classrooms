@@ -6,6 +6,7 @@ import { getPortalBySlug } from "@/lib/data/portals";
 import { getProgress, getUserBadges } from "@/lib/data/gamification";
 import { getPortalPokeBoard } from "@/lib/data/pokes";
 import { getPortalStudents, getPortalMemberCount } from "@/lib/data/students";
+import { getSchedule, toSessionViews } from "@/lib/data/schedule";
 import { getUser } from "@/lib/auth/permissions";
 import { createClient } from "@/lib/supabase/server";
 import { publicAssetUrl } from "@/lib/storage-url";
@@ -20,6 +21,7 @@ import { PokeBoard } from "@/components/portal/poke-board";
 import { StudentRoster } from "@/components/portal/student-roster";
 import { SectionNav } from "@/components/portal/section-nav";
 import { ClassTour, ClassTourButton } from "@/components/portal/onboarding-tour";
+import { ClassCountdown } from "@/components/portal/class-countdown";
 import { JoinControls } from "./join-controls";
 import { ShareButton } from "./share-button";
 import { MemberActions } from "./member-actions";
@@ -50,15 +52,20 @@ export default async function PortalPage({ params }: Props) {
   const canPoke = isActiveMember && role === "student"; // teachers can't poke
   const user = await getUser();
 
-  const [progressData, pokeTeachers, roster, memberCount] = await Promise.all([
+  const [progressData, pokeTeachers, roster, memberCount, schedule] = await Promise.all([
     isActiveMember
       ? Promise.all([getProgress(portal.id), getUserBadges(portal.id)])
       : Promise.resolve([null, []] as const),
     getPortalPokeBoard(portal.id),
     isAdmin ? getPortalStudents(portal.id) : Promise.resolve(null),
     isAdmin ? Promise.resolve(0) : getPortalMemberCount(portal.id),
+    getSchedule(portal.id, isGhost),
   ]);
   const [progress, badges] = progressData;
+
+  // The schedule is fetched once and shared by the countdown at the top of the
+  // page and the Classes section below it, so they can never disagree.
+  const sessionViews = toSessionViews(schedule.sessions, schedule.settings);
 
   // Profile for the sidebar's "logged-in user" summary.
   let displayName = user?.email?.split("@")[0] ?? "";
@@ -237,6 +244,22 @@ export default async function PortalPage({ params }: Props) {
               ) : null}
             </header>
 
+            {/* Next class. The most time-critical thing on the page, so it sits
+                directly under the identity block — above the nav, above progress,
+                above everything. "When is class and what's the link" is the
+                question people actually open this page to answer. */}
+            {sessionViews.length > 0 || isAdmin ? (
+              <div id="tour-next-class" className="mt-4">
+                <ClassCountdown
+                  sessions={sessionViews}
+                  joinLeadMinutes={schedule.settings.joinLeadMinutes}
+                  timezoneLabel={schedule.settings.timezone}
+                  manageHref={`/p/${portal.slug}/manage`}
+                  isAdmin={isAdmin}
+                />
+              </div>
+            ) : null}
+
             {/* Mobile / tablet section navigation */}
             <div className="lg:hidden">
               <SectionNav orientation="horizontal" />
@@ -272,7 +295,16 @@ export default async function PortalPage({ params }: Props) {
 
             {/* Classroom sections (announcements → leaderboard) */}
             <div id="tour-portal-sections" className="mt-4 sm:mt-5">
-              <PortalSections portalId={portal.id} slug={portal.slug} isAdmin={isAdmin} ghost={isGhost} />
+              <PortalSections
+                portalId={portal.id}
+                slug={portal.slug}
+                isAdmin={isAdmin}
+                ghost={isGhost}
+                schedule={{
+                  sessions: sessionViews,
+                  joinLeadMinutes: schedule.settings.joinLeadMinutes,
+                }}
+              />
             </div>
 
             {/* Teacher poke on mobile — after the classroom content */}

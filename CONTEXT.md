@@ -20,8 +20,12 @@ name as the most prominent title and Wise Portals branding kept quiet.
 The LLM MUST reject any feature that violates these exclusions (first release):
 
 - live video classes; real-time classroom chat; student-to-student messaging
+  (a **link out** to an external meeting — Meet/Zoom/Teams — is in scope; hosting
+  or embedding video calls is not)
 - payment subscriptions; parent accounts
-- school-wide gradebooks; complex academic grading standards; attendance tracking
+- school-wide gradebooks; complex academic grading standards; per-student
+  attendance tracking (tracking whether a **class** was held, cancelled, or moved
+  is in scope; recording who showed up is not)
 - AI grading; plagiarism detection
 - native mobile apps; a large plugin system; a complex global search engine
 
@@ -116,14 +120,14 @@ depends_on: none
 
 content:
   non_goals:
-    - "live video classes"
+    - "live video classes (hosting/embedding a call; a link out to an external meeting is allowed)"
     - "real-time classroom chat"
     - "direct student-to-student messaging"
     - "payment subscriptions"
     - "parent accounts"
     - "school-wide gradebooks"
     - "complex academic grading standards"
-    - "attendance tracking"
+    - "per-student attendance tracking (class-level held/cancelled/moved tracking is allowed)"
     - "AI grading"
     - "plagiarism detection"
     - "native mobile apps"

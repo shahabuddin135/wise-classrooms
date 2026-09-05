@@ -60,6 +60,7 @@ export type BadgeRuleType =
   | "perfect_week"
   | "xp_milestone"
   | "manual";
+export type ClassSessionStatus = "scheduled" | "completed" | "cancelled" | "rescheduled";
 export type NotificationType =
   | "new_assignment"
   | "assignment_updated"
@@ -73,7 +74,19 @@ export type NotificationType =
   | "badge_unlocked"
   | "level_gained"
   | "invited"
-  | "role_changed";
+  | "role_changed"
+  // 0018_notification_routes
+  | "class_scheduled"
+  | "class_reminder"
+  | "class_started"
+  | "class_cancelled"
+  | "class_rescheduled"
+  | "new_resource"
+  | "new_media"
+  | "feedback_received"
+  | "xp_awarded"
+  | "member_joined"
+  | "poked";
 
 export type SubmissionConfig = {
   types: ("text" | "url" | "file")[];
@@ -161,6 +174,9 @@ export interface Database {
           join_code_hash: string | null;
           leaderboard_visibility: LeaderboardVisibility;
           leaderboard_name_mode: LeaderboardNameMode;
+          default_meet_url: string | null;
+          class_join_lead_minutes: number;
+          class_timezone: string | null;
           deleted_at: string | null;
           created_at: string;
           updated_at: string;
@@ -180,6 +196,9 @@ export interface Database {
           join_code_hash?: string | null;
           leaderboard_visibility?: LeaderboardVisibility;
           leaderboard_name_mode?: LeaderboardNameMode;
+          default_meet_url?: string | null;
+          class_join_lead_minutes?: number;
+          class_timezone?: string | null;
           deleted_at?: string | null;
           created_at?: string;
           updated_at?: string;
@@ -371,6 +390,7 @@ export interface Database {
           created_by: string;
           updated_by: string | null;
           published_at: string | null;
+          due_reminded_at: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -392,6 +412,7 @@ export interface Database {
           created_by: string;
           updated_by?: string | null;
           published_at?: string | null;
+          due_reminded_at?: string | null;
         };
         Update: {
           title?: string;
@@ -408,6 +429,7 @@ export interface Database {
           status?: AssignmentStatus;
           updated_by?: string | null;
           published_at?: string | null;
+          due_reminded_at?: string | null;
         };
         Relationships: [];
       };
@@ -678,6 +700,73 @@ export interface Database {
         Update: { [_ in never]: never };
         Relationships: [];
       };
+      class_sessions: {
+        Row: {
+          id: string;
+          portal_id: string;
+          title: string;
+          topic: string | null;
+          starts_at: string;
+          duration_minutes: number;
+          meet_url: string | null;
+          status: ClassSessionStatus;
+          status_reason: string | null;
+          moved_from: string | null;
+          is_published: boolean;
+          position: number;
+          reminded_at: string | null;
+          live_notified_at: string | null;
+          created_by: string;
+          updated_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          portal_id: string;
+          title: string;
+          topic?: string | null;
+          starts_at: string;
+          duration_minutes?: number;
+          meet_url?: string | null;
+          status?: ClassSessionStatus;
+          status_reason?: string | null;
+          moved_from?: string | null;
+          is_published?: boolean;
+          position?: number;
+          reminded_at?: string | null;
+          live_notified_at?: string | null;
+          created_by: string;
+          updated_by?: string | null;
+        };
+        Update: Partial<Omit<Database["public"]["Tables"]["class_sessions"]["Insert"], "portal_id" | "created_by">>;
+        Relationships: [];
+      };
+      push_channels: {
+        Row: {
+          user_id: string;
+          topic: string;
+          enabled: boolean;
+          muted_types: NotificationType[];
+          verified_at: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          user_id: string;
+          topic: string;
+          enabled?: boolean;
+          muted_types?: NotificationType[];
+          verified_at?: string | null;
+        };
+        Update: {
+          topic?: string;
+          enabled?: boolean;
+          muted_types?: NotificationType[];
+          verified_at?: string | null;
+        };
+        Relationships: [];
+      };
     };
     Views: { [_ in never]: never };
     Functions: {
@@ -804,6 +893,7 @@ export interface Database {
       xp_event_type: XpEventType;
       badge_rule_type: BadgeRuleType;
       notification_type: NotificationType;
+      class_session_status: ClassSessionStatus;
     };
     CompositeTypes: { [_ in never]: never };
   };

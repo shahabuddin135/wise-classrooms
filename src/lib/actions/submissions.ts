@@ -286,6 +286,12 @@ export async function reviewSubmissionAction(
       await notify(submission.portal_id, submission.student_id, "submission_rejected", {
         assignment_id: submission.assignment_id,
       });
+    } else if (data.decision === "comment") {
+      // Feedback without a decision still deserves a nudge — otherwise a
+      // student has no way to know a teacher wrote to them.
+      await notify(submission.portal_id, submission.student_id, "feedback_received", {
+        assignment_id: submission.assignment_id,
+      });
     }
   });
 }

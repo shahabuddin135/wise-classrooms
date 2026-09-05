@@ -36,6 +36,7 @@ import {
 import type { Announcement, Resource, MediaItem } from "@/lib/data/content";
 import type { Assignment } from "@/lib/data/assignments";
 import type { ActionResult } from "@/lib/errors";
+import { SUPPORTED_EMBED_SOURCES } from "@/lib/media-embed";
 import { createClient } from "@/lib/supabase/client";
 import { publicAssetUrl } from "@/lib/storage-url";
 
@@ -490,7 +491,7 @@ function ResourceForm({ portalId, item, onDone }: { portalId: string; item?: Res
   );
 }
 
-type MediaSourceKind = "youtube" | "image_url" | "image_upload" | "video_file";
+type MediaSourceKind = "embed" | "image_url" | "image_upload" | "video_file";
 
 const MAX_MEDIA_IMAGE_BYTES = 5 * 1024 * 1024;
 const IMAGE_TYPES: Record<string, string> = {
@@ -501,7 +502,7 @@ const IMAGE_TYPES: Record<string, string> = {
 };
 
 function initialMediaSource(item?: MediaItem): MediaSourceKind {
-  if (item?.media_type === "embed") return "youtube";
+  if (item?.media_type === "embed") return "embed";
   if (item?.media_type === "video_file") return "video_file";
   return item?.source_url ? "image_url" : "image_upload";
 }
@@ -526,7 +527,7 @@ function MediaForm({ portalId, item, onDone }: { portalId: string; item?: MediaI
         let sourceUrl: string | null = null;
         let storagePath: string | null = null;
 
-        if (sourceKind === "youtube") {
+        if (sourceKind === "embed") {
           mediaType = "embed";
           sourceUrl = String(fd.get("source_url") ?? "");
         } else if (sourceKind === "image_url") {
@@ -619,7 +620,8 @@ function MediaForm({ portalId, item, onDone }: { portalId: string; item?: MediaI
     }}>
       <FormError message={formError} />
       <p className="text-sm text-muted-foreground">
-        Add a YouTube video, link directly to an image, or upload an image from your device.
+        Paste a link from YouTube, Google Drive, Slides, Vimeo, Loom and more — or upload an
+        image from your device.
       </p>
       <div><Label htmlFor="title">Title</Label><Input id="title" name="title" defaultValue={item?.title} required /></div>
       <div>
@@ -629,27 +631,36 @@ function MediaForm({ portalId, item, onDone }: { portalId: string; item?: MediaI
           value={sourceKind}
           onChange={(event) => setSourceKind(event.target.value as MediaSourceKind)}
         >
-          <option value="youtube">YouTube video</option>
+          <option value="embed">Video, document or link</option>
           <option value="image_url">Image link</option>
           <option value="image_upload">Upload image</option>
           {item?.media_type === "video_file" ? <option value="video_file">Current uploaded video</option> : null}
         </Select>
       </div>
-      {sourceKind === "youtube" || sourceKind === "image_url" ? (
+      {sourceKind === "embed" || sourceKind === "image_url" ? (
         <div>
           <Label htmlFor="source_url">
-            {sourceKind === "youtube" ? "YouTube URL" : "Direct image URL"}
+            {sourceKind === "embed" ? "Link to embed" : "Direct image URL"}
           </Label>
           <Input
             id="source_url"
             name="source_url"
             type="url"
-            placeholder={sourceKind === "youtube" ? "https://youtu.be/…" : "https://example.com/image.jpg"}
+            placeholder={
+              sourceKind === "embed"
+                ? "https://youtu.be/… or https://drive.google.com/file/d/…"
+                : "https://example.com/image.jpg"
+            }
             defaultValue={item?.source_url ?? ""}
             required
             aria-invalid={!!fieldErrors.source_url}
             aria-describedby="media-source-error"
           />
+          {sourceKind === "embed" ? (
+            <p className="mt-1 text-xs text-muted-foreground">
+              Works with: {SUPPORTED_EMBED_SOURCES.join(", ")}.
+            </p>
+          ) : null}
           <FieldError id="media-source-error" messages={fieldErrors.source_url} />
         </div>
       ) : sourceKind === "image_upload" ? (

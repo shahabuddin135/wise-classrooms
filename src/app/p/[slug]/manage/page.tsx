@@ -5,6 +5,7 @@ import { listAnnouncements, listResources, listMedia } from "@/lib/data/content"
 import { listAssignments } from "@/lib/data/assignments";
 import { getAuditLog } from "@/lib/data/audit";
 import { listInvites } from "@/lib/data/invites";
+import { getSchedule, toSessionViews } from "@/lib/data/schedule";
 import { TopBar } from "@/components/ui/top-bar";
 import { PortalAdminHub } from "./portal-admin-hub";
 
@@ -25,9 +26,15 @@ export default async function ManagePage({ params, searchParams }: Props) {
   const tabParam = (await searchParams).tab;
   const rawTab = Array.isArray(tabParam) ? tabParam[0] : tabParam;
   const initialTab =
-    rawTab === "members" ? "members" : rawTab === "settings" && view.isOwner ? "settings" : "content";
+    rawTab === "classes"
+      ? "classes"
+      : rawTab === "members"
+        ? "members"
+        : rawTab === "settings" && view.isOwner
+          ? "settings"
+          : "content";
 
-  const [announcements, assignmentItems, resources, media, members, invites, audit] =
+  const [announcements, assignmentItems, resources, media, members, invites, audit, schedule] =
     await Promise.all([
       listAnnouncements(portalId),
       listAssignments(portalId),
@@ -36,6 +43,7 @@ export default async function ManagePage({ params, searchParams }: Props) {
       getPortalMembers(portalId),
       listInvites(portalId),
       view.isOwner ? getAuditLog(portalId, 30) : Promise.resolve([]),
+      getSchedule(portalId),
     ]);
 
   const auditRows = audit.map((a) => ({
@@ -59,6 +67,8 @@ export default async function ManagePage({ params, searchParams }: Props) {
         members={members}
         invites={invites}
         audit={auditRows}
+        sessions={toSessionViews(schedule.sessions, schedule.settings)}
+        classSettings={schedule.settings}
         autoTourKey="wp-onboarded-hub"
       />
     </>

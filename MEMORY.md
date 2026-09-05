@@ -13,7 +13,10 @@ D4 submission versions · D5 per-portal roles · D6 one-owner DB constraint ·
 D7 hashed join codes · D8 private storage + signed URLs · D9 two-step delete ·
 D10 server-side levels/badges · D11 one-page dashboard · D12 no private prefetch ·
 D13 allowlisted embeds · D14 lightweight notifications · D15 leaderboard privacy ·
-**D16 class-code format** · **D17 Early Bird offset** · **D18 structure reconciliation**.
+D16 class-code format · D17 Early Bird offset · D18 structure reconciliation ·
+**D19 class schedule as one table** · **D20 derived roadmap phases** ·
+**D21 ntfy push (extends D14)** · **D22 multi-provider embeds (extends D13)** ·
+**D23 notification routing**.
 
 ## ASSUMPTIONS
 
@@ -147,6 +150,36 @@ content:
       decision: "Spec files are kept at the PROJECT ROOT (SPEC.md, CONTEXT.md, backend_specs/, frontend_specs/, ...), not nested under a spec/ directory. Task files conform to slc_universal_structure.md §8: per-phase subdirectories (tasks/phases/phase-N/), descriptive file names ({ID}_{snake_name}.md), a _summary.md per phase, and a task_registry-shaped task_index.md."
       by: "{DEV_LEAD}"
       rationale: "Reconciles the two framework docs after slc_universal_structure.md was provided: SLC_GETTING_STARTED.md (the operational guide) and this project's existing layout both use root-level spec files and 'Read SPEC.md first', so the structure doc's spec/ wrapper is treated as an illustrative grouping. The more specific task-system rules of the structure doc ARE adopted. User granted 'best suitable choice' for open items."
+
+    - id: D19
+      date: 2026-09-05
+      decision: "The class countdown, calendar, roadmap, and held/cancelled tracker are all served by ONE table, class_sessions(portal_id, title, topic, starts_at, duration_minutes, meet_url, status, status_reason, moved_from, is_published, position). A reschedule moves the row in place and records moved_from; it never leaves a tombstone row."
+      by: "{DEV_LEAD}"
+      rationale: "Four surfaces over one row set means what a teacher edits is exactly what a student sees — no second source of truth to drift. Moving in place keeps a class's history (original slot + reason) attached to the class instead of scattering it across rows."
+
+    - id: D20
+      date: 2026-09-05
+      decision: "A class's display phase (done / live / next / upcoming) is DERIVED from starts_at + duration_minutes at read time by a pure function (src/lib/class-schedule.ts). Explicit statuses exist only for what a clock cannot know: cancelled, rescheduled, and an early 'completed' confirmation. Cancelled classes keep their slot and are excluded from the progress denominator."
+      by: "{DEV_LEAD}"
+      rationale: "The roadmap has to highlight itself as the term goes on — a teacher who forgets to tick a box must not leave the class looking stalled. Keeping the logic pure makes the whole rule set unit-testable without a database."
+
+    - id: D21
+      date: 2026-09-05
+      decision: "EXTENDS D14. Phone push is delivered via ntfy (default https://ntfy.sh, self-hostable via NTFY_BASE_URL) rather than a self-run Web Push/VAPID stack. Each user gets a CSPRNG-generated private topic in push_channels, readable only by its owner, never client-chosen, rotatable on demand. Push bodies are title-level only — never feedback text, marks, or other people's names. Push is best-effort and never blocks the action that triggered it. In-app notifications (D14) remain the primary, always-on channel."
+      by: "{DEV_LEAD}"
+      rationale: "An installed PWA cannot raise a notification while closed without a push server. ntfy gives real phone delivery over plain HTTPS with no key rotation or device registry, and works on the low-end Android this product targets. D14's 'lightweight' intent is preserved: there is still no notification service to operate, and a deployment with no NTFY_* env vars behaves exactly as D14 described."
+
+    - id: D22
+      date: 2026-09-05
+      decision: "EXTENDS D13. The embed allowlist now covers YouTube, Google Drive (files + folders), Google Slides/Docs/Sheets/Forms, Vimeo, Loom, Dailymotion, Streamable, Canva, Spotify, SoundCloud, and direct media files. The rule from D13 is unchanged and is what makes the expansion safe: a pasted link is parsed to a provider plus an opaque id, and the embed URL is REBUILT from a fixed template — user input is never echoed into an iframe src. Non-matching links render as a plain link card, never an iframe. Iframes are facaded (poster + play button) and only mounted on tap."
+      by: "{DEV_LEAD}"
+      rationale: "Teachers keep material on Drive and Slides at least as often as on YouTube, so a YouTube-only allowlist pushed real classroom content out of the product. Facading keeps a media-heavy page cheap on a slow connection."
+
+    - id: D23
+      date: 2026-09-05
+      decision: "Every notification kind is defined once in src/lib/notifications/catalog.ts with a label, a group, a push priority, and a route builder. The resolved in-app route is stored in the notification payload at send time (payload.url) so the bell and the push Click action both land on the exact thing that changed. Time-based reminders (class starting soon, class live, assignment due soon) come from GET /api/cron/reminders, authorized by CRON_SECRET and made idempotent by reminded_at / live_notified_at / due_reminded_at columns claimed before sending."
+      by: "{DEV_LEAD}"
+      rationale: "A notification that dumps you on the class home page to hunt for what changed is barely a notification. Claiming the timestamp column before sending means a retried or double-scheduled cron run can never notify twice; a missing CRON_SECRET fails closed rather than leaving an open notification trigger."
 
   resolved_open_questions:
     - "OQ1 (structure doc absent) — RESOLVED: slc_universal_structure.md provided; layout reconciled per D18."

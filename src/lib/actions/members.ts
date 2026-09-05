@@ -19,7 +19,7 @@ import {
 } from "@/lib/auth/permissions";
 import { hashJoinCode } from "@/lib/join-code";
 import { appendAudit } from "@/lib/audit";
-import { notify } from "@/lib/notify";
+import { notify, notifyPortalTeachers } from "@/lib/notify";
 import { rateLimitByUser } from "@/lib/rate-limit";
 import type { MemberRole } from "@/lib/supabase/database.types";
 
@@ -51,6 +51,24 @@ export async function joinPortalAction(
         });
       }
       throw new AppError("SERVER_ERROR", "Could not join the class.");
+    }
+
+    // Let the teachers know someone arrived — a low-priority nudge that saves
+    // them refreshing the roster to find out.
+    const { data: portal } = await supabase
+      .from("portals")
+      .select("id")
+      .eq("slug", data.slug)
+      .maybeSingle<{ id: string }>();
+    if (portal) {
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("display_name")
+        .eq("id", user.id)
+        .maybeSingle<{ display_name: string }>();
+      await notifyPortalTeachers(portal.id, user.id, "member_joined", {
+        title: `${profile?.display_name ?? "A new student"} joined the class`,
+      });
     }
     return { slug: data.slug };
   });

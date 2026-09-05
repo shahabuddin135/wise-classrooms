@@ -15,28 +15,60 @@ import {
   TrendingUp,
   Mail,
   UserCog,
+  CalendarPlus,
+  CalendarClock,
+  CalendarX2,
+  Radio,
+  FolderPlus,
+  Film,
+  MessageSquare,
+  Sparkles,
+  UserPlus,
+  Hand,
   type LucideIcon,
 } from "lucide-react";
 import { toast } from "@/components/ui/toast";
 import { markNotificationsReadAction } from "@/lib/actions/account";
 import type { NotificationFeedItem } from "@/lib/data/notifications";
 import type { NotificationType } from "@/lib/supabase/database.types";
+import { notificationDef } from "@/lib/notifications/catalog";
 
-const META: Record<NotificationType, { label: string; Icon: LucideIcon }> = {
-  new_assignment: { label: "New assignment", Icon: ClipboardList },
-  assignment_updated: { label: "Assignment updated", Icon: ClipboardList },
-  new_announcement: { label: "New announcement", Icon: Megaphone },
-  announcement_updated: { label: "Announcement updated", Icon: Megaphone },
-  new_submission: { label: "New submission to review", Icon: Inbox },
-  due_soon: { label: "Assignment due soon", Icon: Clock },
-  submission_approved: { label: "Submission approved", Icon: CheckCircle2 },
-  submission_rejected: { label: "Submission not accepted", Icon: XCircle },
-  changes_requested: { label: "Changes requested", Icon: PencilLine },
-  badge_unlocked: { label: "Badge unlocked", Icon: Award },
-  level_gained: { label: "You leveled up!", Icon: TrendingUp },
-  invited: { label: "You were invited", Icon: Mail },
-  role_changed: { label: "Your role changed", Icon: UserCog },
+/** Labels live in the shared catalog; only the icon choice is a UI concern. */
+const ICONS: Record<NotificationType, LucideIcon> = {
+  new_assignment: ClipboardList,
+  assignment_updated: ClipboardList,
+  new_announcement: Megaphone,
+  announcement_updated: Megaphone,
+  new_submission: Inbox,
+  due_soon: Clock,
+  submission_approved: CheckCircle2,
+  submission_rejected: XCircle,
+  changes_requested: PencilLine,
+  feedback_received: MessageSquare,
+  badge_unlocked: Award,
+  level_gained: TrendingUp,
+  xp_awarded: Sparkles,
+  invited: Mail,
+  role_changed: UserCog,
+  member_joined: UserPlus,
+  poked: Hand,
+  class_scheduled: CalendarPlus,
+  class_reminder: CalendarClock,
+  class_started: Radio,
+  class_cancelled: CalendarX2,
+  class_rescheduled: CalendarClock,
+  new_resource: FolderPlus,
+  new_media: Film,
 };
+
+/** Kinds urgent enough to earn a coloured accent in the list. */
+const URGENT: ReadonlySet<NotificationType> = new Set<NotificationType>([
+  "class_started",
+  "class_cancelled",
+  "class_rescheduled",
+  "class_reminder",
+  "due_soon",
+]);
 
 const CURSOR_KEY = "wp-notif-cursor";
 
@@ -160,22 +192,29 @@ export function NotificationBell({
           ) : (
             <ul className="max-h-[70vh] divide-y overflow-y-auto sm:max-h-96">
               {items.map((n) => {
-                const meta = META[n.type] ?? { label: "Notification", Icon: Bell };
-                const href = n.portalSlug ? `/p/${n.portalSlug}` : "/me";
+                const Icon = ICONS[n.type] ?? Bell;
+                const label = notificationDef(n.type).label;
+                const urgent = URGENT.has(n.type);
                 return (
                   <li key={n.id}>
                     <Link
-                      href={href}
+                      href={n.href || "/me"}
                       onClick={() => setOpen(false)}
                       className={`flex items-start gap-3 px-4 py-3 transition-colors hover:bg-muted ${n.readAt ? "" : "bg-primary-soft/30"}`}
                     >
                       <span
-                        className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${n.readAt ? "bg-muted text-muted-foreground" : "bg-primary-soft text-primary"}`}
+                        className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${
+                          n.readAt
+                            ? "bg-muted text-muted-foreground"
+                            : urgent
+                              ? "bg-warning/15 text-warning"
+                              : "bg-primary-soft text-primary"
+                        }`}
                       >
-                        <meta.Icon className="h-4 w-4" aria-hidden />
+                        <Icon className="h-4 w-4" aria-hidden />
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className="block text-sm font-medium text-foreground">{meta.label}</span>
+                        <span className="block text-sm font-medium text-foreground">{label}</span>
                         <span className="block truncate text-xs text-muted-foreground">
                           {n.title ? n.title : n.portalName}
                         </span>

@@ -14,7 +14,7 @@ import {
 } from "@/lib/validation";
 import { requireRole, requireUser } from "@/lib/auth/permissions";
 import { parseEmbed } from "@/lib/media-embed";
-import { notifyPortalMembers } from "@/lib/notify";
+import { notifyPortalMembers, notifyPortalStudents } from "@/lib/notify";
 
 async function assertAdmin(portalId: string) {
   await requireRole(portalId, ["admin", "owner"]);
@@ -177,6 +177,12 @@ export async function createResourceAction(
       .select("id")
       .single();
     if (error || !row) serverError();
+    if (data.status === "published") {
+      await notifyPortalStudents(portalId, user.id, "new_resource", {
+        title: data.title,
+        resource_id: row.id,
+      });
+    }
     return { id: row.id };
   });
 }
@@ -187,15 +193,32 @@ export async function updateResourceAction(
   input: unknown
 ): Promise<ActionResult> {
   return actionGuard(async () => {
-    await assertAdmin(portalId);
+    const user = await assertAdmin(portalId);
     const data = parseInput(resourceUpdateSchema, input);
     const supabase = await createClient();
+
+    // Only a draft becoming visible is news; edits to something already
+    // published aren't worth a phone buzz.
+    const { data: before } = await supabase
+      .from("resources")
+      .select("status, title")
+      .eq("id", id)
+      .eq("portal_id", portalId)
+      .maybeSingle<{ status: string; title: string }>();
+
     const { error } = await supabase
       .from("resources")
       .update(data)
       .eq("id", id)
       .eq("portal_id", portalId);
     if (error) serverError();
+
+    if (data.status === "published" && before && before.status !== "published") {
+      await notifyPortalStudents(portalId, user.id, "new_resource", {
+        title: data.title ?? before.title,
+        resource_id: id,
+      });
+    }
   });
 }
 
@@ -256,7 +279,9 @@ export async function createMediaAction(
       const parsed = data.source_url ? parseEmbed(data.source_url) : null;
       if (!parsed) {
         throw new AppError("VALIDATION_ERROR", "That embed link isn't supported.", {
-          source_url: ["Only YouTube links are allowed for now."],
+          source_url: [
+          "Supported: YouTube, Google Drive, Slides/Docs/Sheets/Forms, Vimeo, Loom, Dailymotion, Streamable, Canva, Spotify, SoundCloud, or a direct file link.",
+        ],
         });
       }
       sourceUrl = parsed.embedUrl; // store canonical form only
@@ -279,6 +304,12 @@ export async function createMediaAction(
       .select("id")
       .single();
     if (error || !row) serverError();
+    if (data.status === "published") {
+      await notifyPortalStudents(portalId, user.id, "new_media", {
+        title: data.title,
+        media_id: row.id,
+      });
+    }
     return { id: row.id };
   });
 }
@@ -289,7 +320,7 @@ export async function updateMediaAction(
   input: unknown
 ): Promise<ActionResult> {
   return actionGuard(async () => {
-    await assertAdmin(portalId);
+    const user = await assertAdmin(portalId);
     const data = parseInput(mediaUpdateSchema, input);
     if (data.storage_path && data.storage_path.split("/")[0] !== portalId) {
       throw new AppError("VALIDATION_ERROR", "That uploaded file isn't valid for this portal.", {
@@ -301,18 +332,34 @@ export async function updateMediaAction(
       const parsed = data.source_url ? parseEmbed(data.source_url) : null;
       if (!parsed) {
         throw new AppError("VALIDATION_ERROR", "That embed link isn't supported.", {
-          source_url: ["Enter a valid YouTube link."],
+          source_url: [
+          "Supported: YouTube, Google Drive, Slides/Docs/Sheets/Forms, Vimeo, Loom, Dailymotion, Streamable, Canva, Spotify, SoundCloud, or a direct file link.",
+        ],
         });
       }
       sourceUrl = parsed.embedUrl;
     }
     const supabase = await createClient();
+    const { data: before } = await supabase
+      .from("media_items")
+      .select("status, title")
+      .eq("id", id)
+      .eq("portal_id", portalId)
+      .maybeSingle<{ status: string; title: string }>();
+
     const { error } = await supabase
       .from("media_items")
       .update({ ...data, source_url: sourceUrl })
       .eq("id", id)
       .eq("portal_id", portalId);
     if (error) serverError();
+
+    if (data.status === "published" && before && before.status !== "published") {
+      await notifyPortalStudents(portalId, user.id, "new_media", {
+        title: data.title ?? before.title,
+        media_id: id,
+      });
+    }
   });
 }
 

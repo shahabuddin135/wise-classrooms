@@ -3,6 +3,7 @@ import { Poppins, Playfair_Display } from "next/font/google";
 import "./globals.css";
 import { Toaster } from "@/components/ui/toast";
 import { PwaRegister } from "@/components/pwa-register";
+import { InstallPrompt } from "@/components/install-prompt";
 import { Analytics } from "@vercel/analytics/next"
 
 const poppins = Poppins({
@@ -49,6 +50,7 @@ export default function RootLayout({
         <div id="main-content">{children}</div>
         <Toaster />
         <PwaRegister />
+        <InstallPrompt />
         <Analytics/>
       </body>
     </html>

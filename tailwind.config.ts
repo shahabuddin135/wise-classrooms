@@ -65,11 +65,18 @@ const config: Config = {
           "0%": { transform: "scale(0.9)", opacity: "0" },
           "100%": { transform: "scale(1)", opacity: "1" },
         },
+        // Live-class Join button: a slow breath, not a strobe. Fast flashing is
+        // both a distraction and an accessibility hazard.
+        "pulse-slow": {
+          "0%, 100%": { transform: "scale(1)", boxShadow: "0 0 0 0 rgba(255,255,255,0.55)" },
+          "50%": { transform: "scale(1.015)", boxShadow: "0 0 0 10px rgba(255,255,255,0)" },
+        },
       },
       animation: {
         "xp-pop": "xp-pop 300ms ease-out",
         "fade-up": "fade-up 250ms ease-out",
         "pop-in": "pop-in 200ms ease-out",
+        "pulse-slow": "pulse-slow 2.4s ease-in-out infinite",
       },
     },
   },

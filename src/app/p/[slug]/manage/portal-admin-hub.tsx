@@ -6,14 +6,17 @@ import { ChevronLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { OnboardingTour } from "@/components/portal/onboarding-tour";
 import { ManageBoard } from "./manage-board";
+import { SchedulePanel } from "./schedule-panel";
 import { MembersPanel } from "./members-panel";
 import { SettingsClient } from "../settings/settings-client";
 import type { Announcement, Resource, MediaItem } from "@/lib/data/content";
 import type { Assignment } from "@/lib/data/assignments";
 import type { PortalPublic, PortalMember } from "@/lib/data/portals";
 import type { InviteRow } from "@/lib/data/invites";
+import type { ClassSessionView } from "@/lib/class-schedule";
+import type { ClassSettings } from "@/lib/data/schedule";
 
-type Tab = "content" | "members" | "settings";
+type Tab = "classes" | "content" | "members" | "settings";
 
 export function PortalAdminHub({
   slug,
@@ -27,6 +30,8 @@ export function PortalAdminHub({
   members,
   invites,
   audit,
+  sessions,
+  classSettings,
   autoTourKey,
 }: {
   slug: string;
@@ -40,18 +45,21 @@ export function PortalAdminHub({
   members: PortalMember[];
   invites: InviteRow[];
   audit: { action: string; actor: string | null; created_at: string }[];
+  sessions: ClassSessionView[];
+  classSettings: ClassSettings;
   autoTourKey?: string;
 }) {
   const [tab, setTab] = useState<Tab>(initialTab);
 
   const tabs: { id: Tab; label: string; show: boolean }[] = [
+    { id: "classes", label: "Classes", show: true },
     { id: "content", label: "Content", show: true },
     { id: "members", label: "Members", show: true },
     { id: "settings", label: "Settings", show: isOwner },
   ];
 
   return (
-    <main className="mx-auto max-w-3xl px-4 py-8 sm:px-6">
+    <main className="mx-auto max-w-4xl px-4 py-8 sm:px-6">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 id="tour-hub-title" className="text-2xl font-bold tracking-tight">
@@ -84,6 +92,10 @@ export function PortalAdminHub({
           </button>
         ))}
       </div>
+
+      {tab === "classes" ? (
+        <SchedulePanel portalId={portal.id} sessions={sessions} settings={classSettings} />
+      ) : null}
 
       {tab === "content" ? (
         <ManageBoard

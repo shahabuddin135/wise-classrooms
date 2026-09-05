@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { Pin, ArrowRight, PenLine, Eye, ClipboardList } from "lucide-react";
+import { Pin, ArrowRight, PenLine, Eye, ClipboardList, CalendarRange } from "lucide-react";
 import { listAnnouncements, listResources, listMedia } from "@/lib/data/content";
 import { listAssignments } from "@/lib/data/assignments";
 import { getLeaderboard } from "@/lib/data/gamification";
@@ -10,6 +10,9 @@ import { SafeExternalLink } from "@/components/ui/safe-external-link";
 import { CollapsibleList } from "@/components/ui/collapsible-list";
 import { StatusPill, AssignmentStatusPill, type SubmissionDisplayStatus } from "@/components/ui/status-pill";
 import { LeaderboardSection } from "@/components/portal/leaderboard-section";
+import { MediaEmbed, MediaSourceLink } from "@/components/ui/media-embed";
+import { ClassViews } from "@/components/portal/class-views";
+import type { ClassSessionView } from "@/lib/class-schedule";
 
 const IMPORTANCE: Record<string, { label: string; className: string }> = {
   normal: { label: "Update", className: "bg-muted text-muted-foreground" },
@@ -29,6 +32,15 @@ const SECTION_ART = {
 } as const;
 
 const SECTION_THEMES = {
+  classes: {
+    art: null,
+    Icon: CalendarRange,
+    eyebrow: "Class schedule",
+    description: "Every class, what's next, and what's been covered",
+    bg: "#eef4ff",
+    border: "#c7d8fb",
+    accent: "#2f6ae0",
+  },
   announcements: {
     art: SECTION_ART.announcement,
     eyebrow: "Class updates",
@@ -89,33 +101,39 @@ function SectionFrame({
       style={{ borderColor: theme.border }}
     >
       <header
-        className="relative flex min-h-[104px] items-center overflow-hidden px-5 py-4 sm:px-6 sm:py-5"
+        className="relative flex min-h-[84px] items-center overflow-hidden px-4 py-3 sm:min-h-[104px] sm:px-6 sm:py-5"
         style={{ backgroundColor: theme.bg }}
       >
-        <div className="relative z-10 min-w-0 pr-[76px] sm:pr-28">
+        <div className="relative z-10 min-w-0 pr-[68px] sm:pr-28">
           <span
-            className="inline-flex rounded-full px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.12em]"
+            className="inline-flex rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.12em] sm:px-2.5 sm:py-1 sm:text-[11px]"
             style={{ color: theme.accent, backgroundColor: `${theme.accent}22` }}
           >
             {theme.eyebrow}
           </span>
-          <h2 id={`${id}-heading`} className="mt-1.5 text-xl font-bold tracking-tight sm:text-2xl">
+          <h2 id={`${id}-heading`} className="mt-1 text-lg font-bold tracking-tight sm:mt-1.5 sm:text-2xl">
             {title}
           </h2>
-          <p className="mt-0.5 text-sm font-medium text-muted-foreground">{theme.description}</p>
+          <p className="mt-0.5 text-[13px] font-medium leading-snug text-muted-foreground sm:text-sm">
+            {theme.description}
+          </p>
         </div>
-        <div className="pointer-events-none absolute bottom-2 right-3 h-16 w-16 sm:right-5 sm:h-[88px] sm:w-[88px]" aria-hidden>
-          <Image
-            src={theme.art}
-            alt=""
-            width={140}
-            height={140}
-            sizes="(max-width: 640px) 64px, 88px"
-            className="h-full w-full object-contain"
-          />
+        <div className="pointer-events-none absolute bottom-2 right-2.5 h-14 w-14 sm:right-5 sm:h-[88px] sm:w-[88px]" aria-hidden>
+          {theme.art ? (
+            <Image
+              src={theme.art}
+              alt=""
+              width={140}
+              height={140}
+              sizes="(max-width: 640px) 64px, 88px"
+              className="h-full w-full object-contain"
+            />
+          ) : "Icon" in theme ? (
+            <theme.Icon className="h-full w-full opacity-25" style={{ color: theme.accent }} />
+          ) : null}
         </div>
       </header>
-      <div className="p-4 sm:p-5">{children}</div>
+      <div className="p-3.5 sm:p-5">{children}</div>
     </section>
   );
 }
@@ -142,11 +160,14 @@ export async function PortalSections({
   slug,
   isAdmin = false,
   ghost = false,
+  schedule,
 }: {
   portalId: string;
   slug: string;
   isAdmin?: boolean;
   ghost?: boolean;
+  /** Already fetched by the page so the countdown and this section agree. */
+  schedule: { sessions: ClassSessionView[]; joinLeadMinutes: number };
 }) {
   const [announcements, assignments, resources, media, allTime, weekly, user] =
     await Promise.all([
@@ -161,6 +182,23 @@ export async function PortalSections({
 
   return (
     <div className="space-y-4 sm:space-y-5">
+      {/* Classes — the schedule sits above everything else because "when is
+          class and what are we covering" outranks every other question here. */}
+      <SectionFrame id="classes" title="Classes">
+        {schedule.sessions.length === 0 ? (
+          <EmptyState>
+            {isAdmin
+              ? "No classes scheduled yet — add them from Manage to give everyone a countdown and reminders."
+              : "No classes on the schedule yet."}
+          </EmptyState>
+        ) : (
+          <ClassViews
+            sessions={schedule.sessions}
+            joinLeadMinutes={schedule.joinLeadMinutes}
+          />
+        )}
+      </SectionFrame>
+
       {/* Announcements */}
       <SectionFrame id="announcements" title="Announcements">
         {announcements.length === 0 ? (
@@ -307,57 +345,29 @@ export async function PortalSections({
         {media.length === 0 ? (
           <EmptyState>No media yet.</EmptyState>
         ) : (
-          <CollapsibleList className="space-y-3" initial={4} step={4}>
+          // A card grid reads better than full-width rows: two per row on a
+          // laptop, one on a phone, each a self-contained preview + caption.
+          <CollapsibleList
+            className={media.length > 1 ? "grid gap-3 sm:gap-4 lg:grid-cols-2" : "max-w-2xl"}
+            initial={4}
+            step={4}
+          >
             {media.map((m) => {
-              const imgHref = m.source_url ?? publicAssetUrl(m.storage_path) ?? "#";
-              const isImage = m.media_type === "image" && !!(m.source_url || m.storage_path);
+              // Uploaded files and pasted links both end up as a single URL the
+              // embed renderer can inspect and present appropriately.
+              const src = m.source_url ?? publicAssetUrl(m.storage_path);
+              const poster = m.thumbnail_path ? publicAssetUrl(m.thumbnail_path) : null;
               return (
                 <li key={m.id} className="overflow-hidden rounded-2xl border bg-card">
-                  <div className="flex flex-col sm:flex-row">
-                    {/* Thumbnail — full width on mobile, ~260px beside the text on desktop */}
-                    <div className="bg-muted sm:w-[260px] sm:shrink-0">
-                      {m.media_type === "embed" && m.source_url ? (
-                        <iframe
-                          src={m.source_url}
-                          title={m.title}
-                          loading="lazy"
-                          allowFullScreen
-                          className="aspect-video w-full"
-                        />
-                      ) : m.media_type === "video_file" && m.storage_path ? (
-                        <video controls preload="none" className="aspect-video w-full bg-black">
-                          <source src={publicAssetUrl(m.storage_path) ?? undefined} />
-                        </video>
-                      ) : isImage ? (
-                        <a
-                          href={imgHref}
-                          target="_blank"
-                          rel="noopener noreferrer nofollow"
-                          aria-label={`View ${m.title} full size (opens in a new tab)`}
-                          className="group relative block overflow-hidden"
-                        >
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img
-                            src={imgHref}
-                            alt={m.caption ?? m.title}
-                            loading="lazy"
-                            referrerPolicy="no-referrer"
-                            className="aspect-video w-full object-cover transition-transform group-hover:scale-[1.02]"
-                          />
-                        </a>
-                      ) : null}
-                    </div>
-                    <div className="min-w-0 flex-1 p-3 sm:p-4">
-                      <h3 className="font-semibold">{m.title}</h3>
-                      {m.caption ? (
-                        <p className="mt-0.5 text-sm text-muted-foreground">{m.caption}</p>
-                      ) : null}
-                      {isImage ? (
-                        <SafeExternalLink href={imgHref} className="mt-2 text-sm font-semibold">
-                          Open image
-                        </SafeExternalLink>
-                      ) : null}
-                    </div>
+                  <div className="bg-muted">
+                    <MediaEmbed url={src} title={m.title} poster={poster} />
+                  </div>
+                  <div className="min-w-0 p-3 sm:p-4">
+                    <h3 className="font-semibold leading-snug">{m.title}</h3>
+                    {m.caption ? (
+                      <p className="mt-0.5 text-sm text-muted-foreground">{m.caption}</p>
+                    ) : null}
+                    {src ? <MediaSourceLink url={src} className="mt-2" /> : null}
                   </div>
                 </li>
               );

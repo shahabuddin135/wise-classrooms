@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { getUser } from "@/lib/auth/permissions";
 import type { Database, Json, NotificationType } from "@/lib/supabase/database.types";
+import { notificationRoute } from "@/lib/notifications/catalog";
 
 export type Notification = Database["public"]["Tables"]["notifications"]["Row"];
 
@@ -12,6 +13,8 @@ export type NotificationFeedItem = {
   readAt: string | null;
   portalName: string;
   portalSlug: string;
+  /** Where tapping this notification goes — the exact thing that changed. */
+  href: string;
 };
 
 /** Recent notifications (read + unread) with portal name/slug for the header
@@ -71,6 +74,7 @@ export async function getNotificationFeed(): Promise<{
       readAt: r.read_at,
       portalName: p?.name ?? "",
       portalSlug: p?.slug ?? "",
+      href: notificationRoute(r.type, p?.slug ?? "", payload),
     };
   });
   return { items, unreadCount: count ?? 0 };
