@@ -45,10 +45,39 @@ route refuses every request, so class reminders and due-date nudges never fire.
 | `NTFY_TOKEN` | Access token, only if your ntfy server requires auth to publish |
 | `NTFY_TOPIC_PREFIX` | Cosmetic prefix on generated topic names (default `wisecls`) |
 | `CRON_SECRET` | Bearer token for `GET /api/cron/reminders`. **Required** for class reminders, live-class pings, and due-date nudges — the route fails closed without it |
+| `REMINDER_WINDOW_MINUTES` | How far ahead a class is announced. Default 30 — see the table below |
 
-`vercel.json` schedules that route every 5 minutes on Vercel Cron; on any other
-host, hit it on a schedule with
+### Scheduling the reminder job
+
+Use **Supabase Cron** (`pg_cron` + `pg_net`) — it runs every 5 minutes on the
+free plan, which is what makes "class starts in 20 minutes" actually arrive 20
+minutes before class. Vercel Cron can't: its Hobby tier caps at one run per day
+and rejects anything more frequent *at deploy time*.
+
+1. Deploy the app and set `CRON_SECRET` on your host — Supabase calls the
+   endpoint over the public internet.
+2. Open **Supabase Dashboard → SQL Editor**, paste
+   [`supabase/cron/reminders.sql`](supabase/cron/reminders.sql), replace the two
+   `{PLACEHOLDER}` values, and run it.
+
+The secret goes into Supabase Vault, so `select * from cron.job` shows a lookup
+rather than your token. That file also carries the verification queries and the
+one-liner to stop the job.
+
+| Cron interval | `REMINDER_WINDOW_MINUTES` | What people get |
+|---|---|---|
+| Every 5 min (default) | unset (30) | "Starting in 20 minutes" nudges, plus a live-now ping the moment the Join button opens |
+| Once a day | `1440` | A morning digest of the day's classes. The live-now ping disables itself — it can't be timely on a daily job |
+
+Any scheduler works; it's a plain authenticated GET:
 `curl -H "Authorization: Bearer $CRON_SECRET" https://…/api/cron/reminders`.
+On Vercel **Pro** you could instead add
+`{ "crons": [{ "path": "/api/cron/reminders", "schedule": "*/5 * * * *" }] }`
+to a `vercel.json` — but don't run both, or every reminder fires twice as often
+for no benefit.
+
+Everything else — the countdown, the Join button, and every notification caused
+by someone's action — is independent of this job and works with no cron at all.
 
 `.env.local` is gitignored. **Never** commit real keys, and never expose the
 secret key to the browser (it's only imported by `server-only` modules).

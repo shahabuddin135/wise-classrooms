@@ -14,9 +14,22 @@ import { formatSessionTime } from "@/lib/class-schedule";
  * `due_reminded_at`) written in the same pass, so running this job twice — or
  * retrying a failed run — never double-notifies anyone.
  *
- * Schedule it however you like; it's a plain authenticated GET:
- *   Vercel Cron   → vercel.json { "crons": [{ "path": "/api/cron/reminders", "schedule": "*\/5 * * * *" }] }
- *   Anything else → curl -H "Authorization: Bearer $CRON_SECRET" https://…/api/cron/reminders
+ * It is a plain authenticated GET, so any scheduler can drive it:
+ *   curl -H "Authorization: Bearer $CRON_SECRET" https://…/api/cron/reminders
+ *
+ * Scheduled by Supabase Cron (pg_cron + pg_net) — see supabase/cron/reminders.sql.
+ * Supabase runs it every 5 minutes on the free plan, which Vercel Cron cannot do
+ * below the Pro tier.
+ *
+ * HOW OFTEN IT RUNS CHANGES WHAT IT SHOULD SEND, so the window is configurable
+ * rather than hard-coded:
+ *
+ *   every ~5 min  → REMINDER_WINDOW_MINUTES unset (30 min). Real "starting soon"
+ *                   nudges and a live-now ping as the Join button opens.
+ *   once a day    → REMINDER_WINDOW_MINUTES=1440. A morning digest of the day's
+ *                   classes. The live-now ping switches itself off above a
+ *                   2-hour window, because "class is live" for something that
+ *                   started eleven hours ago is noise, not a notification.
  *
  * Auth: `CRON_SECRET` must match the bearer token (Vercel Cron sends it
  * automatically). Without the env var set the route refuses to run at all rather
@@ -26,12 +39,25 @@ import { formatSessionTime } from "@/lib/class-schedule";
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
-/** How far ahead a class gets its "starting soon" nudge. */
-const REMINDER_LEAD_MINUTES = 30;
 /** How far ahead an assignment due date gets its nudge. */
 const DUE_LEAD_HOURS = 24;
-/** Don't announce something the job missed by more than this — stale is noise. */
-const STALENESS_MINUTES = 60;
+/**
+ * Above this window the job is running too infrequently for a "live now" ping to
+ * be timely, so it is skipped rather than fired hours late.
+ */
+const LIVE_PING_MAX_WINDOW_MINUTES = 120;
+/** Beyond this distance a reminder is a heads-up, not an imminent-start alert. */
+const SOON_THRESHOLD_MINUTES = 180;
+
+/**
+ * How far ahead a class gets its reminder. Match this to the cron interval:
+ * ~30 minutes for a job that runs every few minutes, 1440 for a daily digest.
+ */
+function reminderWindowMinutes(): number {
+  const raw = Number(process.env.REMINDER_WINDOW_MINUTES);
+  if (!Number.isFinite(raw)) return 30;
+  return Math.min(2880, Math.max(5, Math.round(raw)));
+}
 
 function authorized(request: Request): boolean {
   const secret = process.env.CRON_SECRET?.trim();
@@ -60,11 +86,16 @@ export async function GET(request: Request) {
   const admin = createAdminClient();
   const now = new Date();
   const nowIso = now.toISOString();
-  const staleFloor = new Date(now.getTime() - STALENESS_MINUTES * 60_000).toISOString();
-  const counts = { reminders: 0, started: 0, due: 0 };
+  const windowMinutes = reminderWindowMinutes();
+  // Never announce a class the job missed by more than one interval — a late
+  // "live now" is worse than none.
+  const staleFloor = new Date(
+    now.getTime() - Math.min(60, windowMinutes * 2) * 60_000
+  ).toISOString();
+  const counts = { reminders: 0, started: 0, due: 0, windowMinutes };
 
-  // ---- 1. Classes starting soon -------------------------------------------
-  const soonCeiling = new Date(now.getTime() + REMINDER_LEAD_MINUTES * 60_000).toISOString();
+  // ---- 1. Classes coming up within the window -----------------------------
+  const soonCeiling = new Date(now.getTime() + windowMinutes * 60_000).toISOString();
   const { data: soon } = await admin
     .from("class_sessions")
     .select("id, portal_id, title, starts_at")
@@ -85,8 +116,16 @@ export async function GET(request: Request) {
       .is("reminded_at", null);
     if (error) continue;
 
+    // Phrase it honestly for the distance: "starts in a moment" and "you have
+    // this today" are different messages, and a daily digest must not claim the
+    // first.
+    const minutesAway = (Date.parse(session.starts_at) - now.getTime()) / 60_000;
+    const when = formatSessionTime(session.starts_at);
     await notifyMany(session.portal_id, await activeMembers(session.portal_id), "class_reminder", {
-      title: `${session.title} starts ${formatSessionTime(session.starts_at)}`,
+      title:
+        minutesAway <= SOON_THRESHOLD_MINUTES
+          ? `${session.title} starts ${when}`
+          : `${session.title} — ${when}`,
       session_id: session.id,
       starts_at: session.starts_at,
     });
@@ -94,7 +133,8 @@ export async function GET(request: Request) {
   }
 
   // ---- 2. Classes that just went live -------------------------------------
-  const { data: live } = await admin
+  // Only worth sending when the job runs often enough to be timely.
+  const { data: live } = windowMinutes > LIVE_PING_MAX_WINDOW_MINUTES ? { data: [] } : await admin
     .from("class_sessions")
     .select("id, portal_id, title, starts_at")
     .eq("is_published", true)
