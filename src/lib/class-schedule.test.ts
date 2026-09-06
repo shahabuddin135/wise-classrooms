@@ -1,14 +1,11 @@
 import { describe, it, expect } from "vitest";
 import {
   annotateSchedule,
-  bucketByDate,
   countdownParts,
   findFocusSession,
   humanCountdown,
   isJoinable,
   meetingProvider,
-  monthGrid,
-  scheduleProgress,
   sessionPhase,
   type ClassSessionLike,
 } from "./class-schedule";
@@ -146,28 +143,6 @@ describe("isJoinable — when the Join button opens", () => {
   });
 });
 
-describe("scheduleProgress", () => {
-  it("counts held classes and excludes cancelled ones from the total", () => {
-    const annotated = annotateSchedule(
-      [
-        session(-3 * DAY),
-        session(-2 * DAY),
-        session(-1 * DAY, { status: "cancelled", id: "x" }),
-        session(DAY),
-      ],
-      NOW
-    );
-    const p = scheduleProgress(annotated);
-    expect(p).toMatchObject({ held: 2, cancelled: 1, remaining: 1, total: 4 });
-    // 2 held out of 3 that count → 67%, not 50%: a cancellation isn't a miss.
-    expect(p.percent).toBe(67);
-  });
-
-  it("reports 0% for an empty schedule rather than dividing by zero", () => {
-    expect(scheduleProgress([]).percent).toBe(0);
-  });
-});
-
 describe("countdown formatting", () => {
   it("splits a duration into d/h/m/s", () => {
     const p = countdownParts(NOW + 2 * DAY + 3 * HOUR + 4 * MIN + 5000, NOW);
@@ -185,32 +160,6 @@ describe("countdown formatting", () => {
     expect(humanCountdown(NOW + 2 * HOUR + 40 * MIN, NOW)).toBe("in 2h 40m");
     expect(humanCountdown(NOW + 3 * DAY, NOW)).toBe("in 3 days");
     expect(humanCountdown(NOW - 5 * MIN, NOW)).toBe("5m ago");
-  });
-});
-
-describe("calendar helpers", () => {
-  it("always builds a 42-cell grid so the month never changes height", () => {
-    for (const month of [0, 1, 5, 11]) {
-      expect(monthGrid(2026, month)).toHaveLength(42);
-    }
-  });
-
-  it("starts the grid on the Sunday on or before the 1st", () => {
-    const grid = monthGrid(2026, 8); // September 2026
-    expect(grid[0]!.getDay()).toBe(0);
-    expect(grid.some((d) => d.getMonth() === 8 && d.getDate() === 1)).toBe(true);
-  });
-
-  it("buckets sessions by local date and orders each day", () => {
-    const late = session(0, { id: "late" });
-    const early = session(-30 * MIN, { id: "early" });
-    const buckets = bucketByDate([late, early]);
-    const day = buckets.get(
-      `${new Date(NOW).getFullYear()}-${String(new Date(NOW).getMonth() + 1).padStart(2, "0")}-${String(
-        new Date(NOW).getDate()
-      ).padStart(2, "0")}`
-    );
-    expect(day?.map((s) => s.id)).toEqual(["early", "late"]);
   });
 });
 

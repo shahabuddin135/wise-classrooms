@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
   Plus,
@@ -19,8 +19,13 @@ import { Label } from "@/components/ui/label";
 import { Dialog } from "@/components/ui/dialog";
 import { toast } from "@/components/ui/toast";
 import { FieldError, FormError } from "@/components/auth/auth-shell";
-import { ClassViews } from "@/components/portal/class-views";
-import { formatSessionTime, type ClassSessionView } from "@/lib/class-schedule";
+import {
+  annotateSchedule,
+  formatSessionTime,
+  type AnnotatedSession,
+  type ClassSessionView,
+  type SessionPhase,
+} from "@/lib/class-schedule";
 import {
   createClassSessionAction,
   updateClassSessionAction,
@@ -114,14 +119,7 @@ export function SchedulePanel({
         </p>
       )}
 
-      {/* ---- The same views students get ---- */}
-      <ClassViews
-        sessions={sessions}
-        joinLeadMinutes={settings.joinLeadMinutes}
-        manageMode
-        onAddOnDate={(date) => setAddAt(dateToLocalInput(date))}
-        onEditSession={(id) => setEditingId(id)}
-      />
+      <SessionList sessions={sessions} onEdit={(id) => setEditingId(id)} />
 
       {/* ---- Dialogs ---- */}
       <Dialog open={addAt !== null} onClose={() => setAddAt(null)} title="Add a class">
@@ -836,5 +834,131 @@ function SettingsForm({
         </Button>
       </div>
     </form>
+  );
+}
+
+// ===========================================================================
+// The schedule as a dense list
+// ===========================================================================
+
+/** Status carries an icon and a word, never colour alone. */
+const PHASE_META: Record<SessionPhase, { label: string; className: string }> = {
+  live: { label: "Live now", className: "bg-danger/10 text-danger" },
+  next: { label: "Up next", className: "bg-primary-soft text-primary" },
+  upcoming: { label: "Upcoming", className: "bg-muted text-muted-foreground" },
+  done: { label: "Held", className: "bg-muted text-muted-foreground" },
+  cancelled: { label: "Cancelled", className: "bg-danger/10 text-danger" },
+  rescheduled: { label: "Moved", className: "bg-warning/10 text-warning" },
+};
+
+/** Past classes stay folded so a 30-week term doesn't open with 20 dead rows. */
+const VISIBLE_PAST = 2;
+
+function SessionList({
+  sessions,
+  onEdit,
+}: {
+  sessions: ClassSessionView[];
+  onEdit: (id: string) => void;
+}) {
+  const [now, setNow] = useState<number | null>(null);
+  const [showPast, setShowPast] = useState(false);
+
+  useEffect(() => {
+    setNow(Date.now());
+    const id = setInterval(() => setNow(Date.now()), 30_000);
+    return () => clearInterval(id);
+  }, []);
+
+  const annotated = useMemo(
+    () => annotateSchedule(sessions, now ?? Date.now()),
+    [sessions, now]
+  );
+
+  const pivot = annotated.findIndex((s) => s.phase === "live" || s.phase === "next");
+  const cutoff = pivot === -1 ? annotated.length : pivot;
+  const hidden = Math.max(0, cutoff - VISIBLE_PAST);
+  const visible = showPast || hidden === 0 ? annotated : annotated.slice(hidden);
+
+  if (annotated.length === 0) {
+    return (
+      <p className="rounded-lg border border-dashed p-8 text-center text-muted-foreground">
+        No classes scheduled yet. Add one, or generate a whole term with{" "}
+        <span className="font-medium text-foreground">Add weekly classes</span>.
+      </p>
+    );
+  }
+
+  return (
+    <div>
+      {hidden > 0 && !showPast ? (
+        <button
+          type="button"
+          onClick={() => setShowPast(true)}
+          className="mb-2 text-[13px] font-medium text-primary hover:underline"
+        >
+          Show {hidden} earlier class{hidden > 1 ? "es" : ""}
+        </button>
+      ) : null}
+
+      <ul className="divide-y overflow-hidden rounded-lg border bg-card">
+        {visible.map((s) => (
+          <SessionRow key={s.id} session={s} onEdit={onEdit} />
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function SessionRow({
+  session,
+  onEdit,
+}: {
+  session: AnnotatedSession<ClassSessionView>;
+  onEdit: (id: string) => void;
+}) {
+  const meta = PHASE_META[session.phase];
+  const dim = session.phase === "done" || session.phase === "cancelled";
+
+  return (
+    <li className="flex items-center gap-3 px-3 py-2.5 transition-colors hover:bg-muted/50">
+      <span className="w-7 shrink-0 text-center text-[12px] tabular text-muted-foreground">
+        {session.index}
+      </span>
+
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <span className={cn("truncate font-medium", dim && "text-muted-foreground")}>
+            {session.title}
+          </span>
+          <span
+            className={cn(
+              "rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide",
+              meta.className
+            )}
+          >
+            {meta.label}
+          </span>
+          {!session.is_published ? (
+            <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+              Draft
+            </span>
+          ) : null}
+        </div>
+        <p className="truncate text-[12px] text-muted-foreground">
+          {formatSessionTime(session.starts_at)}
+          {session.moved_from ? ` · moved from ${formatSessionTime(session.moved_from)}` : ""}
+          {session.status_reason ? ` · ${session.status_reason}` : ""}
+        </p>
+      </div>
+
+      <button
+        type="button"
+        onClick={() => onEdit(session.id)}
+        className="shrink-0 rounded-md px-2.5 py-1.5 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+      >
+        Edit
+      </button>
+    </li>
   );
 }

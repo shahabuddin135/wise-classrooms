@@ -14,6 +14,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "seed": "node --env-file=.env.local scripts/seed.mjs",
+    "seed:classes": "node --env-file=.env.local scripts/seed-classes.mjs",
     "e2e:smoke": "node --env-file=.env.local scripts/e2e-smoke.mjs",
     "db:types": "supabase gen types typescript --local > src/lib/supabase/database.types.ts"
   },

@@ -132,28 +132,6 @@ export function findFocusSession<T extends ClassSessionLike>(
   return annotated.find((s) => s.phase === "live") ?? annotated.find((s) => s.phase === "next") ?? null;
 }
 
-/** How many classes have actually been held, and how many were planned. */
-export function scheduleProgress<T extends ClassSessionLike>(
-  annotated: AnnotatedSession<T>[]
-): { held: number; cancelled: number; remaining: number; total: number; percent: number } {
-  let held = 0;
-  let cancelled = 0;
-  let remaining = 0;
-  for (const s of annotated) {
-    if (s.phase === "done") held += 1;
-    else if (s.phase === "cancelled") cancelled += 1;
-    else remaining += 1;
-  }
-  const counted = held + remaining; // cancelled classes don't punish the progress bar
-  return {
-    held,
-    cancelled,
-    remaining,
-    total: annotated.length,
-    percent: counted === 0 ? 0 : Math.round((held / counted) * 100),
-  };
-}
-
 export type Countdown = {
   days: number;
   hours: number;
@@ -197,43 +175,6 @@ export function humanCountdown(targetMs: number, now: number): string {
     phrase = h ? `${d}d ${h}h` : `${d} day${d === 1 ? "" : "s"}`;
   }
   return diff >= 0 ? `in ${phrase}` : `${phrase} ago`;
-}
-
-// ---------------------------------------------------------------------------
-// Calendar helpers
-// ---------------------------------------------------------------------------
-
-/** Local-date key ("2026-09-05") used to bucket sessions into calendar cells. */
-export function dateKey(value: string | number | Date): string {
-  const d = value instanceof Date ? value : new Date(value);
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${y}-${m}-${day}`;
-}
-
-/**
- * The 6-week grid (42 days) that renders a month, starting on Sunday. Always
- * 42 cells so the calendar never changes height between months — a layout jump
- * on a phone is far more disorienting than a little trailing whitespace.
- */
-export function monthGrid(year: number, month: number): Date[] {
-  const first = new Date(year, month, 1);
-  const start = new Date(year, month, 1 - first.getDay());
-  return Array.from({ length: 42 }, (_, i) => new Date(start.getFullYear(), start.getMonth(), start.getDate() + i));
-}
-
-/** Group sessions by local date key for fast calendar-cell lookup. */
-export function bucketByDate<T extends ClassSessionLike>(sessions: T[]): Map<string, T[]> {
-  const map = new Map<string, T[]>();
-  for (const s of sessions) {
-    const key = dateKey(s.starts_at);
-    const bucket = map.get(key);
-    if (bucket) bucket.push(s);
-    else map.set(key, [s]);
-  }
-  for (const bucket of map.values()) bucket.sort((a, b) => startMs(a) - startMs(b));
-  return map;
 }
 
 /** "Sat, 5 Sep · 6:00 PM" — one compact string for cards and lists. */

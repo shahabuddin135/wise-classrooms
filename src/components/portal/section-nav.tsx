@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState } from "react";
 import {
   Home,
-  CalendarRange,
   Megaphone,
   ListChecks,
   FolderOpen,
@@ -16,7 +15,6 @@ import { cn } from "@/lib/utils";
 
 const SECTIONS = [
   { id: "home", label: "Home", Icon: Home },
-  { id: "classes", label: "Classes", Icon: CalendarRange },
   { id: "announcements", label: "Announcements", Icon: Megaphone },
   { id: "assignments", label: "Assignments", Icon: ListChecks },
   { id: "resources", label: "Resources", Icon: FolderOpen },

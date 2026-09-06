@@ -295,16 +295,7 @@ export default async function PortalPage({ params }: Props) {
 
             {/* Classroom sections (announcements → leaderboard) */}
             <div id="tour-portal-sections" className="mt-4 sm:mt-5">
-              <PortalSections
-                portalId={portal.id}
-                slug={portal.slug}
-                isAdmin={isAdmin}
-                ghost={isGhost}
-                schedule={{
-                  sessions: sessionViews,
-                  joinLeadMinutes: schedule.settings.joinLeadMinutes,
-                }}
-              />
+              <PortalSections portalId={portal.id} slug={portal.slug} isAdmin={isAdmin} ghost={isGhost} />
             </div>
 
             {/* Teacher poke on mobile — after the classroom content */}

@@ -1,18 +1,17 @@
 import Image from "next/image";
 import Link from "next/link";
-import { Pin, ArrowRight, PenLine, Eye, ClipboardList, CalendarRange } from "lucide-react";
+import { Pin, ArrowRight, PenLine, Eye, ClipboardList } from "lucide-react";
 import { listAnnouncements, listResources, listMedia } from "@/lib/data/content";
 import { listAssignments } from "@/lib/data/assignments";
 import { getLeaderboard } from "@/lib/data/gamification";
 import { getUser } from "@/lib/auth/permissions";
 import { publicAssetUrl } from "@/lib/storage-url";
+import { cn } from "@/lib/utils";
 import { SafeExternalLink } from "@/components/ui/safe-external-link";
 import { CollapsibleList } from "@/components/ui/collapsible-list";
 import { StatusPill, AssignmentStatusPill, type SubmissionDisplayStatus } from "@/components/ui/status-pill";
 import { LeaderboardSection } from "@/components/portal/leaderboard-section";
 import { MediaEmbed, MediaSourceLink } from "@/components/ui/media-embed";
-import { ClassViews } from "@/components/portal/class-views";
-import type { ClassSessionView } from "@/lib/class-schedule";
 
 const IMPORTANCE: Record<string, { label: string; className: string }> = {
   normal: { label: "Update", className: "bg-muted text-muted-foreground" },
@@ -31,55 +30,51 @@ const SECTION_ART = {
   leaderboard: `${CLOUD}/v1784578541/leaderboard-removebg-preview_zpiqgb.png`,
 } as const;
 
+/**
+ * Section identity. Colour comes from tokens rather than fixed pastels so both
+ * themes work — a hardcoded #fff7f3 header is invisible text on a dark surface.
+ * Each accent is a Tailwind class pair, not a hex string.
+ */
 const SECTION_THEMES = {
-  classes: {
-    art: null,
-    Icon: CalendarRange,
-    eyebrow: "Class schedule",
-    description: "Every class, what's next, and what's been covered",
-    bg: "#eef4ff",
-    border: "#c7d8fb",
-    accent: "#2f6ae0",
-  },
   announcements: {
     art: SECTION_ART.announcement,
     eyebrow: "Class updates",
     description: "News, reminders, and important notices",
-    bg: "#fff7f3",
-    border: "#f5d5dc",
-    accent: "#df5f87",
+    accent: "text-g-red",
+    tint: "bg-g-red/10",
+    rail: "bg-g-red",
   },
   assignments: {
     art: SECTION_ART.assignment,
     eyebrow: "Your work",
     description: "Tasks, due dates, submissions, and XP",
-    bg: "#f4f7ff",
-    border: "#cad9ff",
-    accent: "#3974e8",
+    accent: "text-g-blue",
+    tint: "bg-g-blue/10",
+    rail: "bg-g-blue",
   },
   resources: {
     art: SECTION_ART.resources,
     eyebrow: "Learning library",
     description: "Useful links, files, references, and tools",
-    bg: "#f0fcfa",
-    border: "#b9eee5",
-    accent: "#1fa995",
+    accent: "text-g-green",
+    tint: "bg-g-green/10",
+    rail: "bg-g-green",
   },
   media: {
     art: SECTION_ART.media,
     eyebrow: "Watch and explore",
     description: "Videos, images, and class highlights",
-    bg: "#faf4ff",
-    border: "#e4d0fb",
-    accent: "#8755ce",
+    accent: "text-g-blue",
+    tint: "bg-g-blue/10",
+    rail: "bg-g-blue",
   },
   leaderboard: {
     art: SECTION_ART.leaderboard,
     eyebrow: "Class ranking",
     description: "See how everyone is progressing",
-    bg: "#fff9e9",
-    border: "#f1dc9b",
-    accent: "#c99217",
+    accent: "text-g-yellow",
+    tint: "bg-g-yellow/10",
+    rail: "bg-g-yellow",
   },
 } as const;
 
@@ -97,43 +92,39 @@ function SectionFrame({
     <section
       id={id}
       aria-labelledby={`${id}-heading`}
-      className="scroll-mt-28 overflow-hidden rounded-[20px] border bg-card shadow-elev1"
-      style={{ borderColor: theme.border }}
+      className="scroll-mt-24 overflow-hidden rounded-lg border bg-card"
     >
-      <header
-        className="relative flex min-h-[84px] items-center overflow-hidden px-4 py-3 sm:min-h-[104px] sm:px-6 sm:py-5"
-        style={{ backgroundColor: theme.bg }}
-      >
-        <div className="relative z-10 min-w-0 pr-[68px] sm:pr-28">
+      <header className="relative flex items-center overflow-hidden border-b bg-muted/40 px-4 py-3 sm:px-5">
+        <div className="relative z-10 min-w-0 pr-16 sm:pr-24">
           <span
-            className="inline-flex rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.12em] sm:px-2.5 sm:py-1 sm:text-[11px]"
-            style={{ color: theme.accent, backgroundColor: `${theme.accent}22` }}
+            className={cn(
+              "inline-flex rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider",
+              theme.tint,
+              theme.accent
+            )}
           >
             {theme.eyebrow}
           </span>
-          <h2 id={`${id}-heading`} className="mt-1 text-lg font-bold tracking-tight sm:mt-1.5 sm:text-2xl">
+          <h2 id={`${id}-heading`} className="mt-1 text-base font-semibold tracking-tight sm:text-lg">
             {title}
           </h2>
-          <p className="mt-0.5 text-[13px] font-medium leading-snug text-muted-foreground sm:text-sm">
-            {theme.description}
-          </p>
+          <p className="text-[12px] text-muted-foreground">{theme.description}</p>
         </div>
-        <div className="pointer-events-none absolute bottom-2 right-2.5 h-14 w-14 sm:right-5 sm:h-[88px] sm:w-[88px]" aria-hidden>
-          {theme.art ? (
-            <Image
-              src={theme.art}
-              alt=""
-              width={140}
-              height={140}
-              sizes="(max-width: 640px) 64px, 88px"
-              className="h-full w-full object-contain"
-            />
-          ) : "Icon" in theme ? (
-            <theme.Icon className="h-full w-full opacity-25" style={{ color: theme.accent }} />
-          ) : null}
+        <div
+          className="pointer-events-none absolute bottom-1 right-2 h-12 w-12 opacity-90 sm:right-4 sm:h-16 sm:w-16"
+          aria-hidden
+        >
+          <Image
+            src={theme.art}
+            alt=""
+            width={140}
+            height={140}
+            sizes="(max-width: 640px) 48px, 64px"
+            className="h-full w-full object-contain"
+          />
         </div>
       </header>
-      <div className="p-3.5 sm:p-5">{children}</div>
+      <div className="p-3 sm:p-4">{children}</div>
     </section>
   );
 }
@@ -160,14 +151,11 @@ export async function PortalSections({
   slug,
   isAdmin = false,
   ghost = false,
-  schedule,
 }: {
   portalId: string;
   slug: string;
   isAdmin?: boolean;
   ghost?: boolean;
-  /** Already fetched by the page so the countdown and this section agree. */
-  schedule: { sessions: ClassSessionView[]; joinLeadMinutes: number };
 }) {
   const [announcements, assignments, resources, media, allTime, weekly, user] =
     await Promise.all([
@@ -182,23 +170,6 @@ export async function PortalSections({
 
   return (
     <div className="space-y-4 sm:space-y-5">
-      {/* Classes — the schedule sits above everything else because "when is
-          class and what are we covering" outranks every other question here. */}
-      <SectionFrame id="classes" title="Classes">
-        {schedule.sessions.length === 0 ? (
-          <EmptyState>
-            {isAdmin
-              ? "No classes scheduled yet — add them from Manage to give everyone a countdown and reminders."
-              : "No classes on the schedule yet."}
-          </EmptyState>
-        ) : (
-          <ClassViews
-            sessions={schedule.sessions}
-            joinLeadMinutes={schedule.joinLeadMinutes}
-          />
-        )}
-      </SectionFrame>
-
       {/* Announcements */}
       <SectionFrame id="announcements" title="Announcements">
         {announcements.length === 0 ? (
@@ -212,7 +183,7 @@ export async function PortalSections({
                   key={a.id}
                   className="relative overflow-hidden rounded-2xl border bg-card p-4 pl-5"
                 >
-                  <span className="absolute inset-y-0 left-0 w-1" style={{ backgroundColor: "#df5f87" }} aria-hidden />
+                  <span className="absolute inset-y-0 left-0 w-0.5 bg-g-red" aria-hidden />
                   <div className="mb-1 flex items-center gap-2">
                     {a.is_pinned ? (
                       <span className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground">
@@ -329,7 +300,7 @@ export async function PortalSections({
                   ) : null}
                   <SafeExternalLink
                     href={href}
-                    className="mt-3 rounded-full bg-teal-100 px-3.5 py-1.5 text-sm font-semibold text-teal-800 no-underline hover:no-underline hover:bg-teal-200"
+                    className="mt-3 rounded-md bg-primary-soft px-3 py-1.5 font-medium text-primary no-underline hover:no-underline hover:brightness-95"
                   >
                     Open resource
                   </SafeExternalLink>

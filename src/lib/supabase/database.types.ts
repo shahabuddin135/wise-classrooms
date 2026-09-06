@@ -742,31 +742,6 @@ export interface Database {
         Update: Partial<Omit<Database["public"]["Tables"]["class_sessions"]["Insert"], "portal_id" | "created_by">>;
         Relationships: [];
       };
-      push_channels: {
-        Row: {
-          user_id: string;
-          topic: string;
-          enabled: boolean;
-          muted_types: NotificationType[];
-          verified_at: string | null;
-          created_at: string;
-          updated_at: string;
-        };
-        Insert: {
-          user_id: string;
-          topic: string;
-          enabled?: boolean;
-          muted_types?: NotificationType[];
-          verified_at?: string | null;
-        };
-        Update: {
-          topic?: string;
-          enabled?: boolean;
-          muted_types?: NotificationType[];
-          verified_at?: string | null;
-        };
-        Relationships: [];
-      };
     };
     Views: { [_ in never]: never };
     Functions: {

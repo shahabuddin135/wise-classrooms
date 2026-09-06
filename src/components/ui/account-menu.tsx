@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { LayoutGrid, LogOut, User, Terminal } from "lucide-react";
+import { LayoutGrid, LogOut, Settings, Terminal } from "lucide-react";
 import { signoutAction } from "@/lib/actions/auth";
 import { publicAssetUrl } from "@/lib/storage-url";
 
@@ -74,11 +74,11 @@ export function AccountMenu({
             <p className="truncate text-xs text-muted-foreground">{email}</p>
           </div>
           <div className="p-1.5">
-            <MenuLink href="/me" onClick={() => setOpen(false)} icon={<User className="h-4 w-4" />}>
-              Your account
-            </MenuLink>
             <MenuLink href="/me" onClick={() => setOpen(false)} icon={<LayoutGrid className="h-4 w-4" />}>
               Your classrooms
+            </MenuLink>
+            <MenuLink href="/settings/profile" onClick={() => setOpen(false)} icon={<Settings className="h-4 w-4" />}>
+              Settings
             </MenuLink>
             {isDeveloper ? (
               <MenuLink href="/developer" onClick={() => setOpen(false)} icon={<Terminal className="h-4 w-4" />}>

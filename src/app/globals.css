@@ -3,54 +3,108 @@
 @tailwind utilities;
 
 /*
- * Wise Classrooms design system — a clean, Google-inspired surface (Material-you
- * palette, generous whitespace, soft elevation) with our own friendly character:
- * rounded shapes, calm color, and playful multi-color accents for gamification.
- * Light-first; the portal accent (--primary / --accent) is overridable per portal
- * while preserving AA contrast.
+ * Wise Classrooms design system.
+ *
+ * Modelled on the Supabase dashboard: a dense, calm, near-neutral surface where
+ * colour is reserved for meaning rather than decoration. One green brand accent,
+ * flat panels separated by hairline borders instead of drop shadows, tight
+ * radii, and a compact type scale — so a long list of classes, assignments or
+ * videos stays scannable instead of turning into a wall of pastel cards.
+ *
+ * Light and dark are both first-class. `.dark` on <html> switches; the theme
+ * script in the layout sets it before first paint so there is no flash.
  */
+
 :root {
-  /* Surfaces */
-  --background: 210 20% 98%;      /* #f8f9fa page */
-  --foreground: 220 8% 15%;       /* #202124 text */
+  color-scheme: light;
+
+  /* Surfaces — page sits slightly grey so white panels read as raised. */
+  --background: 0 0% 98%;
+  --foreground: 0 0% 9%;
   --card: 0 0% 100%;
-  --card-foreground: 220 8% 15%;
+  --card-foreground: 0 0% 9%;
   --popover: 0 0% 100%;
-  --popover-foreground: 220 8% 15%;
-  --muted: 210 20% 96%;
-  --muted-foreground: 220 5% 40%; /* #5f6368 */
-  --border: 220 12% 88%;          /* #dadce0 */
-  --input: 220 12% 84%;
-  --ring: 214 82% 51%;            /* Google blue focus */
+  --popover-foreground: 0 0% 9%;
+  --muted: 220 14% 96%;
+  --muted-foreground: 220 4% 42%;
+  --border: 220 13% 91%;
+  --input: 220 13% 87%;
+  --ring: 154 60% 35%;
 
-  /* Brand / accent (Google blue #1a73e8 by default) */
-  --primary: 214 82% 51%;
+  /* Brand — Supabase green. The light-mode value is darkened so text and icons
+     on a white panel clear WCAG AA; --brand stays the vivid fill colour. */
+  --primary: 154 100% 19%;
   --primary-foreground: 0 0% 100%;
-  --accent: 214 82% 51%;
+  --primary-soft: 152 60% 94%;
+  --brand: 153 60% 53%;
+  --brand-foreground: 155 100% 12%;
+  --accent: 154 100% 19%;
   --accent-foreground: 0 0% 100%;
-  --primary-soft: 214 82% 95%;    /* tonal button/chip background */
 
-  /* Status — the four Google colors, tuned for AA on white */
-  --success: 137 55% 36%;         /* green  #188038 */
+  /* Status — always paired with an icon and a word, never colour alone. */
+  --success: 154 100% 22%;
   --success-foreground: 0 0% 100%;
-  --warning: 37 100% 40%;         /* amber  #b06000 (accessible yellow) */
+  --warning: 35 92% 33%;
   --warning-foreground: 0 0% 100%;
-  --danger: 4 70% 48%;            /* red    #d33426 */
+  --danger: 0 72% 45%;
   --danger-foreground: 0 0% 100%;
-  --info: 214 82% 51%;
+  --info: 217 79% 44%;
   --info-foreground: 0 0% 100%;
 
-  /* Signature multi-color marks (logo, badges, celebrations) */
-  --g-blue: 217 89% 61%;
-  --g-red: 5 81% 56%;
-  --g-yellow: 45 97% 50%;
-  --g-green: 136 53% 43%;
+  /* Signature multi-colour marks (logo, badges, celebrations). */
+  --g-blue: 217 79% 52%;
+  --g-red: 0 72% 55%;
+  --g-yellow: 38 92% 50%;
+  --g-green: 153 60% 42%;
 
-  --radius: 1rem;
+  /* Tighter than before: panels 8px, controls 6px. */
+  --radius: 0.5rem;
 
-  /* Google-style soft elevation */
-  --elev-1: 0 1px 2px 0 hsl(220 8% 15% / 0.08), 0 1px 3px 1px hsl(220 8% 15% / 0.06);
-  --elev-2: 0 2px 6px 2px hsl(220 8% 15% / 0.08), 0 1px 2px 0 hsl(220 8% 15% / 0.10);
+  /* Borders do the separating; shadows are a whisper, used only for overlays. */
+  --elev-1: 0 1px 2px 0 hsl(0 0% 0% / 0.04);
+  --elev-2: 0 8px 24px -4px hsl(0 0% 0% / 0.12), 0 2px 6px -2px hsl(0 0% 0% / 0.08);
+}
+
+.dark {
+  color-scheme: dark;
+
+  --background: 0 0% 7%;
+  --foreground: 0 0% 93%;
+  --card: 0 0% 9%;
+  --card-foreground: 0 0% 93%;
+  --popover: 0 0% 11%;
+  --popover-foreground: 0 0% 93%;
+  --muted: 0 0% 13%;
+  --muted-foreground: 0 0% 63%;
+  --border: 0 0% 18%;
+  --input: 0 0% 24%;
+  --ring: 153 60% 53%;
+
+  /* On dark, the vivid brand green already clears AA — no darkening needed. */
+  --primary: 153 60% 53%;
+  --primary-foreground: 155 100% 8%;
+  --primary-soft: 154 44% 15%;
+  --brand: 153 60% 53%;
+  --brand-foreground: 155 100% 8%;
+  --accent: 153 60% 53%;
+  --accent-foreground: 155 100% 8%;
+
+  --success: 153 60% 53%;
+  --success-foreground: 155 100% 8%;
+  --warning: 38 92% 60%;
+  --warning-foreground: 30 100% 8%;
+  --danger: 0 72% 62%;
+  --danger-foreground: 0 0% 100%;
+  --info: 217 79% 66%;
+  --info-foreground: 217 100% 10%;
+
+  --g-blue: 217 79% 66%;
+  --g-red: 0 72% 62%;
+  --g-yellow: 38 92% 60%;
+  --g-green: 153 60% 53%;
+
+  --elev-1: 0 1px 2px 0 hsl(0 0% 0% / 0.4);
+  --elev-2: 0 8px 24px -4px hsl(0 0% 0% / 0.6), 0 2px 6px -2px hsl(0 0% 0% / 0.4);
 }
 
 * {
@@ -64,15 +118,23 @@ html {
 body {
   background-color: hsl(var(--background));
   color: hsl(var(--foreground));
-  font-family: Roboto, "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial,
-    sans-serif;
+  font-family: var(--font-inter), ui-sans-serif, system-ui, -apple-system,
+    "Segoe UI", Roboto, sans-serif;
+  /* 14px base. The dashboard is dense on purpose; 16px wastes a phone screen. */
+  font-size: 0.875rem;
+  line-height: 1.55;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
 
-/* Slightly tighter, confident headings. */
-h1, h2, h3 {
-  letter-spacing: -0.015em;
+h1, h2, h3, h4 {
+  letter-spacing: -0.011em;
+  line-height: 1.25;
+}
+
+/* Numbers that don't jitter as they change — countdowns, XP, counts. */
+.tabular {
+  font-variant-numeric: tabular-nums;
 }
 
 /* Visible focus for keyboard users (WCAG 2.2 AA). */
@@ -84,7 +146,15 @@ h1, h2, h3 {
 .elev-1 { box-shadow: var(--elev-1); }
 .elev-2 { box-shadow: var(--elev-2); }
 
-/* Restrained confetti for meaningful achievements (disabled under reduced-motion). */
+/* Thin scrollbars so dense panels don't lose 15px to chrome. */
+@supports (scrollbar-width: thin) {
+  .scroll-slim {
+    scrollbar-width: thin;
+    scrollbar-color: hsl(var(--border)) transparent;
+  }
+}
+
+/* Restrained confetti for meaningful achievements (off under reduced-motion). */
 @keyframes confetti-fall {
   0% { transform: translateY(-10%) rotate(0deg); opacity: 1; }
   100% { transform: translateY(320px) rotate(360deg); opacity: 0; }
@@ -98,24 +168,24 @@ h1, h2, h3 {
   animation: confetti-fall 1100ms ease-in forwards;
 }
 
-/* Native dialog — modal card, mobile bottom-sheet feel. */
+/* Native dialog — modal panel, bottom-sheet feel on a phone. */
 dialog {
   margin: auto;
-  max-width: 32rem;
+  max-width: 34rem;
   width: calc(100% - 2rem);
-  border: none;
-  border-radius: 1.25rem;
+  border: 1px solid hsl(var(--border));
+  border-radius: 0.75rem;
   padding: 0;
-  background: hsl(var(--card));
-  color: hsl(var(--foreground));
+  background: hsl(var(--popover));
+  color: hsl(var(--popover-foreground));
   box-shadow: var(--elev-2);
 }
 dialog::backdrop {
-  background: hsl(220 8% 15% / 0.45);
+  background: hsl(0 0% 0% / 0.6);
   backdrop-filter: blur(2px);
 }
 dialog[open] {
-  animation: pop-in 160ms ease-out;
+  animation: pop-in 140ms ease-out;
 }
 
 /* Respect reduced-motion globally (requirement §8.4, §12). */

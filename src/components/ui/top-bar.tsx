@@ -9,6 +9,7 @@ import { AccountMenu } from "./account-menu";
 import { Button } from "./button";
 import { PresenceBeacon } from "@/components/presence-beacon";
 import { NotificationBell } from "@/components/notifications/notification-bell";
+import { ThemeToggle } from "./theme-toggle";
 
 /** App bar with the account menu (or sign-in) resolved server-side. */
 export async function TopBar({
@@ -46,7 +47,8 @@ export async function TopBar({
           {user ? (
             <>
               <PresenceBeacon />
-              <Button asChild variant="ghost" size="sm" className="hidden sm:inline-flex">
+              <ThemeToggle className="hidden sm:inline-flex" />
+              <Button asChild variant="ghost" size="sm" className="hidden md:inline-flex">
                 <Link href="/me"><LayoutGrid className="h-4 w-4" /> My classrooms</Link>
               </Button>
               {feed ? <NotificationBell items={feed.items} unreadCount={feed.unreadCount} /> : null}
@@ -54,6 +56,7 @@ export async function TopBar({
             </>
           ) : (
             <>
+              <ThemeToggle className="hidden sm:inline-flex" />
               <Button asChild variant="ghost" size="sm">
                 <Link href="/login">Sign in</Link>
               </Button>

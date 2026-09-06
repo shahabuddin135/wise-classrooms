@@ -5,12 +5,14 @@ import type { Config } from "tailwindcss";
  * can be swapped at runtime while preserving accessible contrast (FE-P0-01, D-accent).
  */
 const config: Config = {
+  // `.dark` on <html>, set before first paint by the theme script in layout.tsx.
+  darkMode: "class",
   content: ["./src/**/*.{ts,tsx}"],
   theme: {
     container: {
       center: true,
       padding: "1rem",
-      screens: { "2xl": "1120px" },
+      screens: { "2xl": "1280px" },
     },
     extend: {
       colors: {
@@ -24,6 +26,9 @@ const config: Config = {
         popover: { DEFAULT: "hsl(var(--popover))", foreground: "hsl(var(--popover-foreground))" },
         // Portal accent — driven by --accent-* which a portal theme overrides.
         accent: { DEFAULT: "hsl(var(--accent))", foreground: "hsl(var(--accent-foreground))" },
+        // Vivid brand fill. Distinct from --primary, which is darkened in light
+        // mode so text and icons on white clear AA.
+        brand: { DEFAULT: "hsl(var(--brand))", foreground: "hsl(var(--brand-foreground))" },
         primary: {
           DEFAULT: "hsl(var(--primary))",
           foreground: "hsl(var(--primary-foreground))",

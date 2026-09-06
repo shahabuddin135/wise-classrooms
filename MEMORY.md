@@ -16,7 +16,8 @@ D13 allowlisted embeds · D14 lightweight notifications · D15 leaderboard priva
 D16 class-code format · D17 Early Bird offset · D18 structure reconciliation ·
 **D19 class schedule as one table** · **D20 derived roadmap phases** ·
 **D21 ntfy push (extends D14)** · **D22 multi-provider embeds (extends D13)** ·
-**D23 notification routing**.
+D23 notification routing · **D24 push reverted to in-app only** ·
+**D25 dashboard design system** · **D26 settings split + gated deletion**.
 
 ## ASSUMPTIONS
 
@@ -180,6 +181,24 @@ content:
       decision: "Every notification kind is defined once in src/lib/notifications/catalog.ts with a label, a group, a push priority, and a route builder. The resolved in-app route is stored in the notification payload at send time (payload.url) so the bell and the push Click action both land on the exact thing that changed. Time-based reminders (class starting soon, class live, assignment due soon) come from GET /api/cron/reminders, authorized by CRON_SECRET and made idempotent by reminded_at / live_notified_at / due_reminded_at columns claimed before sending."
       by: "{DEV_LEAD}"
       rationale: "A notification that dumps you on the class home page to hunt for what changed is barely a notification. Claiming the timestamp column before sending means a retried or double-scheduled cron run can never notify twice; a missing CRON_SECRET fails closed rather than leaving an open notification trigger."
+
+    - id: D24
+      date: 2026-09-07
+      decision: "REVERSES D21 and restores D14. External push (ntfy) is removed: the push_channels table is dropped (0020), the /api/cron/reminders route and its scheduling are gone, and notifications are in-app only again — the header bell plus the installed app's icon badge. The notification CATALOG, per-event routing, and the extra event kinds added in D23 all stay."
+      by: "{OWNER}"
+      rationale: "Owner's call after using it: the push path put a multi-step third-party setup between a student and their notifications, and the time-based reminders it existed to deliver duplicated what the live countdown already shows on screen. Action-triggered notifications were always the valuable ones and are unaffected. Fewer moving parts, no external dependency, no CRON_SECRET to manage."
+
+    - id: D25
+      date: 2026-09-07
+      decision: "Design system rebuilt on a Supabase-dashboard model: near-neutral surfaces, a single green brand accent (--brand vivid for fills, --primary darkened in light mode for AA text), hairline borders instead of drop shadows, 0.5rem radii, a 14px base type scale, and first-class light + dark via a `.dark` class set before first paint by an inline script. Theme choice is light/dark/system, stored per browser."
+      by: "{OWNER}"
+      rationale: "The pastel-card look did not survive contact with real data — announcements, videos and classes all grow without bound, and generous rounded cards turned long lists into unscannable walls. A dense dashboard surface keeps colour for meaning and lets a term's worth of content stay readable on a phone."
+
+    - id: D26
+      date: 2026-09-07
+      decision: "Account settings live at /settings/{profile,appearance,account} behind a section rail, not stacked on /me. Account deletion requires four separate intentions: navigating to the account page, expanding the section, typing your own email exactly, and passing the recent-reauth check."
+      by: "{OWNER}"
+      rationale: "Deletion was a red button one scroll below the class list, guarded only by a native confirm() — the dialog people dismiss reflexively. Deletion is the single irreversible action in the app and should cost more than a mis-tap; everything else stays fast. /me is now only the class dashboard."
 
   resolved_open_questions:
     - "OQ1 (structure doc absent) — RESOLVED: slc_universal_structure.md provided; layout reconciled per D18."

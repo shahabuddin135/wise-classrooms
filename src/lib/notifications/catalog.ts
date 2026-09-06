@@ -1,9 +1,11 @@
 import type { NotificationType } from "@/lib/supabase/database.types";
-import type { NtfyPriority } from "@/lib/push/ntfy";
+
+/** How loudly a notification presents in the bell. */
+export type NotificationPriority = "low" | "default" | "high" | "urgent";
 
 /**
- * One definition per notification kind, shared by the in-app bell, the push
- * sender, and the notification settings screen.
+ * One definition per notification kind, shared by the in-app bell and anything
+ * else that has to name or route a notification.
  *
  * Every kind must answer three questions:
  *   1. What does a person call this? (`label`)
@@ -21,9 +23,8 @@ export type NotificationPayload = Record<string, unknown>;
 export type NotificationDef = {
   label: string;
   group: NotificationGroup;
-  priority: NtfyPriority;
-  /** ntfy emoji shortcodes — these become the icon on the phone. */
-  tags: string[];
+  priority: NotificationPriority;
+
   /** Who normally receives it; drives the grouping in notification settings. */
   audience: "student" | "teacher" | "everyone";
   /** In-app route for this event. `slug` is the portal, `payload` the extras. */
@@ -56,41 +57,36 @@ export const NOTIFICATION_CATALOG: Record<NotificationType, NotificationDef> = {
     label: "New class scheduled",
     group: "classes",
     priority: "default",
-    tags: ["calendar"],
     audience: "student",
-    route: section("classes"),
+    route: section("home"),
   },
   class_reminder: {
     label: "Class starting soon",
     group: "classes",
     priority: "high",
-    tags: ["bell"],
     audience: "everyone",
-    route: section("classes"),
+    route: section("home"),
   },
   class_started: {
     label: "Class is live now",
     group: "classes",
     priority: "urgent",
-    tags: ["red_circle"],
     audience: "everyone",
-    route: section("classes"),
+    route: section("home"),
   },
   class_cancelled: {
     label: "Class cancelled",
     group: "classes",
     priority: "high",
-    tags: ["x"],
     audience: "everyone",
-    route: section("classes"),
+    route: section("home"),
   },
   class_rescheduled: {
     label: "Class moved",
     group: "classes",
     priority: "high",
-    tags: ["calendar"],
     audience: "everyone",
-    route: section("classes"),
+    route: section("home"),
   },
 
   // ---- Work --------------------------------------------------------------
@@ -98,7 +94,6 @@ export const NOTIFICATION_CATALOG: Record<NotificationType, NotificationDef> = {
     label: "New assignment",
     group: "work",
     priority: "high",
-    tags: ["memo"],
     audience: "student",
     route: assignmentRoute,
   },
@@ -106,7 +101,6 @@ export const NOTIFICATION_CATALOG: Record<NotificationType, NotificationDef> = {
     label: "Assignment updated",
     group: "work",
     priority: "default",
-    tags: ["pencil2"],
     audience: "student",
     route: assignmentRoute,
   },
@@ -114,7 +108,6 @@ export const NOTIFICATION_CATALOG: Record<NotificationType, NotificationDef> = {
     label: "Assignment due soon",
     group: "work",
     priority: "high",
-    tags: ["hourglass"],
     audience: "student",
     route: assignmentRoute,
   },
@@ -122,7 +115,6 @@ export const NOTIFICATION_CATALOG: Record<NotificationType, NotificationDef> = {
     label: "New submission to review",
     group: "work",
     priority: "default",
-    tags: ["inbox_tray"],
     audience: "teacher",
     route: reviewRoute,
   },
@@ -130,7 +122,6 @@ export const NOTIFICATION_CATALOG: Record<NotificationType, NotificationDef> = {
     label: "Submission approved",
     group: "work",
     priority: "high",
-    tags: ["white_check_mark"],
     audience: "student",
     route: assignmentRoute,
   },
@@ -138,7 +129,6 @@ export const NOTIFICATION_CATALOG: Record<NotificationType, NotificationDef> = {
     label: "Submission not accepted",
     group: "work",
     priority: "high",
-    tags: ["no_entry"],
     audience: "student",
     route: assignmentRoute,
   },
@@ -146,7 +136,6 @@ export const NOTIFICATION_CATALOG: Record<NotificationType, NotificationDef> = {
     label: "Changes requested",
     group: "work",
     priority: "high",
-    tags: ["pencil2"],
     audience: "student",
     route: assignmentRoute,
   },
@@ -154,7 +143,6 @@ export const NOTIFICATION_CATALOG: Record<NotificationType, NotificationDef> = {
     label: "New feedback on your work",
     group: "work",
     priority: "default",
-    tags: ["speech_balloon"],
     audience: "student",
     route: assignmentRoute,
   },
@@ -164,7 +152,6 @@ export const NOTIFICATION_CATALOG: Record<NotificationType, NotificationDef> = {
     label: "New announcement",
     group: "library",
     priority: "high",
-    tags: ["loudspeaker"],
     audience: "everyone",
     route: section("announcements"),
   },
@@ -172,7 +159,6 @@ export const NOTIFICATION_CATALOG: Record<NotificationType, NotificationDef> = {
     label: "Announcement updated",
     group: "library",
     priority: "default",
-    tags: ["loudspeaker"],
     audience: "everyone",
     route: section("announcements"),
   },
@@ -180,7 +166,6 @@ export const NOTIFICATION_CATALOG: Record<NotificationType, NotificationDef> = {
     label: "New resource added",
     group: "library",
     priority: "low",
-    tags: ["books"],
     audience: "student",
     route: section("resources"),
   },
@@ -188,7 +173,6 @@ export const NOTIFICATION_CATALOG: Record<NotificationType, NotificationDef> = {
     label: "New media added",
     group: "library",
     priority: "low",
-    tags: ["film_frames"],
     audience: "student",
     route: section("media"),
   },
@@ -198,7 +182,6 @@ export const NOTIFICATION_CATALOG: Record<NotificationType, NotificationDef> = {
     label: "Badge unlocked",
     group: "progress",
     priority: "default",
-    tags: ["medal"],
     audience: "student",
     route: section("home"),
   },
@@ -206,7 +189,6 @@ export const NOTIFICATION_CATALOG: Record<NotificationType, NotificationDef> = {
     label: "You levelled up",
     group: "progress",
     priority: "default",
-    tags: ["star"],
     audience: "student",
     route: section("home"),
   },
@@ -214,7 +196,6 @@ export const NOTIFICATION_CATALOG: Record<NotificationType, NotificationDef> = {
     label: "XP awarded",
     group: "progress",
     priority: "default",
-    tags: ["sparkles"],
     audience: "student",
     route: section("home"),
   },
@@ -224,7 +205,6 @@ export const NOTIFICATION_CATALOG: Record<NotificationType, NotificationDef> = {
     label: "You were invited",
     group: "people",
     priority: "high",
-    tags: ["envelope"],
     audience: "everyone",
     route: (slug) => `/p/${slug}`,
   },
@@ -232,7 +212,6 @@ export const NOTIFICATION_CATALOG: Record<NotificationType, NotificationDef> = {
     label: "Your role changed",
     group: "people",
     priority: "high",
-    tags: ["key"],
     audience: "everyone",
     route: (slug) => `/p/${slug}`,
   },
@@ -240,7 +219,6 @@ export const NOTIFICATION_CATALOG: Record<NotificationType, NotificationDef> = {
     label: "Someone joined the class",
     group: "people",
     priority: "low",
-    tags: ["wave"],
     audience: "teacher",
     route: (slug) => `/p/${slug}/manage`,
   },
@@ -248,7 +226,6 @@ export const NOTIFICATION_CATALOG: Record<NotificationType, NotificationDef> = {
     label: "A student poked you",
     group: "people",
     priority: "low",
-    tags: ["point_right"],
     audience: "teacher",
     route: (slug) => `/p/${slug}`,
   },
@@ -268,7 +245,6 @@ export function notificationDef(type: NotificationType): NotificationDef {
       label: "Notification",
       group: "library",
       priority: "default",
-      tags: ["bell"],
       audience: "everyone",
       route: (slug: string) => `/p/${slug}`,
     }
@@ -292,7 +268,7 @@ export function notificationRoute(
 
 /**
  * The one-line body shown on the phone. Title-level only — never feedback text,
- * scores, or anyone else's name (see the push security note in push/ntfy.ts).
+ * scores, or anyone else's name.
  */
 export function pushBody(
   type: NotificationType,

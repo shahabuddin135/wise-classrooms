@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Video, CalendarClock, CalendarX2, ArrowRight, Radio, MoveRight } from "lucide-react";
+import { Video, CalendarClock, CalendarX2, ArrowUpRight, Radio } from "lucide-react";
 import {
   annotateSchedule,
   countdownParts,
@@ -14,68 +14,44 @@ import {
   localTimezoneLabel,
   meetingProvider,
   startMs,
+  type AnnotatedSession,
   type ClassSessionView,
 } from "@/lib/class-schedule";
 import { cn } from "@/lib/utils";
 
 /**
- * The "when is my next class, and how do I get in" card.
+ * "When is my next class, and how do I get in."
  *
- * It is the first thing on the class page for a reason: in a real classroom the
- * single most asked question is *when*, and the second is *what's the link*.
- * Everything else on this page can wait a scroll.
+ * This is the only class surface on the page, so it answers the whole question:
+ * what's next, exactly how long until it, how to join, and what follows it.
  *
- * The clock only starts after mount (`now === null` server-side) so the markup
- * the server sends always matches the first client render — a hydration mismatch
- * on the most prominent element of the page is not a trade worth making.
+ * The clock ticks once a second, always. An earlier version dropped to a 30s
+ * interval whenever the next class was more than an hour away — which is
+ * precisely when a countdown is on screen longest, so the seconds digit sat
+ * frozen and then jumped by 30. A single setState per second costs nothing; a
+ * counter that visibly doesn't count costs all of the feature's credibility.
+ * It does pause while the tab is hidden, and resyncs on the way back.
  */
 
-/** One d/h/m/s cell. Tabular numerals stop the box jittering as digits change. */
-function Unit({ value, label, dim }: { value: number; label: string; dim?: boolean }) {
+/** One d/h/m/s cell. Fixed width + tabular figures so nothing reflows on tick. */
+function Unit({ value, label }: { value: number; label: string }) {
   return (
-    <div
-      className={cn(
-        "flex min-w-[3.25rem] flex-1 flex-col items-center rounded-xl bg-white/15 px-2 py-2 backdrop-blur-sm sm:min-w-[4rem] sm:py-2.5",
-        dim && "opacity-45"
-      )}
-    >
-      <span className="text-2xl font-bold leading-none tabular-nums sm:text-3xl">
+    <div className="flex flex-col items-center">
+      <span className="tabular text-2xl font-semibold leading-none sm:text-[28px]">
         {String(value).padStart(2, "0")}
       </span>
-      <span className="mt-1 text-[10px] font-semibold uppercase tracking-[0.14em] opacity-80 sm:text-[11px]">
+      <span className="mt-1 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
         {label}
       </span>
     </div>
   );
 }
 
-function JoinButton({
-  href,
-  label,
-  live,
-}: {
-  href: string;
-  label: string;
-  live: boolean;
-}) {
+function Separator() {
   return (
-    <a
-      href={href}
-      target="_blank"
-      rel="noopener noreferrer"
-      className={cn(
-        // 48px tall, full width on phones — this is the one button that must be
-        // hittable while walking into a room.
-        "inline-flex h-12 w-full items-center justify-center gap-2 rounded-full px-6 text-[15px] font-bold shadow-elev2 transition-transform active:scale-[0.98] sm:w-auto sm:min-w-[13rem]",
-        live
-          ? "animate-pulse-slow bg-white text-emerald-700 hover:brightness-105"
-          : "bg-white text-primary hover:brightness-105"
-      )}
-    >
-      <Video className="h-5 w-5" aria-hidden />
-      {label}
-      <ArrowRight className="h-4 w-4" aria-hidden />
-    </a>
+    <span aria-hidden className="pb-4 text-xl font-light text-border">
+      :
+    </span>
   );
 }
 
@@ -92,159 +68,216 @@ export function ClassCountdown({
   manageHref: string;
   isAdmin?: boolean;
 }) {
+  // null until mounted, so the server render and first client render agree.
   const [now, setNow] = useState<number | null>(null);
 
-  // Tick every second when a class is close, every 30s when it's days away —
-  // a per-second re-render for a countdown reading "in 6 days" is pure battery.
   useEffect(() => {
     setNow(Date.now());
-    let timer: ReturnType<typeof setTimeout>;
-    const schedule = () => {
-      const current = Date.now();
-      setNow(current);
-      const focus = findFocusSession(annotateSchedule(sessions, current));
-      const distance = focus ? Math.abs(startMs(focus) - current) : Infinity;
-      timer = setTimeout(schedule, distance < 60 * 60_000 ? 1000 : 30_000);
+    let id: ReturnType<typeof setInterval> | undefined;
+
+    const start = () => {
+      stop();
+      setNow(Date.now());
+      id = setInterval(() => setNow(Date.now()), 1000);
     };
-    schedule();
-    return () => clearTimeout(timer);
-  }, [sessions]);
+    const stop = () => {
+      if (id) clearInterval(id);
+      id = undefined;
+    };
+    // A background tab's timers get throttled to nothing useful anyway; stopping
+    // outright and resyncing on return is both cheaper and more accurate.
+    const onVisibility = () => (document.hidden ? stop() : start());
 
-  const focus = useMemo(() => {
-    const annotated = annotateSchedule(sessions, now ?? Date.now());
-    return findFocusSession(annotated);
-  }, [sessions, now]);
+    start();
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      stop();
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, []);
 
+  const clock = now ?? Date.now();
+  const annotated = useMemo(() => annotateSchedule(sessions, clock), [sessions, clock]);
+  const focus = findFocusSession(annotated);
   const tz = timezoneLabel || localTimezoneLabel();
 
-  // ---- Empty state -------------------------------------------------------
+  // The two after the current one — enough to answer "when's the one after
+  // that?" without rebuilding a calendar.
+  const upNext = annotated
+    .filter((s) => s.id !== focus?.id && (s.phase === "next" || s.phase === "upcoming"))
+    .slice(0, 2);
+
   if (!focus) {
     return (
-      <div className="rounded-[20px] border border-dashed bg-card p-5 text-center sm:p-6">
-        <CalendarX2 className="mx-auto h-8 w-8 text-muted-foreground" aria-hidden />
-        <p className="mt-2 font-semibold">No class scheduled yet</p>
-        <p className="mt-0.5 text-sm text-muted-foreground">
+      <section className="rounded-lg border bg-card p-5 text-center">
+        <CalendarX2 className="mx-auto h-5 w-5 text-muted-foreground" aria-hidden />
+        <p className="mt-2 font-medium">No upcoming classes</p>
+        <p className="mt-0.5 text-muted-foreground">
           {isAdmin
-            ? "Add your class times and everyone gets a countdown, a calendar, and a reminder."
-            : "Your teacher hasn't put the next class on the calendar yet."}
+            ? "Add class times and everyone gets a live countdown and a join button."
+            : "Your teacher hasn't scheduled the next class yet."}
         </p>
         {isAdmin ? (
           <a
             href={manageHref}
-            className="mt-3 inline-flex h-10 items-center gap-2 rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground shadow-elev1"
+            className="mt-3 inline-flex h-8 items-center gap-1.5 rounded-md bg-primary px-3 text-[13px] font-medium text-primary-foreground"
           >
-            <CalendarClock className="h-4 w-4" aria-hidden /> Set up the schedule
+            <CalendarClock className="h-3.5 w-3.5" aria-hidden /> Set up classes
           </a>
         ) : null}
-      </div>
+      </section>
     );
   }
 
-  const start = startMs(focus);
-  const end = endMs(focus);
-  const live = now !== null && now >= start && now < end;
-  const canJoin = now !== null && isJoinable(focus, now, joinLeadMinutes) && !!focus.resolvedMeetUrl;
-  const parts = countdownParts(start, now ?? start);
-  const provider = meetingProvider(focus.resolvedMeetUrl);
-  const opensAt = joinOpensAt(focus, joinLeadMinutes);
+  return (
+    <FocusCard
+      session={focus}
+      now={clock}
+      mounted={now !== null}
+      joinLeadMinutes={joinLeadMinutes}
+      tz={tz}
+      upNext={upNext}
+      isAdmin={isAdmin}
+    />
+  );
+}
 
-  // Days are hidden once we're inside a day — four boxes reading "00" is noise.
+function FocusCard({
+  session,
+  now,
+  mounted,
+  joinLeadMinutes,
+  tz,
+  upNext,
+  isAdmin,
+}: {
+  session: AnnotatedSession<ClassSessionView>;
+  now: number;
+  mounted: boolean;
+  joinLeadMinutes: number;
+  tz: string;
+  upNext: AnnotatedSession<ClassSessionView>[];
+  isAdmin: boolean;
+}) {
+  const start = startMs(session);
+  const end = endMs(session);
+  const live = now >= start && now < end;
+  const canJoin = isJoinable(session, now, joinLeadMinutes) && !!session.resolvedMeetUrl;
+  const provider = meetingProvider(session.resolvedMeetUrl);
+
+  // Live: count down to the end. Otherwise: count down to the start.
+  const target = live ? end : start;
+  const parts = countdownParts(target, now);
   const showDays = parts.days > 0;
 
   return (
     <section
-      aria-label={live ? "Class in progress" : "Next class countdown"}
-      className={cn(
-        "relative overflow-hidden rounded-[20px] p-5 text-white shadow-elev2 sm:p-6",
-        live
-          ? "bg-gradient-to-br from-emerald-600 via-emerald-600 to-teal-700"
-          : "bg-gradient-to-br from-primary via-primary to-indigo-700"
-      )}
+      aria-label={live ? "Class in progress" : "Next class"}
+      className="overflow-hidden rounded-lg border bg-card"
     >
-      {/* Soft corner glow — decorative only. */}
-      <span
-        aria-hidden
-        className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-white/10 blur-2xl"
-      />
-
-      <div className="relative flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between lg:gap-8">
-        {/* ---- Identity: what and when ---- */}
+      <div className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6 sm:p-5">
+        {/* ---- What and when ---- */}
         <div className="min-w-0 flex-1">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-white/20 px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.14em]">
+          <span
+            className={cn(
+              "inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide",
+              live ? "bg-danger/10 text-danger" : "bg-primary-soft text-primary"
+            )}
+          >
             {live ? (
               <>
-                <Radio className="h-3.5 w-3.5 animate-pulse" aria-hidden /> Live now
+                <span className="relative flex h-1.5 w-1.5" aria-hidden>
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-danger opacity-75" />
+                  <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-danger" />
+                </span>
+                Live now
               </>
             ) : (
               <>
-                <CalendarClock className="h-3.5 w-3.5" aria-hidden /> Next class
+                <CalendarClock className="h-3 w-3" aria-hidden /> Next class
               </>
             )}
           </span>
 
-          <h2 className="mt-2 text-balance text-xl font-bold leading-tight sm:text-2xl">
-            {focus.title}
-          </h2>
-          {focus.topic ? (
-            <p className="mt-1 line-clamp-2 text-sm text-white/85">{focus.topic}</p>
-          ) : null}
-
-          <p className="mt-2 text-sm font-medium text-white/90">
-            {formatSessionTime(focus.starts_at)}
-            {tz ? <span className="text-white/70"> · {tz}</span> : null}
+          <h2 className="mt-2 truncate text-base font-semibold sm:text-lg">{session.title}</h2>
+          <p className="mt-0.5 text-muted-foreground">
+            {formatSessionTime(session.starts_at)}
+            {tz ? <span className="opacity-70"> · {tz}</span> : null}
           </p>
-
-          {focus.moved_from ? (
-            <p className="mt-1.5 inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-1 text-xs font-medium">
-              <MoveRight className="h-3.5 w-3.5" aria-hidden />
-              Moved from {formatSessionTime(focus.moved_from)}
-              {focus.status_reason ? ` — ${focus.status_reason}` : ""}
-            </p>
+          {session.topic ? (
+            <p className="mt-1 line-clamp-2 text-[13px] text-muted-foreground">{session.topic}</p>
           ) : null}
         </div>
 
-        {/* ---- Countdown + join ---- */}
-        <div className="flex w-full flex-col gap-3 lg:w-auto lg:min-w-[19rem]">
-          {live ? (
-            <p
-              className="text-center text-sm font-semibold text-white/90 lg:text-right"
-              role="status"
-            >
-              Started {humanCountdown(start, now ?? start)} · ends{" "}
-              {humanCountdown(end, now ?? start)}
-            </p>
-          ) : (
-            <div
-              className="flex gap-2"
-              role="timer"
-              aria-label={`Class starts ${humanCountdown(start, now ?? start)}`}
-            >
-              {showDays ? <Unit value={parts.days} label="days" /> : null}
-              <Unit value={parts.hours} label="hrs" dim={now === null} />
-              <Unit value={parts.minutes} label="min" dim={now === null} />
-              <Unit value={parts.seconds} label="sec" dim={now === null} />
-            </div>
-          )}
-
-          {canJoin && focus.resolvedMeetUrl ? (
-            <JoinButton
-              href={focus.resolvedMeetUrl}
-              label={live ? `Join ${provider}` : `Join ${provider} now`}
-              live={live}
-            />
-          ) : focus.resolvedMeetUrl ? (
-            // Present but not yet usable: say *when* it unlocks rather than
-            // showing a dead button with no explanation.
-            <p className="rounded-full bg-white/15 px-4 py-2.5 text-center text-xs font-medium text-white/90">
-              Join button opens {humanCountdown(opensAt, now ?? opensAt)}
-              {joinLeadMinutes > 0 ? ` (${joinLeadMinutes} min before class)` : ""}
-            </p>
-          ) : (
-            <p className="rounded-full bg-white/15 px-4 py-2.5 text-center text-xs font-medium text-white/90">
-              {isAdmin ? "Add a meeting link so students can join" : "No meeting link yet"}
-            </p>
-          )}
+        {/* ---- Countdown ---- */}
+        <div className="flex shrink-0 flex-col items-start gap-3 sm:items-end">
+          <div
+            role="timer"
+            aria-live="off"
+            aria-label={
+              live
+                ? `Class ends ${humanCountdown(end, now)}`
+                : `Class starts ${humanCountdown(start, now)}`
+            }
+            className={cn(
+              "flex items-end gap-2 transition-opacity sm:gap-3",
+              !mounted && "opacity-40"
+            )}
+          >
+            {showDays ? (
+              <>
+                <Unit value={parts.days} label="days" />
+                <Separator />
+              </>
+            ) : null}
+            <Unit value={parts.hours} label="hrs" />
+            <Separator />
+            <Unit value={parts.minutes} label="min" />
+            <Separator />
+            <Unit value={parts.seconds} label="sec" />
+          </div>
+          <p className="text-[11px] text-muted-foreground">
+            {live ? "until the class ends" : "until the class starts"}
+          </p>
         </div>
+      </div>
+
+      {/* ---- Join + what's after ---- */}
+      <div className="flex flex-col gap-3 border-t bg-muted/40 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+        {canJoin && session.resolvedMeetUrl ? (
+          <a
+            href={session.resolvedMeetUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={cn(
+              "inline-flex h-10 items-center justify-center gap-2 rounded-md px-4 font-semibold transition-colors",
+              live
+                ? "bg-brand text-brand-foreground hover:brightness-105"
+                : "bg-primary text-primary-foreground hover:brightness-110"
+            )}
+          >
+            <Video className="h-4 w-4" aria-hidden />
+            Join {provider}
+            <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
+          </a>
+        ) : session.resolvedMeetUrl ? (
+          // Say when it unlocks rather than showing a dead button.
+          <p className="inline-flex items-center gap-2 text-[13px] text-muted-foreground">
+            <Radio className="h-3.5 w-3.5 shrink-0" aria-hidden />
+            Join opens {humanCountdown(joinOpensAt(session, joinLeadMinutes), now)}
+          </p>
+        ) : (
+          <p className="text-[13px] text-muted-foreground">
+            {isAdmin ? "No meeting link set for this class yet." : "No meeting link yet."}
+          </p>
+        )}
+
+        {upNext.length > 0 ? (
+          <p className="truncate text-[12px] text-muted-foreground">
+            <span className="font-medium text-foreground/70">Then</span>{" "}
+            {upNext.map((s) => formatSessionTime(s.starts_at)).join(" · ")}
+          </p>
+        ) : null}
       </div>
     </section>
   );
