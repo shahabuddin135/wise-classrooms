@@ -1,7 +1,8 @@
 // Seed a recurring weekend class schedule.
 //
-// Run:  pnpm seed:classes -- <portal-slug>
-//       (= node --env-file=.env.local scripts/seed-classes.mjs <portal-slug>)
+// Run:  pnpm seed:classes                          (matches the default slug below)
+//       pnpm seed:classes voyagers-academy         (partial slugs and names work)
+//       pnpm seed:classes voyagers-academy --replace   (wipe the portal first)
 //
 // Defaults match the Voyagers Academy series:
 //   every Saturday and Sunday, 20:00–21:30 UTC,
@@ -25,8 +26,17 @@ if (!url || !key) {
 }
 const db = createClient(url, key, { auth: { autoRefreshToken: false, persistSession: false } });
 
+// --- Arguments ------------------------------------------------------------
+// `--replace` wipes the portal's existing classes first. Off by default: a
+// portal usually has real history in it, and quietly deleting a term's worth of
+// schedule because someone re-ran a seed script is not a recoverable mistake.
+const ARGS = process.argv.slice(2);
+const REPLACE = ARGS.includes("--replace");
+// Strip leading dashes from the slug: `pnpm seed:classes --my-class` (an easy
+// typo for `-- my-class`) otherwise arrives as the literal string "--my-class".
+const QUERY = (ARGS.find((a) => a !== "--replace") || "voyagers-academy").replace(/^-+/, "");
+
 // --- The series -----------------------------------------------------------
-const SLUG = process.argv[2] || "voyagers-academy";
 const MEET_URL = "https://meet.google.com/qer-wmsz-wip";
 const WEEKDAYS = [0, 6]; // Sunday, Saturday
 const START_UTC_HOUR = 20; // 20:00 UTC
@@ -68,23 +78,47 @@ function label(iso) {
   });
 }
 
-async function main() {
-  const { data: portal, error: portalError } = await db
+/**
+ * Find the portal by slug. Falls back to a case-insensitive partial match on the
+ * slug or the name, because real slugs pick up suffixes ("…-vac-01") that nobody
+ * remembers, and making someone re-run a command to read a list is unkind.
+ */
+async function findPortal(query) {
+  const { data: portals, error } = await db
     .from("portals")
     .select("id, name, slug, owner_id")
-    .eq("slug", SLUG)
-    .maybeSingle();
+    .is("deleted_at", null)
+    .limit(200);
+  if (error) throw error;
 
-  if (portalError) throw portalError;
+  const needle = query.toLowerCase();
+  const exact = portals.find((p) => p.slug.toLowerCase() === needle);
+  if (exact) return { portal: exact, portals };
+
+  const partial = portals.filter(
+    (p) => p.slug.toLowerCase().includes(needle) || p.name.toLowerCase().includes(needle)
+  );
+  // Only auto-pick when there is no ambiguity about which class was meant.
+  if (partial.length === 1) return { portal: partial[0], portals, matchedOn: query };
+  return { portal: null, portals, candidates: partial };
+}
+
+async function main() {
+  const { portal, portals, matchedOn, candidates } = await findPortal(QUERY);
+
   if (!portal) {
-    const { data: all } = await db.from("portals").select("slug, name").limit(25);
-    console.error(`No portal with slug "${SLUG}".`);
-    if (all?.length) {
-      console.error("Available portals:");
-      for (const p of all) console.error(`  ${p.slug}  (${p.name})`);
-    }
-    console.error("\nUsage: pnpm seed:classes -- <portal-slug>");
+    console.error(`No portal matching "${QUERY}".`);
+    const list = candidates?.length ? candidates : portals;
+    console.error("");
+    console.error(candidates?.length > 1 ? "Did you mean one of these?" : "Available portals:");
+    for (const p of list) console.error(`  ${p.slug}  (${p.name})`);
+    console.error("");
+    console.error("Usage: pnpm seed:classes <portal-slug>");
     process.exit(1);
+  }
+
+  if (matchedOn) {
+    console.log(`Matched "${matchedOn}" to ${portal.slug}.`);
   }
 
   // The recurring link and timezone label live on the portal, so a class with no
@@ -98,6 +132,19 @@ async function main() {
     })
     .eq("id", portal.id);
   if (settingsError) throw settingsError;
+
+  if (REPLACE) {
+    const { count } = await db
+      .from("class_sessions")
+      .select("id", { count: "exact", head: true })
+      .eq("portal_id", portal.id);
+    const { error: wipeError } = await db
+      .from("class_sessions")
+      .delete()
+      .eq("portal_id", portal.id);
+    if (wipeError) throw wipeError;
+    console.log(`Removed ${count ?? 0} existing class${count === 1 ? "" : "es"} (--replace).`);
+  }
 
   const schedule = buildSchedule();
 
