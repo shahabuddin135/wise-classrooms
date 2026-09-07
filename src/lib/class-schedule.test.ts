@@ -7,6 +7,7 @@ import {
   isJoinable,
   meetingProvider,
   sessionPhase,
+  urgencyOf,
   type ClassSessionLike,
 } from "./class-schedule";
 
@@ -175,5 +176,28 @@ describe("meetingProvider", () => {
     expect(meetingProvider("https://school.example.edu/bbb/room")).toBe("meeting");
     expect(meetingProvider(null)).toBe("meeting");
     expect(meetingProvider("not a url")).toBe("meeting");
+  });
+});
+
+describe("urgencyOf — one rule for every countdown in the app", () => {
+  it("tiers by how much time is left", () => {
+    expect(urgencyOf(NOW + 5 * DAY, NOW)).toBe("later");
+    expect(urgencyOf(NOW + 5 * HOUR, NOW)).toBe("near");
+    expect(urgencyOf(NOW + 40 * MIN, NOW)).toBe("soon");
+    expect(urgencyOf(NOW + 5 * MIN, NOW)).toBe("imminent");
+    expect(urgencyOf(NOW - 1, NOW)).toBe("overdue");
+  });
+
+  it("puts each boundary in the tighter tier", () => {
+    expect(urgencyOf(NOW + 15 * MIN, NOW)).toBe("imminent");
+    expect(urgencyOf(NOW + 15 * MIN + 1, NOW)).toBe("soon");
+    expect(urgencyOf(NOW + 60 * MIN, NOW)).toBe("soon");
+    expect(urgencyOf(NOW + 60 * MIN + 1, NOW)).toBe("near");
+    expect(urgencyOf(NOW + 24 * HOUR, NOW)).toBe("near");
+    expect(urgencyOf(NOW + 24 * HOUR + 1, NOW)).toBe("later");
+  });
+
+  it("treats the exact moment as overdue, not imminent", () => {
+    expect(urgencyOf(NOW, NOW)).toBe("overdue");
   });
 });

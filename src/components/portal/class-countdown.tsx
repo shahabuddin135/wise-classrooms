@@ -14,6 +14,8 @@ import {
   localTimezoneLabel,
   meetingProvider,
   startMs,
+  urgencyOf,
+  URGENCY_CLASS,
   type AnnotatedSession,
   type ClassSessionView,
 } from "@/lib/class-schedule";
@@ -33,11 +35,15 @@ import { cn } from "@/lib/utils";
  * It does pause while the tab is hidden, and resyncs on the way back.
  */
 
-/** One d/h/m/s cell. Fixed width + tabular figures so nothing reflows on tick. */
-function Unit({ value, label }: { value: number; label: string }) {
+/**
+ * One d/h/m/s cell. Fixed width + tabular figures so nothing reflows on tick.
+ * `tone` carries the urgency colour, which is always backed by the wording and
+ * icon beside the timer — never colour on its own.
+ */
+function Unit({ value, label, tone }: { value: number; label: string; tone: string }) {
   return (
     <div className="flex flex-col items-center">
-      <span className="tabular text-2xl font-semibold leading-none sm:text-[28px]">
+      <span className={cn("tabular text-2xl font-semibold leading-none sm:text-[28px]", tone)}>
         {String(value).padStart(2, "0")}
       </span>
       <span className="mt-1 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
@@ -47,9 +53,9 @@ function Unit({ value, label }: { value: number; label: string }) {
   );
 }
 
-function Separator() {
+function Separator({ tone }: { tone: string }) {
   return (
-    <span aria-hidden className="pb-4 text-xl font-light text-border">
+    <span aria-hidden className={cn("pb-4 text-xl font-light opacity-40", tone)}>
       :
     </span>
   );
@@ -170,6 +176,12 @@ function FocusCard({
   const parts = countdownParts(target, now);
   const showDays = parts.days > 0;
 
+  // The digits take the urgency colour: red inside the last 15 minutes, amber
+  // within the hour, blue on the day, plain text beyond that. While a class is
+  // running the timer counts down to the END, so it stays calm rather than
+  // screaming red for the whole 90 minutes.
+  const tone = live ? "text-foreground" : URGENCY_CLASS[urgencyOf(start, now)].text;
+
   return (
     <section
       aria-label={live ? "Class in progress" : "Next class"}
@@ -226,18 +238,18 @@ function FocusCard({
           >
             {showDays ? (
               <>
-                <Unit value={parts.days} label="days" />
-                <Separator />
+                <Unit value={parts.days} label="days" tone={tone} />
+                <Separator tone={tone} />
               </>
             ) : null}
-            <Unit value={parts.hours} label="hrs" />
-            <Separator />
-            <Unit value={parts.minutes} label="min" />
-            <Separator />
-            <Unit value={parts.seconds} label="sec" />
+            <Unit value={parts.hours} label="hrs" tone={tone} />
+            <Separator tone={tone} />
+            <Unit value={parts.minutes} label="min" tone={tone} />
+            <Separator tone={tone} />
+            <Unit value={parts.seconds} label="sec" tone={tone} />
           </div>
-          <p className="text-[11px] text-muted-foreground">
-            {live ? "until the class ends" : "until the class starts"}
+          <p className={cn("text-[11px] font-medium", live ? "text-danger" : tone)}>
+            {live ? "until this class ends" : "until the class starts"}
           </p>
         </div>
       </div>

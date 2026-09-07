@@ -110,7 +110,7 @@ export function SectionNav({ orientation = "horizontal" }: { orientation?: "hori
               onClick={() => scrollNav(-1)}
               aria-label="Show previous sections"
               aria-controls="mobile-section-links"
-              className="pointer-events-auto flex h-8 w-8 items-center justify-center rounded-full border bg-white text-foreground shadow-elev1 transition-transform active:scale-95"
+              className="pointer-events-auto flex h-8 w-8 items-center justify-center rounded-full border bg-card text-foreground shadow-elev1 transition-transform active:scale-95"
             >
               <ChevronLeft className="h-5 w-5" aria-hidden />
             </button>
@@ -164,7 +164,7 @@ export function SectionNav({ orientation = "horizontal" }: { orientation?: "hori
               onClick={() => scrollNav(1)}
               aria-label="Show more sections"
               aria-controls="mobile-section-links"
-              className="pointer-events-auto flex h-8 w-8 items-center justify-center rounded-full border bg-white text-foreground shadow-elev1 transition-transform active:scale-95"
+              className="pointer-events-auto flex h-8 w-8 items-center justify-center rounded-full border bg-card text-foreground shadow-elev1 transition-transform active:scale-95"
             >
               <ChevronRight className="h-5 w-5" aria-hidden />
             </button>

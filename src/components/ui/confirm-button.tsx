@@ -29,7 +29,7 @@ const VARIANTS: Record<
   suspend: {
     Icon: Ban,
     trigger: "text-warning hover:bg-warning/10",
-    confirm: "bg-warning text-white shadow-elev1 hover:brightness-105",
+    confirm: "bg-warning text-warning-foreground shadow-elev1 hover:brightness-105",
     confirmLabel: "Suspend",
   },
 };

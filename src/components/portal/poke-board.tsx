@@ -69,11 +69,10 @@ export function PokeBoard({
   return (
     <section
       aria-labelledby="poke-heading"
-      className="rounded-2xl border p-4 shadow-elev1 sm:p-5"
-      style={{ backgroundColor: "#faf4ff", borderColor: "#e4d0fb" }}
+      className="rounded-lg border bg-card p-4 sm:p-5"
     >
       <div className="mb-3 flex items-center gap-2">
-        <Hand className="h-5 w-5" style={{ color: "#8755ce" }} aria-hidden />
+        <Hand className="h-5 w-5 text-g-blue" aria-hidden />
         <h2 id="poke-heading" className="text-lg font-semibold tracking-tight">
           Poke your teacher
         </h2>

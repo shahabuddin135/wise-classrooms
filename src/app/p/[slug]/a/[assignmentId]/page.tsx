@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { TopBar } from "@/components/ui/top-bar";
 import { SafeExternalLink } from "@/components/ui/safe-external-link";
 import { StatusPill, AssignmentStatusPill, type SubmissionDisplayStatus } from "@/components/ui/status-pill";
+import { DueCountdown } from "@/components/ui/due-countdown";
 import { SubmitForm } from "./submit-form";
 
 type Props = { params: Promise<{ slug: string; assignmentId: string }> };
@@ -61,8 +62,13 @@ export default async function AssignmentPage({ params }: Props) {
         {assignment.summary ? (
           <p className="mt-1 text-muted-foreground">{assignment.summary}</p>
         ) : null}
-        <div className="mt-2 flex flex-wrap gap-3 text-sm text-muted-foreground">
-          {assignment.due_at ? <span>Due {new Date(assignment.due_at).toLocaleString()}</span> : null}
+        <div className="mt-2 flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
+          {assignment.due_at ? (
+            <DueCountdown
+              dueAt={assignment.due_at}
+              settled={displayStatus !== "not_started" && displayStatus !== "closed"}
+            />
+          ) : null}
           {assignment.xp_reward > 0 ? (
             <span className="font-medium text-accent">+{assignment.xp_reward} XP</span>
           ) : null}

@@ -12,6 +12,7 @@ import { CollapsibleList } from "@/components/ui/collapsible-list";
 import { StatusPill, AssignmentStatusPill, type SubmissionDisplayStatus } from "@/components/ui/status-pill";
 import { LeaderboardSection } from "@/components/portal/leaderboard-section";
 import { MediaEmbed, MediaSourceLink } from "@/components/ui/media-embed";
+import { DueCountdown } from "@/components/ui/due-countdown";
 
 const IMPORTANCE: Record<string, { label: string; className: string }> = {
   normal: { label: "Update", className: "bg-muted text-muted-foreground" },
@@ -240,9 +241,11 @@ export async function PortalSections({
                           <p className="mt-0.5 text-sm text-muted-foreground">{a.summary}</p>
                         ) : null}
                         {a.due_at ? (
-                          <p className="mt-1 text-xs text-muted-foreground">
-                            Due {new Date(a.due_at).toLocaleString()}
-                          </p>
+                          <DueCountdown
+                            dueAt={a.due_at}
+                            settled={submitted}
+                            className="mt-1.5"
+                          />
                         ) : null}
                       </div>
                       {isAdmin ? (

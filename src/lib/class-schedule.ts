@@ -227,3 +227,40 @@ export function meetingProvider(url: string | null | undefined): string {
   if (host.endsWith("skype.com")) return "Skype";
   return "meeting";
 }
+
+// ---------------------------------------------------------------------------
+// Urgency
+// ---------------------------------------------------------------------------
+
+/**
+ * How loudly a countdown should present itself. One rule shared by the class
+ * countdown and assignment due dates, so "soon" means the same thing wherever a
+ * number is ticking down — and so the colour is never the only cue (callers pair
+ * it with an icon and a word).
+ */
+export type Urgency = "overdue" | "imminent" | "soon" | "near" | "later";
+
+const URGENCY_THRESHOLDS: [Urgency, number][] = [
+  ["imminent", 15 * MINUTE],
+  ["soon", 60 * MINUTE],
+  ["near", 24 * 60 * MINUTE],
+];
+
+/** Classify the time remaining until `targetMs`. */
+export function urgencyOf(targetMs: number, now: number): Urgency {
+  const remaining = targetMs - now;
+  if (remaining <= 0) return "overdue";
+  for (const [tier, limit] of URGENCY_THRESHOLDS) {
+    if (remaining <= limit) return tier;
+  }
+  return "later";
+}
+
+/** Token-based classes per tier. Light and dark both resolve through the vars. */
+export const URGENCY_CLASS: Record<Urgency, { text: string; chip: string }> = {
+  overdue: { text: "text-danger", chip: "bg-danger/10 text-danger" },
+  imminent: { text: "text-danger", chip: "bg-danger/10 text-danger" },
+  soon: { text: "text-warning", chip: "bg-warning/10 text-warning" },
+  near: { text: "text-primary", chip: "bg-primary-soft text-primary" },
+  later: { text: "text-foreground", chip: "bg-muted text-muted-foreground" },
+};
