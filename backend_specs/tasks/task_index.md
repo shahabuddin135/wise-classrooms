@@ -102,5 +102,7 @@ content:
     - { id: BE-P9-03, status: done, file: "phases/phase-9/BE-P9-03_caching_and_optimistic_ui.md", title: "Revalidate inside actions; router cache; optimistic rows; parallel review writes" }
     - { id: BE-P9-04, status: done, file: "phases/phase-9/BE-P9-04_audit_round_two.md", title: "Audit S5-S9: owner-only co-teacher tokens (0022), security headers, http-only links, notification routes, member guards" }
     - { id: BE-P9-05, status: done, file: "phases/phase-9/BE-P9-05_tours_and_visual_qa.md", title: "Role-aware guided tours; browser QA as teacher/student/visitor, light/dark/mobile" }
+    # Phase 10 - Secure submission formats
+    - { id: BE-P10-01, status: done, file: "phases/phase-10/BE-P10-01_secure_submission_formats.md", title: "pdf/docx/md/txt/images verified from stored bytes (zip-bomb, macro, script, traversal defences); attachment-only serving; safe Markdown preview" }
 @end
 ```

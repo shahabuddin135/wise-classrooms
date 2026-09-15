@@ -1,12 +1,18 @@
 import { z } from "zod";
 import { httpUrl, uuid } from "./common";
+import { DEFAULT_ALLOWED_EXTS, SUPPORTED_EXTS } from "@/lib/files/kinds";
 
 const title = z.string().trim().min(1, "Add a title.").max(160);
 
 export const submissionConfigSchema = z.object({
   types: z.array(z.enum(["text", "url", "file"])).min(1).default(["text"]),
   max_files: z.number().int().min(0).max(10).default(3),
-  allowed_ext: z.array(z.string().trim().toLowerCase()).default(["pdf", "png", "jpg", "jpeg"]),
+  // Narrowed to kinds the server can inspect; anything else is dropped, not stored.
+  allowed_ext: z
+    .array(z.string().trim().toLowerCase())
+    .max(20)
+    .transform((list) => Array.from(new Set(list.filter((e) => SUPPORTED_EXTS.includes(e)))))
+    .default([...DEFAULT_ALLOWED_EXTS]),
   max_bytes: z.number().int().min(1).max(26214400).default(26214400),
 });
 

@@ -98,6 +98,7 @@ export type AssignmentDetail = {
     submission: Submission;
     versions: SubmissionVersion[];
     feedback: SubmissionFeedback[];
+    filesByVersion: Record<string, SubmissionFileRef[]>;
   } | null;
 };
 
@@ -114,46 +115,55 @@ export const getAssignmentDetail = cache(async (
     .maybeSingle<Assignment>();
   if (!assignment) return null;
 
-  const { data: attachments } = await supabase
-    .from("assignment_attachments")
-    .select("*")
-    .eq("assignment_id", assignmentId)
-    .returns<AssignmentAttachment[]>();
+  const user = await getUser();
+  const [{ data: attachments }, { data: submission }] = await Promise.all([
+    supabase.from("assignment_attachments").select("*").eq("assignment_id", assignmentId).returns<AssignmentAttachment[]>(),
+    user
+      ? supabase
+          .from("submissions")
+          .select("*")
+          .eq("assignment_id", assignmentId)
+          .eq("student_id", user.id)
+          .maybeSingle<Submission>()
+      : Promise.resolve({ data: null }),
+  ]);
 
   let mySubmission: AssignmentDetail["mySubmission"] = null;
-  const user = await getUser();
-  if (user) {
-    const { data: submission } = await supabase
-      .from("submissions")
-      .select("*")
-      .eq("assignment_id", assignmentId)
-      .eq("student_id", user.id)
-      .maybeSingle<Submission>();
-    if (submission) {
-      const { data: versions } = await supabase
+  if (submission) {
+    const [{ data: versions }, { data: feedback }] = await Promise.all([
+      supabase
         .from("submission_versions")
         .select("*")
         .eq("submission_id", submission.id)
         .order("version_number", { ascending: false })
-        .returns<SubmissionVersion[]>();
-      const { data: feedback } = await supabase
+        .returns<SubmissionVersion[]>(),
+      supabase
         .from("submission_feedback")
         .select("*")
         .eq("submission_id", submission.id)
         .order("created_at", { ascending: false })
-        .returns<SubmissionFeedback[]>();
-      mySubmission = {
-        submission,
-        versions: versions ?? [],
-        feedback: feedback ?? [],
-      };
+        .returns<SubmissionFeedback[]>(),
+    ]);
+    // The student's own files, per version, so their history shows what they sent.
+    const versionIds = (versions ?? []).map((v) => v.id);
+    const filesByVersion: Record<string, SubmissionFileRef[]> = {};
+    if (versionIds.length) {
+      const { data: files } = await supabase
+        .from("submission_files")
+        .select("id, original_name, size_bytes, submission_version_id")
+        .in("submission_version_id", versionIds)
+        .returns<(SubmissionFileRef & { submission_version_id: string })[]>();
+      for (const { submission_version_id, ...f } of files ?? []) {
+        (filesByVersion[submission_version_id] ??= []).push(f);
+      }
     }
+    mySubmission = { submission, versions: versions ?? [], feedback: feedback ?? [], filesByVersion };
   }
 
   return { assignment, attachments: attachments ?? [], mySubmission };
 });
 
-export type SubmissionFileRef = { id: string; original_name: string };
+export type SubmissionFileRef = { id: string; original_name: string; size_bytes?: number };
 export type ReviewItem = {
   submission: Submission;
   studentName: string;
@@ -203,12 +213,12 @@ export async function getSubmissionsForReview(
   if (latestVersionIds.length) {
     const { data: files } = await supabase
       .from("submission_files")
-      .select("id, original_name, submission_version_id")
+      .select("id, original_name, size_bytes, submission_version_id")
       .in("submission_version_id", latestVersionIds)
-      .returns<{ id: string; original_name: string; submission_version_id: string }[]>();
+      .returns<{ id: string; original_name: string; size_bytes: number; submission_version_id: string }[]>();
     for (const f of files ?? []) {
       const arr = filesByVersion.get(f.submission_version_id) ?? [];
-      arr.push({ id: f.id, original_name: f.original_name });
+      arr.push({ id: f.id, original_name: f.original_name, size_bytes: f.size_bytes });
       filesByVersion.set(f.submission_version_id, arr);
     }
   }

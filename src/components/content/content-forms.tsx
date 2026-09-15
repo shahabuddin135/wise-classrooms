@@ -22,6 +22,7 @@ import { SUPPORTED_EMBED_SOURCES } from "@/lib/media-embed";
 import { createClient } from "@/lib/supabase/client";
 import { publicAssetUrl } from "@/lib/storage-url";
 import { formatInZone } from "@/lib/datetime";
+import { DEFAULT_ALLOWED_EXTS, FILE_KINDS, effectiveExts } from "@/lib/files/kinds";
 
 /**
  * Create/edit forms for classroom content, hosted in slide-over sheets on the
@@ -207,15 +208,24 @@ export function AssignmentForm({
   onDone: () => void;
 }) {
   const { pending, formError, fieldErrors, submit } = useSubmit();
-  const cfgTypes = item?.submission_config?.types ?? ["text"];
+  const cfg = item?.submission_config;
+  const [types, setTypes] = useState<("text" | "url" | "file")[]>(cfg?.types ?? ["text"]);
+  // An existing list is shown narrowed to the kinds we still accept.
+  const [exts, setExts] = useState<string[]>(cfg ? effectiveExts(cfg.allowed_ext) : [...DEFAULT_ALLOWED_EXTS]);
+  const takesFiles = types.includes("file");
+  const toggleType = (t: "text" | "url" | "file", on: boolean) =>
+    setTypes((prev) => (on ? Array.from(new Set([...prev, t])) : prev.filter((x) => x !== t)));
+  const toggleKind = (kindExts: readonly string[], on: boolean) =>
+    setExts((prev) => (on ? Array.from(new Set([...prev, ...kindExts])) : prev.filter((e) => !kindExts.includes(e))));
+
   return (
     <form
       className="space-y-4"
       onSubmit={(e) => {
         e.preventDefault();
         const fd = new FormData(e.currentTarget);
-        const types = (["text", "url", "file"] as const).filter((t) => fd.get(`type_${t}`) === "on");
         const due = String(fd.get("due") ?? "");
+        const maxFiles = Number(fd.get("max_files") ?? cfg?.max_files ?? 3);
         const data = {
           title: String(fd.get("title") ?? ""),
           summary: String(fd.get("summary") ?? "") || undefined,
@@ -225,9 +235,10 @@ export function AssignmentForm({
           class_session_id: classValue(fd),
           submission_config: {
             types: types.length ? [...types] : ["text" as const],
-            max_files: item?.submission_config?.max_files ?? 3,
-            allowed_ext: item?.submission_config?.allowed_ext ?? ["pdf", "png", "jpg", "jpeg"],
-            max_bytes: item?.submission_config?.max_bytes ?? 26214400,
+            max_files: takesFiles ? Math.max(1, maxFiles) : (cfg?.max_files ?? 3),
+            // Never an empty list from this form: empty would mean "every kind".
+            allowed_ext: exts.length ? exts : [...DEFAULT_ALLOWED_EXTS],
+            max_bytes: cfg?.max_bytes ?? 26214400,
           },
         };
         submit(
@@ -269,12 +280,52 @@ export function AssignmentForm({
             ] as const
           ).map(([value, label]) => (
             <label key={value} className="flex items-center gap-2 rounded-md border px-2.5 py-2 text-sm">
-              <input type="checkbox" name={`type_${value}`} defaultChecked={cfgTypes.includes(value)} className="accent-primary" />
+              <input
+                type="checkbox"
+                checked={types.includes(value)}
+                onChange={(e) => toggleType(value, e.target.checked)}
+                className="accent-primary"
+              />
               {label}
             </label>
           ))}
         </div>
       </fieldset>
+      {takesFiles ? (
+        <fieldset className="space-y-2 rounded-md border p-3">
+          <legend className="px-1 text-sm font-medium">Accepted files</legend>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {FILE_KINDS.map((kind) => (
+              <label key={kind.id} className="flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  checked={kind.exts.some((x) => exts.includes(x))}
+                  onChange={(e) => toggleKind(kind.exts, e.target.checked)}
+                  className="accent-primary"
+                />
+                {kind.label}
+              </label>
+            ))}
+          </div>
+          <div className="flex items-center gap-2 pt-1 text-sm">
+            <Label htmlFor="max_files" className="font-normal text-muted-foreground">
+              Up to
+            </Label>
+            <Select id="max_files" name="max_files" defaultValue={String(cfg?.max_files && cfg.max_files > 0 ? cfg.max_files : 3)} className="h-8 w-20">
+              {[1, 2, 3, 5, 10].map((n) => (
+                <option key={n} value={n}>
+                  {n}
+                </option>
+              ))}
+            </Select>
+            <span className="text-muted-foreground">files per submission</span>
+          </div>
+          <p className="text-xs text-muted-foreground">
+            Every file is checked when it&apos;s submitted: documents with macros, scripts or embedded files are refused, and
+            documents download rather than open in the browser.
+          </p>
+        </fieldset>
+      ) : null}
       {!item ? <ToggleRow name="publish" label="Publish now" hint="Students are notified straight away." defaultChecked /> : null}
       <SubmitRow pending={pending} editing={!!item} />
     </form>

@@ -238,6 +238,12 @@ content:
       by: "{DEV_LEAD}"
       rationale: "A token is all it takes to join as a co-teacher, so readable = creatable. Settings and account deletion must not be frameable. z.string().url() accepts javascript: URLs. Stored routes went dead the moment sections became pages."
 
+    - id: D33
+      date: 2026-09-16
+      decision: "Submission files are limited to kinds with a byte-level inspector (src/lib/files/kinds.ts): pdf, docx, md, txt, png, jpg, jpeg, webp. Each file is inspected from the STORED object at submit and deleted if refused; the database refuses any other extension even when an assignment's list is empty. Only images open inline; every other file is signed as an attachment download. User Markdown renders only through SafeMarkdown (no raw HTML, http(s)/mailto links only, no remote images)."
+      by: "{DEV_LEAD}"
+      rationale: "Students struggled with formats, but every accepted format is an attack surface: DOCX is a ZIP (bombs, traversal, macros, embedded OLE), PDF can carry JavaScript and launch actions, Markdown can carry HTML and tracking images. Inspecting the declared sizes of a ZIP's central directory refuses a bomb without expanding it. Attachment-only serving contains whatever a byte scan cannot see (compressed PDF object streams)."
+
   resolved_open_questions:
     - "OQ1 (structure doc absent) — RESOLVED: slc_universal_structure.md provided; layout reconciled per D18."
     - "OQ2 (class-code format) — RESOLVED by D16."

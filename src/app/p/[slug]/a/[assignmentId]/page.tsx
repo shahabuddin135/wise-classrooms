@@ -15,6 +15,8 @@ import { PageHeader, Panel } from "@/components/shell/page-header";
 import { SubmitForm } from "./submit-form";
 import { portalContext } from "../../portal-context";
 import { submitGate } from "@/lib/submission-rules";
+import { effectiveExts } from "@/lib/files/kinds";
+import { FileLink } from "@/components/ui/file-link";
 
 type Props = { params: Promise<{ slug: string; assignmentId: string }> };
 
@@ -118,7 +120,14 @@ export default async function AssignmentPage({ params }: Props) {
             <Panel title={mySubmission ? "Your submission" : "Submit your work"}>
               <div data-tour="submit">
                 {canSubmit ? (
-                  <SubmitForm assignmentId={assignment.id} types={assignment.submission_config.types} hasSubmission={!!mySubmission} />
+                  <SubmitForm
+                    assignmentId={assignment.id}
+                    types={assignment.submission_config.types}
+                    hasSubmission={!!mySubmission}
+                    allowedExts={effectiveExts(assignment.submission_config.allowed_ext)}
+                    maxFiles={assignment.submission_config.max_files}
+                    maxBytes={assignment.submission_config.max_bytes}
+                  />
                 ) : !activeMember ? (
                   <div className="text-[14px]">
                     <p className="text-muted-foreground">Join this class to submit your work.</p>
@@ -163,6 +172,13 @@ export default async function AssignmentPage({ params }: Props) {
                         <SafeExternalLink href={v.url_response} className="mt-1.5 inline-flex break-all text-[13px]">
                           {v.url_response}
                         </SafeExternalLink>
+                      ) : null}
+                      {mySubmission.filesByVersion[v.id]?.length ? (
+                        <div className="mt-2 flex flex-wrap gap-1.5">
+                          {mySubmission.filesByVersion[v.id]!.map((f) => (
+                            <FileLink key={f.id} fileId={f.id} name={f.original_name} sizeBytes={f.size_bytes} />
+                          ))}
+                        </div>
                       ) : null}
                     </li>
                   ))}
@@ -220,6 +236,11 @@ export default async function AssignmentPage({ params }: Props) {
                   {assignment.submission_config.types
                     .map((t) => (t === "text" ? "Text" : t === "url" ? "Link" : "Files"))
                     .join(", ")}
+                  {assignment.submission_config.types.includes("file") ? (
+                    <span className="block text-[12px] text-muted-foreground">
+                      {effectiveExts(assignment.submission_config.allowed_ext).map((e) => `.${e}`).join(" ")}
+                    </span>
+                  ) : null}
                 </dd>
               </div>
             </dl>

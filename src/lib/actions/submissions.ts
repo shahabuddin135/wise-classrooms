@@ -5,13 +5,15 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { AppError, actionGuard, type ActionResult } from "@/lib/errors";
 import { portalAction, revalidatePortalById } from "./portal-action";
-import { parseInput, uploadTargetSchema, submitSchema, reviewSchema } from "@/lib/validation";
+import { parseInput, uploadTargetSchema, submitSchema, reviewSchema, uuid as uuidSchema } from "@/lib/validation";
 import { requireVerified, requireUser, requireRole } from "@/lib/auth/permissions";
 import { rateLimitByUser } from "@/lib/rate-limit";
 import { appendAudit } from "@/lib/audit";
 import { notify, notifyPortalTeachers } from "@/lib/notify";
 import { levelForXp } from "@/lib/levels";
 import { isOwnSubmissionPath } from "@/lib/storage-paths";
+import { effectiveExts, extOf, formatBytes, kindForExt, safeFileName } from "@/lib/files/kinds";
+import { inspectFile } from "@/lib/files/inspect";
 import type { SubmissionConfig, SubmissionStatus } from "@/lib/supabase/database.types";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
@@ -46,18 +48,22 @@ type SubmitFile = {
 };
 
 /**
- * Check every file a student claims before it is recorded (audit fix S1).
+ * Check every file a student claims before it is recorded (audit fixes S1, P10).
  *
  * The storage key comes back from the browser, so on its own it proves nothing.
  * A file is accepted only if:
  *   * its key is one the server could have minted for THIS student on THIS
  *     assignment (see storage-paths.ts) — not a classmate's, not another portal's;
  *   * the object really exists in storage (the upload finished);
- *   * its REAL size, read from storage, is within the assignment's limit — the
- *     size the browser declared at upload time is ignored;
- *   * its extension (taken from the server-minted key, not the display name) is
- *     one the assignment allows.
- * The recorded size is replaced with the real one.
+ *   * its REAL size, read from storage, is within the assignment's limit and
+ *     its kind's limit — the size the browser declared is ignored;
+ *   * its extension (from the server-minted key) is a supported kind the
+ *     assignment allows;
+ *   * its BYTES pass that kind's inspection (lib/files/inspect.ts): a real PDF
+ *     with no scripts, a Word document with no macros, embedded objects or zip
+ *     bomb, valid UTF-8 text, a real image.
+ * Anything refused is deleted from storage. The recorded size, content type and
+ * display name are ours, not the browser's.
  */
 async function verifySubmissionFiles(
   admin: Admin,
@@ -67,8 +73,10 @@ async function verifySubmissionFiles(
   if (files.length > ctx.config.max_files) {
     throw new AppError("VALIDATION_ERROR", `You can attach at most ${ctx.config.max_files} file(s).`);
   }
+  const allowed = effectiveExts(ctx.config.allowed_ext);
   const seen = new Set<string>();
   const verified: SubmitFile[] = [];
+  const bucket = admin.storage.from(PRIVATE_BUCKET);
 
   for (const f of files) {
     if (seen.has(f.storage_path)) {
@@ -79,38 +87,45 @@ async function verifySubmissionFiles(
     if (!isOwnSubmissionPath(f.storage_path, ctx.portalId, ctx.studentId, ctx.assignmentId)) {
       throw new AppError("FORBIDDEN", "One of those files can't be attached to this submission.");
     }
+    const ext = extOf(f.storage_path);
+    const label = `“${safeFileName(f.original_name, ext || "file")}”`;
+    // From here on the object is the student's own; refusing it also removes it.
+    const refuse = async (message: string): Promise<never> => {
+      await bucket.remove([f.storage_path]);
+      throw new AppError("VALIDATION_ERROR", message);
+    };
 
-    const { data: info, error } = await admin.storage.from(PRIVATE_BUCKET).info(f.storage_path);
+    const { data: info, error } = await bucket.info(f.storage_path);
     if (error || !info) {
-      throw new AppError(
-        "VALIDATION_ERROR",
-        `“${f.original_name}” didn't finish uploading. Remove it and attach it again.`
-      );
+      throw new AppError("VALIDATION_ERROR", `${label} didn't finish uploading. Remove it and attach it again.`);
+    }
+
+    const kind = kindForExt(ext);
+    if (!kind || !allowed.includes(ext)) {
+      return refuse(`“.${ext || "?"}” files aren't accepted for this assignment.`);
     }
 
     const realSize = info.size ?? 0;
-    if (realSize <= 0) {
-      throw new AppError("VALIDATION_ERROR", `“${f.original_name}” is empty.`);
-    }
-    if (realSize > ctx.config.max_bytes) {
-      // Don't leave an oversized object sitting in the private bucket.
-      await admin.storage.from(PRIVATE_BUCKET).remove([f.storage_path]);
-      throw new AppError("VALIDATION_ERROR", `“${f.original_name}” is larger than this assignment allows.`);
-    }
+    if (realSize <= 0) await refuse(`${label} is empty.`);
+    const limit = Math.min(ctx.config.max_bytes, kind.maxBytes);
+    if (realSize > limit) await refuse(`${label} is larger than the ${formatBytes(limit)} allowed.`);
 
-    const keyExt = extOf(f.storage_path);
-    if (ctx.config.allowed_ext.length && !ctx.config.allowed_ext.includes(keyExt)) {
-      throw new AppError("VALIDATION_ERROR", `“.${keyExt || "?"}” files aren't allowed.`);
-    }
+    // Size is known to be within the kind's cap, so reading it is bounded.
+    const { data: blob, error: dlError } = await bucket.download(f.storage_path);
+    if (dlError || !blob) throw new AppError("SERVER_ERROR", `Couldn't check ${label}. Try again.`);
+    const bytes = new Uint8Array(await blob.arrayBuffer());
+    if (bytes.length !== realSize) await refuse(`${label} changed while it was being checked. Upload it again.`);
+    const result = inspectFile(ext, bytes);
+    if (!result.ok) await refuse(`${label}: ${result.reason}`);
 
-    verified.push({ ...f, size_bytes: realSize });
+    verified.push({
+      storage_path: f.storage_path,
+      original_name: safeFileName(f.original_name, ext),
+      mime_type: kind.mime(ext),
+      size_bytes: realSize,
+    });
   }
   return verified;
-}
-
-function extOf(name: string): string {
-  const i = name.lastIndexOf(".");
-  return i >= 0 ? name.slice(i + 1).toLowerCase().replace(/[^a-z0-9]/g, "") : "";
 }
 
 /** SUB-07 — Validate files against the assignment config + mint signed upload URLs. */
@@ -134,16 +149,22 @@ export async function requestUploadTargetsAction(
     await requireRole(assignment.portal_id, ["student", "admin", "owner"]);
 
     const cfg = assignment.submission_config;
+    if (assignment.status !== "published") throw new AppError("CONFLICT", "This assignment isn't open for submissions.");
+    if (!cfg.types.includes("file")) throw new AppError("VALIDATION_ERROR", "This assignment doesn't take files.");
     if (data.files.length > cfg.max_files) {
       throw new AppError("VALIDATION_ERROR", `You can attach at most ${cfg.max_files} file(s).`);
     }
+    // Early, friendly refusals. The real checks run on the stored bytes at submit.
+    const allowed = effectiveExts(cfg.allowed_ext);
     for (const f of data.files) {
       const ext = extOf(f.name);
-      if (cfg.allowed_ext.length && !cfg.allowed_ext.includes(ext)) {
-        throw new AppError("VALIDATION_ERROR", `“.${ext || "?"}” files aren't allowed.`);
+      const kind = kindForExt(ext);
+      if (!kind || !allowed.includes(ext)) {
+        throw new AppError("VALIDATION_ERROR", `“.${ext || "?"}” files aren't accepted for this assignment.`);
       }
-      if (f.size_bytes > cfg.max_bytes) {
-        throw new AppError("VALIDATION_ERROR", "That file is too large.");
+      const limit = Math.min(cfg.max_bytes, kind.maxBytes);
+      if (f.size_bytes > limit) {
+        throw new AppError("VALIDATION_ERROR", `“${safeFileName(f.name, ext)}” is larger than the ${formatBytes(limit)} allowed.`);
       }
     }
 
@@ -402,65 +423,121 @@ export async function reviewSubmissionAction(
   });
 }
 
-/** SUB-08 — Mint a short-lived signed URL for a submission file (owner or admin). */
+type AuthorizedFile = { storage_path: string; original_name: string; mime_type: string; size_bytes: number };
+
+/**
+ * Load a submission file the caller may open: its submitter, or a teacher of its
+ * portal. Refuses rows whose key points outside the submitter's own folder.
+ */
+async function authorizeSubmissionFile(admin: Admin, userId: string, fileId: unknown): Promise<AuthorizedFile> {
+  const id = parseInput(uuidSchema, fileId);
+  const { data: file } = await admin
+    .from("submission_files")
+    .select("storage_path, original_name, mime_type, size_bytes, submission_version_id")
+    .eq("id", id)
+    .maybeSingle<AuthorizedFile & { submission_version_id: string }>();
+  if (!file) throw new AppError("NOT_FOUND", "File not found.");
+
+  const { data: version } = await admin
+    .from("submission_versions")
+    .select("submission_id")
+    .eq("id", file.submission_version_id)
+    .maybeSingle<{ submission_id: string }>();
+  const { data: submission } = version
+    ? await admin
+        .from("submissions")
+        .select("student_id, portal_id")
+        .eq("id", version.submission_id)
+        .maybeSingle<{ student_id: string; portal_id: string }>()
+    : { data: null };
+  if (!submission) throw new AppError("NOT_FOUND", "File not found.");
+
+  if (submission.student_id !== userId) {
+    // Not the owner — must be an admin/owner of the portal.
+    await requireRole(submission.portal_id, ["admin", "owner"]);
+  }
+
+  // Audit fix S1: only ever serve a key inside the submitting student's own
+  // folder in this portal. The row's key originally came from the browser (and
+  // submit_assignment is directly callable), so a forged row could otherwise
+  // point at any object in the private bucket. Checked here, at the moment of
+  // access, it also covers rows written before the fix.
+  if (!isOwnSubmissionPath(file.storage_path, submission.portal_id, submission.student_id, null)) {
+    await appendAudit({
+      portalId: submission.portal_id,
+      actorId: userId,
+      action: "security.submission_file_path_rejected",
+      entityType: "submission_file",
+      entityId: id,
+    });
+    throw new AppError("NOT_FOUND", "File not found.");
+  }
+  return file;
+}
+
+/**
+ * SUB-08 — Mint a short-lived signed URL for a submission file (owner or admin).
+ *
+ * Only images open in the browser. Everything else is signed as a download
+ * (Content-Disposition: attachment), so a PDF or document is never rendered by
+ * a browser tab pointed at storage — whatever a byte scan might have missed.
+ */
 export async function getSubmissionFileUrlAction(
   fileId: string
-): Promise<ActionResult<{ url: string; expires_at: string }>> {
+): Promise<ActionResult<{ url: string; expires_at: string; inline: boolean }>> {
   return actionGuard(async () => {
     const user = await requireUser();
     const admin = createAdminClient();
+    const file = await authorizeSubmissionFile(admin, user.id, fileId);
 
-    const { data: file } = await admin
-      .from("submission_files")
-      .select("storage_path, submission_version_id")
-      .eq("id", fileId)
-      .maybeSingle<{ storage_path: string; submission_version_id: string }>();
-    if (!file) throw new AppError("NOT_FOUND", "File not found.");
-
-    const { data: version } = await admin
-      .from("submission_versions")
-      .select("submission_id")
-      .eq("id", file.submission_version_id)
-      .maybeSingle<{ submission_id: string }>();
-    const { data: submission } = version
-      ? await admin
-          .from("submissions")
-          .select("student_id, portal_id")
-          .eq("id", version.submission_id)
-          .maybeSingle<{ student_id: string; portal_id: string }>()
-      : { data: null };
-    if (!submission) throw new AppError("NOT_FOUND", "File not found.");
-
-    if (submission.student_id !== user.id) {
-      // Not the owner — must be an admin/owner of the portal.
-      await requireRole(submission.portal_id, ["admin", "owner"]);
-    }
-
-    // Audit fix S1: only ever sign a key inside the submitting student's own
-    // folder in this portal. The row's key originally came from the browser (and
-    // submit_assignment is directly callable), so a forged row could otherwise
-    // point at any object in the private bucket and get a working link to it.
-    // Checked here, at the moment of signing, it also covers rows written before
-    // the fix.
-    if (!isOwnSubmissionPath(file.storage_path, submission.portal_id, submission.student_id, null)) {
-      await appendAudit({
-        portalId: submission.portal_id,
-        actorId: user.id,
-        action: "security.submission_file_path_rejected",
-        entityType: "submission_file",
-        entityId: fileId,
-      });
-      throw new AppError("NOT_FOUND", "File not found.");
-    }
-
+    const ext = extOf(file.storage_path);
+    const inline = kindForExt(ext)?.inline ?? false;
     const { data: signed, error } = await admin.storage
       .from(PRIVATE_BUCKET)
-      .createSignedUrl(file.storage_path, SIGNED_URL_TTL);
+      .createSignedUrl(
+        file.storage_path,
+        SIGNED_URL_TTL,
+        inline ? undefined : { download: safeFileName(file.original_name, ext || "bin") }
+      );
     if (error || !signed) throw new AppError("SERVER_ERROR", "Could not open the file.");
 
     return {
       url: signed.signedUrl,
       expires_at: new Date(Date.now() + SIGNED_URL_TTL * 1000).toISOString(),
+      inline,
+    };
+  });
+}
+
+/**
+ * The text of a Markdown or plain-text submission, for an in-app preview.
+ * Re-checked as UTF-8 on every read; the page renders it through a Markdown
+ * renderer with raw HTML disabled, never as HTML.
+ */
+export async function getSubmissionFileTextAction(
+  fileId: string
+): Promise<ActionResult<{ text: string; format: "markdown" | "text"; name: string }>> {
+  return actionGuard(async () => {
+    const user = await requireUser();
+    await rateLimitByUser("file_preview", user.id, 120, 3600);
+    const admin = createAdminClient();
+    const file = await authorizeSubmissionFile(admin, user.id, fileId);
+
+    const ext = extOf(file.storage_path);
+    const kind = kindForExt(ext);
+    if (!kind || (kind.id !== "markdown" && kind.id !== "text")) {
+      throw new AppError("VALIDATION_ERROR", "Only text and Markdown files can be previewed.");
+    }
+    const { data: blob, error } = await admin.storage.from(PRIVATE_BUCKET).download(file.storage_path);
+    if (error || !blob) throw new AppError("SERVER_ERROR", "Could not open the file.");
+    const bytes = new Uint8Array(await blob.arrayBuffer());
+    const check = inspectFile(ext, bytes);
+    if (!check.ok) throw new AppError("VALIDATION_ERROR", check.reason);
+
+    return {
+      text: new TextDecoder("utf-8").decode(bytes).replace(/^\uFEFF/, ""),
+      format: kind.id,
+      name: safeFileName(file.original_name, ext),
     };
   });
 }

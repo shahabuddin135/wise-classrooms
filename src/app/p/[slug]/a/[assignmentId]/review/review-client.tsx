@@ -192,7 +192,7 @@ function ReviewCard({ portalId, item }: { portalId: string; item: ReviewItem }) 
             {files.length > 0 ? (
               <div className="flex flex-wrap gap-1.5">
                 {files.map((f) => (
-                  <FileLink key={f.id} fileId={f.id} name={f.original_name} />
+                  <FileLink key={f.id} fileId={f.id} name={f.original_name} sizeBytes={f.size_bytes} />
                 ))}
               </div>
             ) : null}

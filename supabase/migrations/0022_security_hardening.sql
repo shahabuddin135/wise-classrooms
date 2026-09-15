@@ -10,7 +10,8 @@
 --       every file key must be exactly
 --         {assignment's portal}/{caller}/submissions/{assignment}/{uuid}[.ext]
 --       there may be no more files than the assignment allows
---       and each extension must be on the assignment's allow-list.
+--       and each extension must be a supported kind (pdf, docx, md, txt,
+--       png, jpg, jpeg, webp) on the assignment's allow-list.
 --
 --     What this deliberately does NOT do is read storage.objects to check the
 --     upload exists or its real size. That table is owned by the storage admin
@@ -51,6 +52,7 @@ declare
   v_path text;
   v_ext text;
   v_allowed jsonb;
+  v_supported constant jsonb := '["pdf","docx","md","txt","png","jpg","jpeg","webp"]';
   v_key_pattern text;
 begin
   if auth.uid() is null then raise exception 'UNAUTHENTICATED'; end if;
@@ -85,7 +87,13 @@ begin
         raise exception 'INVALID_FILE';
       end if;
       v_ext := substring(v_path from '\.([a-z0-9]{1,10})$');
-      if jsonb_array_length(v_allowed) > 0 and (v_ext is null or not v_allowed ? v_ext) then
+      -- Only kinds the app can inspect byte-for-byte (src/lib/files/kinds.ts),
+      -- whatever the assignment lists; an empty list means all of those, never
+      -- "any file at all".
+      if v_ext is null or not (v_supported ? v_ext) then
+        raise exception 'FILE_TYPE_NOT_ALLOWED';
+      end if;
+      if jsonb_array_length(v_allowed) > 0 and not v_allowed ? v_ext then
         raise exception 'FILE_TYPE_NOT_ALLOWED';
       end if;
     end loop;
