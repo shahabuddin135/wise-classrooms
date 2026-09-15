@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { Trash2, UserMinus, Ban, type AppIcon } from "@/components/icons";
 import { Button } from "./button";
-import { Dialog } from "./dialog";
+import { Modal } from "./modal";
 import { toast } from "./toast";
 import { cn } from "@/lib/utils";
 import type { ActionResult } from "@/lib/errors";
@@ -99,7 +99,7 @@ export function ConfirmButton({
         {!iconOnly && label ? label : null}
       </Button>
 
-      <Dialog open={open} onClose={() => (pending ? undefined : setOpen(false))} title={title}>
+      <Modal open={open} onClose={() => (pending ? undefined : setOpen(false))} title={title}>
         <div className="space-y-4">
           <div className="text-sm text-muted-foreground">
             {body ?? "This can't be undone."}
@@ -113,7 +113,7 @@ export function ConfirmButton({
             </Button>
           </div>
         </div>
-      </Dialog>
+      </Modal>
     </>
   );
 }

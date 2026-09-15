@@ -7,7 +7,7 @@ import { toast } from "@/components/ui/toast";
 import { Input, Textarea, Select } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Chip } from "@/components/ui/chip";
-import { Dialog } from "@/components/ui/dialog";
+import { Modal } from "@/components/ui/modal";
 import { FieldError, FormError } from "@/components/auth/auth-shell";
 import Link from "next/link";
 import { Plus, Trash2, Pencil, ChevronUp, ChevronDown } from "@/components/icons";
@@ -226,40 +226,40 @@ export function ManageBoard({
       )}
 
       {/* Create dialogs */}
-      <Dialog open={dialog === "announcements"} onClose={() => setDialog(null)} title="New announcement">
+      <Modal open={dialog === "announcements"} onClose={() => setDialog(null)} title="New announcement">
         <AnnouncementForm portalId={portalId} onDone={() => setDialog(null)} />
-      </Dialog>
-      <Dialog open={dialog === "assignments"} onClose={() => setDialog(null)} title="New assignment">
+      </Modal>
+      <Modal open={dialog === "assignments"} onClose={() => setDialog(null)} title="New assignment">
         <AssignmentForm portalId={portalId} onDone={() => setDialog(null)} />
-      </Dialog>
-      <Dialog open={dialog === "resources"} onClose={() => setDialog(null)} title="New resource">
+      </Modal>
+      <Modal open={dialog === "resources"} onClose={() => setDialog(null)} title="New resource">
         <ResourceForm portalId={portalId} onDone={() => setDialog(null)} />
-      </Dialog>
-      <Dialog open={dialog === "media"} onClose={() => setDialog(null)} title="New media">
+      </Modal>
+      <Modal open={dialog === "media"} onClose={() => setDialog(null)} title="New media">
         <MediaForm portalId={portalId} onDone={() => setDialog(null)} />
-      </Dialog>
+      </Modal>
 
       {/* Edit dialogs */}
-      <Dialog open={editing?.type === "announcements"} onClose={() => setEditing(null)} title="Edit announcement">
+      <Modal open={editing?.type === "announcements"} onClose={() => setEditing(null)} title="Edit announcement">
         {editing?.type === "announcements" ? (
           <AnnouncementForm portalId={portalId} item={editing.item} onDone={() => setEditing(null)} />
         ) : null}
-      </Dialog>
-      <Dialog open={editing?.type === "assignments"} onClose={() => setEditing(null)} title="Edit assignment">
+      </Modal>
+      <Modal open={editing?.type === "assignments"} onClose={() => setEditing(null)} title="Edit assignment">
         {editing?.type === "assignments" ? (
           <AssignmentForm portalId={portalId} item={editing.item} onDone={() => setEditing(null)} />
         ) : null}
-      </Dialog>
-      <Dialog open={editing?.type === "resources"} onClose={() => setEditing(null)} title="Edit resource">
+      </Modal>
+      <Modal open={editing?.type === "resources"} onClose={() => setEditing(null)} title="Edit resource">
         {editing?.type === "resources" ? (
           <ResourceForm portalId={portalId} item={editing.item} onDone={() => setEditing(null)} />
         ) : null}
-      </Dialog>
-      <Dialog open={editing?.type === "media"} onClose={() => setEditing(null)} title="Edit media">
+      </Modal>
+      <Modal open={editing?.type === "media"} onClose={() => setEditing(null)} title="Edit media">
         {editing?.type === "media" ? (
           <MediaForm portalId={portalId} item={editing.item} onDone={() => setEditing(null)} />
         ) : null}
-      </Dialog>
+      </Modal>
 
     </div>
   );
@@ -304,7 +304,7 @@ function DeleteButton({ onDelete, pending }: { onDelete: () => void; pending: bo
         <Trash2 className="h-4 w-4" />
         <span className="sr-only">Delete</span>
       </Button>
-      <Dialog open={open} onClose={() => setOpen(false)} title="Delete this item?">
+      <Modal open={open} onClose={() => setOpen(false)} title="Delete this item?">
         <div className="space-y-4">
           <p className="text-sm text-muted-foreground">This can&apos;t be undone.</p>
           <div className="flex justify-end gap-2">
@@ -316,7 +316,7 @@ function DeleteButton({ onDelete, pending }: { onDelete: () => void; pending: bo
             </Button>
           </div>
         </div>
-      </Dialog>
+      </Modal>
     </>
   );
 }

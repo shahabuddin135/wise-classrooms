@@ -6,7 +6,7 @@ import { Tag, LogOut } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Dialog } from "@/components/ui/dialog";
+import { Modal } from "@/components/ui/modal";
 import { toast } from "@/components/ui/toast";
 import { setNicknameAction, leavePortalAction } from "@/lib/actions/members";
 
@@ -51,7 +51,7 @@ export function MemberActions({
         </button>
       ) : null}
 
-      <Dialog open={nickOpen} onClose={() => setNickOpen(false)} title="Leaderboard nickname">
+      <Modal open={nickOpen} onClose={() => setNickOpen(false)} title="Leaderboard nickname">
         <form
           className="space-y-4"
           onSubmit={(e) => {
@@ -70,7 +70,7 @@ export function MemberActions({
           </div>
           <Button type="submit" className="w-full" disabled={pending}>Save nickname</Button>
         </form>
-      </Dialog>
+      </Modal>
     </div>
   );
 }

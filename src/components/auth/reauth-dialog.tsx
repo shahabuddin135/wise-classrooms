@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
-import { Dialog } from "@/components/ui/dialog";
+import { Modal } from "@/components/ui/modal";
 import { FormError } from "@/components/auth/auth-shell";
 import { reauthAction } from "@/lib/actions/auth";
 
@@ -27,7 +27,7 @@ export function ReauthDialog({
   const [error, setError] = useState<string | null>(null);
 
   return (
-    <Dialog open={open} onClose={onClose} title={title}>
+    <Modal open={open} onClose={onClose} title={title}>
       <form
         className="space-y-4"
         onSubmit={(e) => {
@@ -55,6 +55,6 @@ export function ReauthDialog({
           {pending ? "Confirming…" : "Confirm"}
         </Button>
       </form>
-    </Dialog>
+    </Modal>
   );
 }

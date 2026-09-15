@@ -6,7 +6,7 @@ import { Pencil, BadgeCheck, CircleAlert, User } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Dialog } from "@/components/ui/dialog";
+import { Modal } from "@/components/ui/modal";
 import { Chip } from "@/components/ui/chip";
 import { Card, CardContent } from "@/components/ui/card";
 import { ImageUpload } from "@/components/ui/image-upload";
@@ -71,7 +71,7 @@ export function ProfileCard({
         </div>
       </CardContent>
 
-      <Dialog open={open} onClose={() => setOpen(false)} title="Edit profile">
+      <Modal open={open} onClose={() => setOpen(false)} title="Edit profile">
         <form
           className="space-y-4"
           onSubmit={(e) => {
@@ -118,7 +118,7 @@ export function ProfileCard({
             {pending ? "Saving…" : "Save changes"}
           </Button>
         </form>
-      </Dialog>
+      </Modal>
     </Card>
   );
 }
