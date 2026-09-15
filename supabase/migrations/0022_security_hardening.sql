@@ -154,3 +154,16 @@ as $$
     and portal_published_readable(p_portal)
   group by teacher_id;
 $$;
+
+-- ---------------------------------------------------------------------------
+-- S4 — co-teacher invite tokens are owner-only
+-- ---------------------------------------------------------------------------
+-- Creating a co-teacher (admin) invite is owner-only in the app, but every
+-- admin could still read those tokens back through this policy — and a token is
+-- all anyone needs to join as a co-teacher. Admins keep seeing student links;
+-- only the owner sees admin links.
+drop policy if exists invites_select on portal_invites;
+create policy invites_select on portal_invites for select using (
+  is_portal_owner(portal_id)
+  or (role = 'student' and is_active_admin(portal_id))
+);

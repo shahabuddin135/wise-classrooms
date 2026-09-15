@@ -4,6 +4,7 @@ import { randomUUID } from "crypto";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { AppError, actionGuard, type ActionResult } from "@/lib/errors";
+import { portalAction, revalidatePortalById } from "./portal-action";
 import { parseInput, uploadTargetSchema, submitSchema, reviewSchema } from "@/lib/validation";
 import { requireVerified, requireUser, requireRole } from "@/lib/auth/permissions";
 import { rateLimitByUser } from "@/lib/rate-limit";
@@ -219,6 +220,7 @@ export async function submitAssignmentAction(input: unknown): Promise<ActionResu
         assignment_id: submission.assignment_id,
         submission_id: submission.id,
       });
+      await revalidatePortalById(submission.portal_id);
     }
   });
 }
@@ -228,7 +230,7 @@ export async function reviewSubmissionAction(
   portalId: string,
   input: unknown
 ): Promise<ActionResult> {
-  return actionGuard(async () => {
+  return portalAction(portalId, async () => {
     const reviewer = await requireRole(portalId, ["admin", "owner"]);
     void reviewer;
     const user = await requireUser();
@@ -258,62 +260,69 @@ export async function reviewSubmissionAction(
             ? "rejected"
             : "under_review";
 
-    const { data: feedbackRow, error: fbError } = await admin
-      .from("submission_feedback")
-      .insert({
-        submission_id: submission.id,
-        author_id: user.id,
-        message: data.message,
-        decision: data.decision,
-      })
-      .select("id")
-      .single();
-    if (fbError || !feedbackRow) throw new AppError("SERVER_ERROR", "Could not save the feedback.");
+    // Independent reads run alongside the feedback insert: each is a network
+    // round trip, and doing them one after another made a decision take seconds.
+    // The XP/badge baselines are read before anything below can change them.
+    const [feedbackRes, preTotal, preBadges, assignmentRes, xpRowsRes] = await Promise.all([
+      admin
+        .from("submission_feedback")
+        .insert({
+          submission_id: submission.id,
+          author_id: user.id,
+          message: data.message,
+          decision: data.decision,
+        })
+        .select("id")
+        .single(),
+      totalXp(admin, submission.portal_id, submission.student_id),
+      badgeCount(admin, submission.portal_id, submission.student_id),
+      admin
+        .from("assignments")
+        .select("xp_reward")
+        .eq("id", submission.assignment_id)
+        .maybeSingle<{ xp_reward: number }>(),
+      admin
+        .from("xp_events")
+        .select("amount")
+        .eq("submission_id", submission.id)
+        .in("event_type", ["assignment_approved", "xp_reversal"])
+        .returns<{ amount: number }[]>(),
+    ]);
+    const feedbackRow = feedbackRes.data;
+    if (feedbackRes.error || !feedbackRow) throw new AppError("SERVER_ERROR", "Could not save the feedback.");
 
-    const { error: upError } = await admin
-      .from("submissions")
-      .update({
-        status: nextStatus,
-        reviewed_by: user.id,
-        reviewed_at: new Date().toISOString(),
-      })
-      .eq("id", submission.id);
+    // Status only changes once the feedback that explains it is stored.
+    const [{ error: upError }] = await Promise.all([
+      admin
+        .from("submissions")
+        .update({
+          status: nextStatus,
+          reviewed_by: user.id,
+          reviewed_at: new Date().toISOString(),
+        })
+        .eq("id", submission.id),
+      appendAudit({
+        portalId,
+        actorId: user.id,
+        action: "assignment.reviewed",
+        entityType: "submission",
+        entityId: submission.id,
+        metadata: { decision: data.decision },
+      }),
+    ]);
     if (upError) throw new AppError("SERVER_ERROR", "Could not update the submission.");
-
-    await appendAudit({
-      portalId,
-      actorId: user.id,
-      action: "assignment.reviewed",
-      entityType: "submission",
-      entityId: submission.id,
-      metadata: { decision: data.decision },
-    });
 
     // Keep the submission's assignment XP in sync with the decision: award it on
     // approve, reverse it when the decision changes away from approve. This runs
     // for EVERY decision so changing an approval to reject removes the XP.
-    const preTotal = await totalXp(admin, submission.portal_id, submission.student_id);
-    const preBadges = await badgeCount(admin, submission.portal_id, submission.student_id);
-
-    const { data: assignment } = await admin
-      .from("assignments")
-      .select("xp_reward")
-      .eq("id", submission.assignment_id)
-      .maybeSingle<{ xp_reward: number }>();
-    const xpReward = assignment?.xp_reward ?? 0;
+    const xpReward = assignmentRes.data?.xp_reward ?? 0;
 
     if (xpReward > 0) {
       // Net of what this submission has already contributed for the assignment
       // reward (approvals minus reversals). The event count seeds a stable
       // idempotency key so double-clicks are no-ops while genuine transitions
       // (approve → reject → approve …) each apply exactly once.
-      const { data: xpRows } = await admin
-        .from("xp_events")
-        .select("amount")
-        .eq("submission_id", submission.id)
-        .in("event_type", ["assignment_approved", "xp_reversal"])
-        .returns<{ amount: number }[]>();
-      const rows = xpRows ?? [];
+      const rows = xpRowsRes.data ?? [];
       const netAwarded = rows.reduce((sum, r) => sum + r.amount, 0);
       const target = data.decision === "approve" ? xpReward : 0;
       const delta = target - netAwarded;
@@ -355,22 +364,26 @@ export async function reviewSubmissionAction(
         p_user: submission.student_id,
       });
 
-      const postTotal = await totalXp(admin, submission.portal_id, submission.student_id);
-      const postBadges = await badgeCount(admin, submission.portal_id, submission.student_id);
+      const [postTotal, postBadges] = await Promise.all([
+        totalXp(admin, submission.portal_id, submission.student_id),
+        badgeCount(admin, submission.portal_id, submission.student_id),
+      ]);
 
-      await notify(submission.portal_id, submission.student_id, "submission_approved", {
-        assignment_id: submission.assignment_id,
-      });
-      if (levelForXp(postTotal).level > levelForXp(preTotal).level) {
-        await notify(submission.portal_id, submission.student_id, "level_gained", {
-          level: levelForXp(postTotal).level,
-        });
-      }
-      if (postBadges > preBadges) {
-        await notify(submission.portal_id, submission.student_id, "badge_unlocked", {
-          count: postBadges - preBadges,
-        });
-      }
+      await Promise.all([
+        notify(submission.portal_id, submission.student_id, "submission_approved", {
+          assignment_id: submission.assignment_id,
+        }),
+        levelForXp(postTotal).level > levelForXp(preTotal).level
+          ? notify(submission.portal_id, submission.student_id, "level_gained", {
+              level: levelForXp(postTotal).level,
+            })
+          : null,
+        postBadges > preBadges
+          ? notify(submission.portal_id, submission.student_id, "badge_unlocked", {
+              count: postBadges - preBadges,
+            })
+          : null,
+      ]);
     } else if (data.decision === "request_changes") {
       await notify(submission.portal_id, submission.student_id, "changes_requested", {
         assignment_id: submission.assignment_id,

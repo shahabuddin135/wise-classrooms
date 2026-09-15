@@ -92,9 +92,9 @@ export const getPortalBySlug = cache(async (slug: string): Promise<PortalView | 
 });
 
 /** Portals the current user belongs to, with their role. */
-export async function listMyPortals(): Promise<
+export const listMyPortals = cache(async (): Promise<
   { portal: PortalPublic; role: MemberRole }[]
-> {
+> => {
   const user = await getUser();
   if (!user) return [];
   const supabase = await createClient();
@@ -118,7 +118,7 @@ export async function listMyPortals(): Promise<
     portal,
     role: byId.get(portal.id) as MemberRole,
   }));
-}
+});
 
 export type PortalMember = {
   user_id: string;

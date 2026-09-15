@@ -1,8 +1,10 @@
+import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getUser } from "@/lib/auth/permissions";
-import type { Database, SubmissionStatus } from "@/lib/supabase/database.types";
+import type { AssignmentStatus, Database, SubmissionStatus } from "@/lib/supabase/database.types";
 import { applyClassScope, type ClassScope } from "./class-scope";
+import { DEFAULT_PAGE_SIZE, pageRange, paged, type Paged } from "./paging";
 
 export type Assignment = Database["public"]["Tables"]["assignments"]["Row"];
 export type AssignmentAttachment =
@@ -36,9 +38,20 @@ export async function listAssignments(
     .returns<Assignment[]>();
   if (!assignments?.length) return [];
 
+  return withMySubmissionStatus(supabase, assignments, ghost);
+}
+
+type Reader = Awaited<ReturnType<typeof createClient>> | ReturnType<typeof createAdminClient>;
+
+/** Attach the caller's own submission status to each assignment. */
+async function withMySubmissionStatus(
+  supabase: Reader,
+  assignments: Assignment[],
+  ghost: boolean
+): Promise<AssignmentListItem[]> {
   const user = ghost ? null : await getUser();
   const statusById = new Map<string, SubmissionStatus>();
-  if (user) {
+  if (user && assignments.length) {
     const { data: subs } = await supabase
       .from("submissions")
       .select("assignment_id, status")
@@ -47,11 +60,35 @@ export async function listAssignments(
       .returns<{ assignment_id: string; status: SubmissionStatus }[]>();
     for (const s of subs ?? []) statusById.set(s.assignment_id, s.status);
   }
-
   return assignments.map((assignment) => ({
     assignment,
     mySubmissionStatus: statusById.get(assignment.id) ?? null,
   }));
+}
+
+/**
+ * One page of assignments. Soonest due first, then undated newest first —
+ * what a student needs to act on is at the top.
+ */
+export async function pageAssignments(
+  portalId: string,
+  opts: { ghost?: boolean; scope?: ClassScope; page?: number; pageSize?: number; status?: AssignmentStatus | null } = {}
+): Promise<Paged<AssignmentListItem>> {
+  const { ghost = false, scope, page = 1, pageSize = DEFAULT_PAGE_SIZE, status } = opts;
+  const supabase = ghost ? createAdminClient() : await createClient();
+  const [from, to] = pageRange(page, pageSize);
+  let q = applyClassScope(
+    supabase.from("assignments").select("*", { count: "exact" }).eq("portal_id", portalId),
+    scope
+  );
+  if (ghost) q = q.eq("status", "published");
+  if (status) q = q.eq("status", status);
+  const { data, count } = await q
+    .order("due_at", { ascending: true, nullsFirst: false })
+    .order("created_at", { ascending: false })
+    .range(from, to)
+    .returns<Assignment[]>();
+  return paged(await withMySubmissionStatus(supabase, data ?? [], ghost), count, page, pageSize);
 }
 
 export type AssignmentDetail = {
@@ -64,10 +101,10 @@ export type AssignmentDetail = {
   } | null;
 };
 
-export async function getAssignmentDetail(
+export const getAssignmentDetail = cache(async (
   portalId: string,
   assignmentId: string
-): Promise<AssignmentDetail | null> {
+): Promise<AssignmentDetail | null> => {
   const supabase = await createClient();
   const { data: assignment } = await supabase
     .from("assignments")
@@ -114,7 +151,7 @@ export async function getAssignmentDetail(
   }
 
   return { assignment, attachments: attachments ?? [], mySubmission };
-}
+});
 
 export type SubmissionFileRef = { id: string; original_name: string };
 export type ReviewItem = {
@@ -186,4 +223,19 @@ export async function getSubmissionsForReview(
       feedback: fbBySub.get(submission.id) ?? [],
     };
   });
+}
+
+/**
+ * Submissions waiting on a teacher in this portal (submitted or under review).
+ * RLS limits this to what the caller may see, so for a student it counts only
+ * their own — callers show it to teachers.
+ */
+export async function reviewQueueCount(portalId: string): Promise<number> {
+  const supabase = await createClient();
+  const { count } = await supabase
+    .from("submissions")
+    .select("id", { count: "exact", head: true })
+    .eq("portal_id", portalId)
+    .in("status", ["submitted", "under_review"]);
+  return count ?? 0;
 }

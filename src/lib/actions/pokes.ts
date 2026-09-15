@@ -12,6 +12,8 @@ export async function pokeTeacherAction(
   portalId: unknown,
   teacherId: unknown
 ): Promise<ActionResult<{ pokes: number }>> {
+  // No page revalidation: the board updates its own count from the result, and
+  // re-rendering the whole class on every poke would be wasted work.
   return actionGuard(async () => {
     const user = await requireVerified();
     await rateLimitByUser("poke", user.id, 120, 3600); // fun, but not a firehose

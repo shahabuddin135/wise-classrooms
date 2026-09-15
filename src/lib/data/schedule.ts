@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { Database } from "@/lib/supabase/database.types";
@@ -28,7 +29,7 @@ async function reader(ghost: boolean) {
  * tens of rows, and the calendar, roadmap, and countdown all read the same list,
  * so one round trip beats three.
  */
-export async function listClassSessions(portalId: string, ghost = false): Promise<ClassSession[]> {
+export const listClassSessions = cache(async (portalId: string, ghost = false): Promise<ClassSession[]> => {
   const supabase = await reader(ghost);
   let q = supabase.from("class_sessions").select("*").eq("portal_id", portalId);
   if (ghost) q = q.eq("is_published", true);
@@ -38,10 +39,10 @@ export async function listClassSessions(portalId: string, ghost = false): Promis
     .limit(500)
     .returns<ClassSession[]>();
   return data ?? [];
-}
+});
 
 /** Portal-level class defaults (meeting link, how early Join unlocks, timezone). */
-export async function getClassSettings(portalId: string, ghost = false): Promise<ClassSettings> {
+export const getClassSettings = cache(async (portalId: string, ghost = false): Promise<ClassSettings> => {
   const supabase = await reader(ghost);
   const { data } = await supabase
     .from("portals")
@@ -57,7 +58,7 @@ export async function getClassSettings(portalId: string, ghost = false): Promise
     joinLeadMinutes: data?.class_join_lead_minutes ?? DEFAULT_JOIN_LEAD_MINUTES,
     timezone: data?.class_timezone ?? null,
   };
-}
+});
 
 /** Sessions + settings in one shot — what every class surface needs. */
 export async function getSchedule(
@@ -116,7 +117,7 @@ export function toSessionViews(
  * The three lists reuse the portal-wide queries with a class scope, so a class
  * page renders the exact same row shapes as the portal page does.
  */
-export async function getClassWithContent(portalId: string, classId: string, ghost = false) {
+export const getClassWithContent = cache(async (portalId: string, classId: string, ghost = false) => {
   const supabase = await reader(ghost);
   let q = supabase
     .from("class_sessions")
@@ -142,4 +143,50 @@ export async function getClassWithContent(portalId: string, classId: string, gho
     resources,
     media,
   };
+});
+
+export type ClassContentCounts = { assignments: number; resources: number; media: number };
+
+/**
+ * How much content is attached to each class, for the Classes list.
+ *
+ * Reads only the class id column of attached rows and counts in memory: a
+ * classroom has tens of classes and a few hundred items, well within one
+ * small round-trip per table, and PostgREST has no GROUP BY.
+ */
+export async function classContentCounts(portalId: string, ghost = false): Promise<Map<string, ClassContentCounts>> {
+  const supabase = await reader(ghost);
+  const tables = [
+    ["assignments", "assignments"],
+    ["resources", "resources"],
+    ["media_items", "media"],
+  ] as const;
+
+  const results = await Promise.all(
+    tables.map(async ([table]) => {
+      let q = supabase.from(table).select("class_session_id").eq("portal_id", portalId).not("class_session_id", "is", null);
+      if (ghost) q = q.eq("status", "published");
+      const { data } = await q.limit(5000).returns<{ class_session_id: string }[]>();
+      return data ?? [];
+    })
+  );
+
+  const counts = new Map<string, ClassContentCounts>();
+  results.forEach((rows, i) => {
+    const key = tables[i]![1];
+    for (const { class_session_id: id } of rows) {
+      const entry = counts.get(id) ?? { assignments: 0, resources: 0, media: 0 };
+      entry[key] += 1;
+      counts.set(id, entry);
+    }
+  });
+  return counts;
+}
+
+/** Compact class list for form pickers ("which class is this for?"). */
+export async function listClassOptions(portalId: string): Promise<{ id: string; title: string; starts_at: string }[]> {
+  const sessions = await listClassSessions(portalId);
+  return sessions
+    .filter((s) => s.status !== "cancelled")
+    .map((s) => ({ id: s.id, title: s.title, starts_at: s.starts_at }));
 }

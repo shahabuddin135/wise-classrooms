@@ -1,7 +1,6 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { Json, NotificationType } from "@/lib/supabase/database.types";
-import { notificationRoute } from "@/lib/notifications/catalog";
 
 type Payload = Record<string, string | number | boolean | null>;
 
@@ -16,23 +15,10 @@ type Payload = Record<string, string | number | boolean | null>;
  * Two rules hold everywhere in this file:
  *   1. Notifications never break the primary action — every path is best-effort
  *      and swallows its own errors.
- *   2. Every notification carries the route to the thing that changed, resolved
- *      at send time, so tapping one is never a dead end.
+ *   2. Every notification carries the ids of the thing that changed, which the
+ *      catalog turns into a route when it's read, so tapping one is never a
+ *      dead end.
  */
-
-async function portalSlug(portalId: string): Promise<string> {
-  try {
-    const admin = createAdminClient();
-    const { data } = await admin
-      .from("portals")
-      .select("slug")
-      .eq("id", portalId)
-      .maybeSingle<{ slug: string }>();
-    return data?.slug ?? "";
-  } catch {
-    return "";
-  }
-}
 
 /** Create an in-app notification for one recipient. */
 export async function notify(
@@ -56,12 +42,11 @@ export async function notifyMany(
   try {
     const admin = createAdminClient();
 
-    // Store the route alongside the payload so the bell links straight to what
-    // changed, even if the catalog's routing rules change later.
-    const routed: Payload =
-      typeof payload.url === "string"
-        ? payload
-        : { ...payload, url: notificationRoute(type, await portalSlug(portalId), payload) };
+    // The route is worked out when the bell reads the notification, not baked
+    // in here: pages move (the portal's #anchor sections became real pages),
+    // and a stored link would keep pointing at the old place forever. A sender
+    // can still pass an explicit `url` for something the catalog can't know.
+    const routed: Payload = payload;
 
     await admin.from("notifications").insert(
       recipients.map((userId) => ({

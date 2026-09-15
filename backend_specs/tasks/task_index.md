@@ -96,5 +96,11 @@ content:
     - { id: BE-P8-04, status: done, file: "phases/phase-8/BE-P8-04_integrity_verification.md", title: "Apply 0001-0021 in Postgres; prove cross-portal rejection + detach-on-delete" }
     - { id: BE-P8-05, status: done, file: "phases/phase-8/BE-P8-05_audit_security_fixes.md", title: "Audit fixes S1-S4: submission file-key binding (+0022), open redirect, poke-count leak, dead unauthenticated action" }
     - { id: BE-P8-06, status: done, file: "phases/phase-8/BE-P8-06_audit_performance_fixes.md", title: "Audit fixes P1-P2: request-cached identity/portal/profile; heartbeat off the server-action queue" }
+    # Phase 9 - Speed, caching, class pages
+    - { id: BE-P9-01, status: done, file: "phases/phase-9/BE-P9-01_ui_foundation.md", title: "Tailwind v4 + shadcn/ui on the blue theme; Hugeicons adapter; section art removed; zone-explicit dates" }
+    - { id: BE-P9-02, status: done, file: "phases/phase-9/BE-P9-02_shell_and_pages.md", title: "Sidebar shell + breadcrumbs; page per section and per class; account shell; inline admin editing" }
+    - { id: BE-P9-03, status: done, file: "phases/phase-9/BE-P9-03_caching_and_optimistic_ui.md", title: "Revalidate inside actions; router cache; optimistic rows; parallel review writes" }
+    - { id: BE-P9-04, status: done, file: "phases/phase-9/BE-P9-04_audit_round_two.md", title: "Audit S5-S9: owner-only co-teacher tokens (0022), security headers, http-only links, notification routes, member guards" }
+    - { id: BE-P9-05, status: done, file: "phases/phase-9/BE-P9-05_tours_and_visual_qa.md", title: "Role-aware guided tours; browser QA as teacher/student/visitor, light/dark/mobile" }
 @end
 ```

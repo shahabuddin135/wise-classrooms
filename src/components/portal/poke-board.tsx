@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { Hand, Crown } from "@/components/icons";
+import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
 import { pokeTeacherAction } from "@/lib/actions/pokes";
 import type { PokeTeacher } from "@/lib/data/pokes";
@@ -16,6 +17,7 @@ export function PokeBoard({
   canPoke,
   currentUserId,
   collapsibleAfter,
+  hint,
 }: {
   portalId: string;
   teachers: PokeTeacher[];
@@ -23,8 +25,16 @@ export function PokeBoard({
   currentUserId?: string;
   /** When set, show only this many rows with a "View all" toggle (mobile). */
   collapsibleAfter?: number;
+  /** Line under the list when poking isn't available (e.g. "Join this class to poke your teacher"). */
+  hint?: string | null;
 }) {
   const [board, setBoard] = useState(teachers);
+  const [seen, setSeen] = useState(teachers);
+  // Adopt fresh server counts when the page is revalidated.
+  if (teachers !== seen) {
+    setSeen(teachers);
+    setBoard(teachers);
+  }
   const [pending, start] = useTransition();
   const [busyId, setBusyId] = useState<string | null>(null);
   const [expanded, setExpanded] = useState(false);
@@ -67,75 +77,65 @@ export function PokeBoard({
   const leader = board[0];
 
   return (
-    <section
-      aria-labelledby="poke-heading"
-      className="rounded-lg border bg-card p-4 sm:p-5"
-    >
-      <div className="mb-3 flex items-center gap-2">
-        <Hand className="h-5 w-5 text-g-blue" aria-hidden />
-        <h2 id="poke-heading" className="text-lg font-semibold tracking-tight">
-          Poke your teacher
-        </h2>
+    <section aria-labelledby="poke-heading" className="overflow-hidden rounded-lg border bg-card">
+      <header className="flex items-center justify-between gap-3 border-b px-4 py-3">
+        <div className="min-w-0">
+          <h2 id="poke-heading" className="truncate text-sm font-semibold">
+            Poke your teacher
+          </h2>
+          <p className="truncate text-xs text-muted-foreground">A friendly nudge when you need help</p>
+        </div>
         {collapses ? (
           <button
             type="button"
             onClick={() => setExpanded((v) => !v)}
             aria-expanded={expanded}
-            className="ml-auto rounded-full px-2.5 py-1 text-sm font-semibold text-primary hover:bg-primary-soft"
+            className="shrink-0 rounded-md px-2 py-1 text-xs font-medium text-muted-foreground hover:bg-accent hover:text-foreground"
           >
-            {expanded ? "Show less" : `View all (${board.length})`}
+            {expanded ? "Show less" : `All ${board.length}`}
           </button>
         ) : null}
-      </div>
-      <ul className="divide-y overflow-hidden rounded-xl border bg-card">
+      </header>
+      <ul className="divide-y">
         {visible.map((t, i) => {
           const isLeader = !!leader && leader.pokes > 0 && t.userId === leader.userId;
           return (
-            <li
-              key={t.userId}
-              className="flex items-center gap-3 px-3 py-2.5"
-            >
-              <span className="relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary-soft text-sm font-semibold text-primary">
+            <li key={t.userId} className="flex items-center gap-3 px-4 py-2.5">
+              <span className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary-soft text-[12px] font-semibold text-primary">
                 {t.avatarUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={t.avatarUrl} alt="" className="h-full w-full object-cover" />
+                  <img src={t.avatarUrl} alt="" className="size-full object-cover" />
                 ) : (
                   initials(t.displayName)
                 )}
               </span>
               <div className="min-w-0 flex-1">
-                <p className="flex items-center gap-1.5 truncate font-medium">
-                  {t.displayName}
-                  {isLeader ? (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-primary-soft px-1.5 py-0.5 text-[11px] font-semibold text-primary">
-                      <Crown className="h-3 w-3" aria-hidden /> Most poked
-                    </span>
-                  ) : null}
+                <p className="flex items-center gap-1.5 truncate text-[14px] font-medium">
+                  <span className="truncate">{t.displayName}</span>
+                  {isLeader ? <Crown className="size-3.5 shrink-0 text-g-yellow" aria-label="Most poked" /> : null}
                 </p>
-                <p className="text-xs text-muted-foreground">
+                <p className="tabular text-[12px] text-muted-foreground">
                   {t.pokes} {t.pokes === 1 ? "poke" : "pokes"}
                 </p>
               </div>
               {canPoke && t.userId !== currentUserId ? (
-                <button
-                  type="button"
+                <Button
+                  size="xs"
+                  variant="outline"
                   onClick={() => poke(t)}
                   disabled={pending && busyId === t.userId}
                   aria-label={`Poke ${t.displayName}`}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-primary px-3.5 py-1.5 text-sm font-semibold text-primary-foreground shadow-elev1 transition-transform hover:brightness-105 active:scale-95 disabled:opacity-60"
                 >
-                  <Hand className="h-4 w-4" aria-hidden /> Poke
-                </button>
+                  <Hand aria-hidden /> Poke
+                </Button>
               ) : (
-                <span className="text-xs font-medium text-muted-foreground">#{i + 1}</span>
+                <span className="tabular text-[12px] text-muted-foreground">#{i + 1}</span>
               )}
             </li>
           );
         })}
       </ul>
-      {!canPoke ? (
-        <p className="mt-3 text-xs text-muted-foreground">Join this class to poke your teacher.</p>
-      ) : null}
+      {hint ? <p className="border-t px-4 py-2.5 text-[12px] text-muted-foreground">{hint}</p> : null}
     </section>
   );
 }

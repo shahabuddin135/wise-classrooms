@@ -1,10 +1,22 @@
 import Link from "next/link";
+import { Poppins, Playfair_Display } from "next/font/google";
 import { ArrowRight } from "@/components/icons";
 import { getUser } from "@/lib/auth/permissions";
 
 const LOGO = "https://res.cloudinary.com/dqkt0g0he/image/upload/v1784624940/wise-classrooms-logo_n3rt8x.png";
 const BG_DESKTOP = "https://res.cloudinary.com/dqkt0g0he/image/upload/v1784625872/bg-desktop-view_gzxtnv.png";
 const BG_MOBILE = "https://res.cloudinary.com/dqkt0g0he/image/upload/v1784625869/bg-mobile-view_ksslhu.png";
+
+// The hero's display faces. Loaded here rather than in the root layout so only
+// the landing page pays for them; the app itself runs on Inter.
+const poppins = Poppins({ subsets: ["latin"], weight: ["400", "500", "600"], variable: "--font-poppins", display: "swap" });
+const playfair = Playfair_Display({
+  subsets: ["latin"],
+  weight: ["500"],
+  style: ["italic"],
+  variable: "--font-playfair",
+  display: "swap",
+});
 
 // Frosted-glass button.
 const glass =
@@ -22,7 +34,7 @@ export default async function LandingPage() {
   return (
     <>
       <section
-        className="relative flex min-h-svh flex-col overflow-hidden"
+        className={`${poppins.variable} ${playfair.variable} relative flex min-h-svh flex-col overflow-hidden`}
         style={{ fontFamily: "var(--font-poppins), system-ui, sans-serif" }}
       >
         {/* Background — separate art for phone / desktop */}

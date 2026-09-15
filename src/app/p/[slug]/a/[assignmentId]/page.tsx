@@ -1,39 +1,56 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getPortalBySlug } from "@/lib/data/portals";
 import { getAssignmentDetail } from "@/lib/data/assignments";
-import { Paperclip, ChevronLeft, ClipboardList } from "@/components/icons";
+import { getClassWithContent } from "@/lib/data/schedule";
+import { CalendarClock, ClipboardList, MessageSquare, Paperclip, Sparkles } from "@/components/icons";
 import { publicAssetUrl } from "@/lib/storage-url";
+import { portalHref } from "@/lib/portal-nav";
 import { Button } from "@/components/ui/button";
-import { TopBar } from "@/components/ui/top-bar";
 import { SafeExternalLink } from "@/components/ui/safe-external-link";
 import { StatusPill, AssignmentStatusPill, type SubmissionDisplayStatus } from "@/components/ui/status-pill";
 import { DueCountdown } from "@/components/ui/due-countdown";
+import { LocalTime } from "@/components/ui/local-time";
+import { PageHeader, Panel } from "@/components/shell/page-header";
 import { SubmitForm } from "./submit-form";
+import { portalContext } from "../../portal-context";
+import { submitGate } from "@/lib/submission-rules";
 
 type Props = { params: Promise<{ slug: string; assignmentId: string }> };
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+const DECISION_LABEL: Record<string, string> = {
+  comment: "Comment",
+  approve: "Approved",
+  request_changes: "Changes requested",
+  reject: "Not accepted",
+};
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug, assignmentId } = await params;
-  const view = await getPortalBySlug(slug);
-  if (!view) return { title: "Not found" };
-  const detail = await getAssignmentDetail(view.portal.id, assignmentId);
+  if (!UUID.test(assignmentId)) return { title: "Assignment" };
+  const ctx = await portalContext(slug);
+  const detail = await getAssignmentDetail(ctx.portal.id, assignmentId);
   return { title: detail?.assignment.title ?? "Assignment" };
 }
 
 export default async function AssignmentPage({ params }: Props) {
   const { slug, assignmentId } = await params;
-  const view = await getPortalBySlug(slug);
-  if (!view) notFound();
-  const detail = await getAssignmentDetail(view.portal.id, assignmentId);
+  if (!UUID.test(assignmentId)) notFound();
+  const ctx = await portalContext(slug);
+  const detail = await getAssignmentDetail(ctx.portal.id, assignmentId);
   if (!detail) notFound();
 
   const { assignment, attachments, mySubmission } = detail;
-  const isActiveMember =
-    view.membership.kind === "member" && view.membership.status === "active";
-  const canSubmit = isActiveMember && assignment.status === "published";
-  const isAdmin = view.isAdmin;
+  const { isAdmin, activeMember } = ctx;
+  const serverNow = Date.now();
+  const gate = submitGate(assignment, mySubmission?.submission ?? null, serverNow);
+  const canSubmit = activeMember && gate.open;
+
+  const cls = assignment.class_session_id
+    ? await getClassWithContent(ctx.portal.id, assignment.class_session_id, ctx.isGhost)
+    : null;
 
   const displayStatus: SubmissionDisplayStatus =
     assignment.status === "closed"
@@ -44,147 +61,171 @@ export default async function AssignmentPage({ params }: Props) {
 
   return (
     <>
-    <TopBar brandHref={`/p/${slug}`} />
-    <main className="mx-auto max-w-2xl px-4 py-8 sm:px-6">
-      <Link href={`/p/${slug}`} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:underline">
-        <ChevronLeft className="h-4 w-4" /> {view.portal.name}
-      </Link>
+      <PageHeader
+        crumbs={ctx.crumbs([{ label: "Assignments", href: portalHref(slug, "assignments") }, { label: assignment.title }])}
+        title={assignment.title}
+        description={assignment.summary}
+        actions={
+          isAdmin ? (
+            <Button asChild size="sm">
+              <Link href={`/p/${slug}/a/${assignmentId}/review`}>
+                <ClipboardList aria-hidden /> Review submissions
+              </Link>
+            </Button>
+          ) : null
+        }
+      />
 
-      <header className="mt-3">
-        <div className="flex items-start justify-between gap-3">
-          <h1 className="text-2xl font-bold tracking-tight">{assignment.title}</h1>
-          {isAdmin ? (
-            <AssignmentStatusPill status={assignment.status} />
-          ) : (
-            <StatusPill status={displayStatus} />
-          )}
-        </div>
-        {assignment.summary ? (
-          <p className="mt-1 text-muted-foreground">{assignment.summary}</p>
-        ) : null}
-        <div className="mt-2 flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
-          {assignment.due_at ? (
-            <DueCountdown
-              dueAt={assignment.due_at}
-              settled={displayStatus !== "not_started" && displayStatus !== "closed"}
-            />
+      <div className="grid gap-4 lg:grid-cols-3">
+        <div className="min-w-0 space-y-4 lg:col-span-2">
+          {assignment.instructions ? (
+            <Panel title="Instructions">
+              <p className="whitespace-pre-wrap text-[14px] leading-relaxed text-foreground/90">{assignment.instructions}</p>
+            </Panel>
           ) : null}
-          {assignment.xp_reward > 0 ? (
-            <span className="font-medium text-primary">+{assignment.xp_reward} XP</span>
+
+          {attachments.length > 0 ? (
+            <Panel title="Attachments">
+              <ul className="flex flex-wrap gap-2">
+                {attachments.map((att) => {
+                  const href = att.type === "link" ? att.url_or_storage_path : publicAssetUrl(att.url_or_storage_path);
+                  const label = att.title ?? (att.type === "link" ? "Open link" : "Download file");
+                  return (
+                    <li key={att.id}>
+                      {href ? (
+                        <SafeExternalLink
+                          href={href}
+                          className="inline-flex items-center gap-1.5 rounded-md border bg-card px-3 py-1.5 text-[13px] font-medium text-foreground no-underline hover:bg-accent hover:no-underline"
+                        >
+                          <Paperclip className="size-4 text-muted-foreground" aria-hidden />
+                          {label}
+                        </SafeExternalLink>
+                      ) : (
+                        <span className="inline-flex items-center gap-1.5 rounded-md border bg-card px-3 py-1.5 text-[13px] text-muted-foreground">
+                          <Paperclip className="size-4" aria-hidden />
+                          {label}
+                        </span>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            </Panel>
+          ) : null}
+
+          {/* Teachers review instead of submitting. */}
+          {!isAdmin ? (
+            <Panel title={mySubmission ? "Your submission" : "Submit your work"}>
+              <div data-tour="submit">
+                {canSubmit ? (
+                  <SubmitForm assignmentId={assignment.id} types={assignment.submission_config.types} hasSubmission={!!mySubmission} />
+                ) : !activeMember ? (
+                  <div className="text-[14px]">
+                    <p className="text-muted-foreground">Join this class to submit your work.</p>
+                    <Button asChild size="sm" className="mt-3">
+                      <Link href={portalHref(slug)}>Go to the class</Link>
+                    </Button>
+                  </div>
+                ) : (
+                  <p className="text-[14px] text-muted-foreground">{gate.open ? null : gate.reason}</p>
+                )}
+              </div>
+            </Panel>
+          ) : null}
+
+          {mySubmission ? (
+            <Panel title="History" description="Every version you've submitted, and your teacher's feedback">
+              <div className="space-y-4">
+                {mySubmission.feedback.length > 0 ? (
+                  <ul className="space-y-2">
+                    {mySubmission.feedback.map((f) => (
+                      <li key={f.id} className="rounded-md border bg-muted/40 p-3 text-[14px]">
+                        <p className="inline-flex items-center gap-1.5 font-medium">
+                          <MessageSquare className="size-4 text-muted-foreground" aria-hidden />
+                          {DECISION_LABEL[f.decision] ?? f.decision}
+                        </p>
+                        {f.message && f.message !== "(no note)" ? (
+                          <p className="mt-1 whitespace-pre-wrap text-foreground/85">{f.message}</p>
+                        ) : null}
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+                <ol className="space-y-2">
+                  {mySubmission.versions.map((v) => (
+                    <li key={v.id} className="rounded-md border p-3 text-[14px]">
+                      <p className="flex flex-wrap items-baseline justify-between gap-2">
+                        <span className="font-medium">Version {v.version_number}</span>
+                        <LocalTime iso={v.submitted_at} className="text-xs text-muted-foreground" />
+                      </p>
+                      {v.text_response ? <p className="mt-1.5 whitespace-pre-wrap">{v.text_response}</p> : null}
+                      {v.url_response ? (
+                        <SafeExternalLink href={v.url_response} className="mt-1.5 inline-flex break-all text-[13px]">
+                          {v.url_response}
+                        </SafeExternalLink>
+                      ) : null}
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            </Panel>
           ) : null}
         </div>
-      </header>
 
-      {isAdmin ? (
-        <div className="mt-4">
-          <Button asChild size="sm" variant="tonal">
-            <Link href={`/p/${slug}/a/${assignmentId}/review`}>
-              <ClipboardList className="h-4 w-4" /> Review submissions
-            </Link>
-          </Button>
-        </div>
-      ) : null}
-
-      {assignment.instructions ? (
-        <section className="mt-6 rounded-lg border bg-card p-4">
-          <h2 className="mb-2 font-semibold">Instructions</h2>
-          <p className="whitespace-pre-wrap text-sm text-foreground/90">{assignment.instructions}</p>
-        </section>
-      ) : null}
-
-      {attachments.length > 0 ? (
-        <section className="mt-4">
-          <h2 className="mb-2 text-sm font-semibold text-muted-foreground">Attachments</h2>
-          <ul className="flex flex-wrap gap-2">
-            {attachments.map((att) => {
-              const href =
-                att.type === "link" ? att.url_or_storage_path : publicAssetUrl(att.url_or_storage_path);
-              const label = att.title ?? (att.type === "link" ? "Open link" : "Download file");
-              return (
-                <li key={att.id}>
-                  {href ? (
-                    <SafeExternalLink
-                      href={href}
-                      className="rounded-full border border-input bg-card px-3 py-1.5 text-sm font-medium text-foreground no-underline hover:no-underline hover:bg-muted"
-                    >
-                      <Paperclip className="h-4 w-4 text-muted-foreground" aria-hidden />
-                      {label}
-                    </SafeExternalLink>
-                  ) : (
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-input bg-card px-3 py-1.5 text-sm text-muted-foreground">
-                      <Paperclip className="h-4 w-4" aria-hidden />
-                      {label}
-                    </span>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      ) : null}
-
-      {/* Submission area — hidden for admins, who review instead of submit. */}
-      {!isAdmin ? (
-        <section className="mt-8">
-          <h2 className="mb-3 text-lg font-semibold">
-            {mySubmission ? "Your submission" : "Submit your work"}
-          </h2>
-          {canSubmit ? (
-            <SubmitForm
-              assignmentId={assignment.id}
-              types={assignment.submission_config.types}
-              hasSubmission={!!mySubmission}
-            />
-          ) : !isActiveMember ? (
-            <div className="rounded-lg border bg-card p-4 text-sm">
-              <p className="text-muted-foreground">Join this class to submit your work.</p>
-              <Button asChild size="sm" className="mt-3">
-                <Link href={`/p/${slug}#home`}>Join this class</Link>
-              </Button>
-            </div>
-          ) : (
-            <p className="rounded-md border bg-card p-4 text-sm text-muted-foreground">
-              {assignment.status === "draft"
-                ? "This assignment isn't published yet."
-                : "This assignment is closed for submissions."}
-            </p>
-          )}
-        </section>
-      ) : null}
-
-      {/* History + feedback */}
-      {mySubmission ? (
-        <section className="mt-8 space-y-4">
-          <h2 className="text-lg font-semibold">History</h2>
-          {mySubmission.feedback.length > 0 ? (
-            <div className="space-y-2">
-              {mySubmission.feedback.map((f) => (
-                <div key={f.id} className="rounded-md border bg-card p-3 text-sm">
-                  <p className="font-medium capitalize">{f.decision.replace("_", " ")}</p>
-                  <p className="mt-1 whitespace-pre-wrap text-muted-foreground">{f.message}</p>
+        <aside className="min-w-0 space-y-4">
+          <Panel title="Details">
+            <dl className="space-y-3 text-[14px]">
+              <div className="flex items-center justify-between gap-3">
+                <dt className="text-muted-foreground">Status</dt>
+                <dd>{isAdmin ? <AssignmentStatusPill status={assignment.status} /> : <StatusPill status={displayStatus} />}</dd>
+              </div>
+              {assignment.due_at ? (
+                <div className="flex items-start justify-between gap-3">
+                  <dt className="text-muted-foreground">Due</dt>
+                  <dd className="flex flex-col items-end gap-1 text-right">
+                    <LocalTime iso={assignment.due_at} showZone />
+                    <DueCountdown
+                      dueAt={assignment.due_at}
+                      serverNow={serverNow}
+                      settled={displayStatus !== "not_started" && displayStatus !== "closed"}
+                    />
+                  </dd>
                 </div>
-              ))}
-            </div>
-          ) : null}
-          <ol className="space-y-2">
-            {mySubmission.versions.map((v) => (
-              <li key={v.id} className="rounded-md border bg-card p-3 text-sm">
-                <p className="font-medium">Version {v.version_number}</p>
-                <p className="text-xs text-muted-foreground">
-                  {new Date(v.submitted_at).toLocaleString()}
-                </p>
-                {v.text_response ? (
-                  <p className="mt-1 whitespace-pre-wrap">{v.text_response}</p>
-                ) : null}
-                {v.url_response ? (
-                  <p className="mt-1 break-all text-primary">{v.url_response}</p>
-                ) : null}
-              </li>
-            ))}
-          </ol>
-        </section>
-      ) : null}
-    </main>
+              ) : null}
+              {assignment.xp_reward > 0 ? (
+                <div className="flex items-center justify-between gap-3">
+                  <dt className="text-muted-foreground">Reward</dt>
+                  <dd className="inline-flex items-center gap-1 font-medium text-primary">
+                    <Sparkles className="size-4" aria-hidden /> +{assignment.xp_reward} XP
+                  </dd>
+                </div>
+              ) : null}
+              {cls ? (
+                <div className="flex items-center justify-between gap-3">
+                  <dt className="text-muted-foreground">Class</dt>
+                  <dd className="min-w-0">
+                    <Link
+                      href={portalHref(slug, `classes/${cls.session.id}`)}
+                      className="inline-flex max-w-full items-center gap-1 font-medium hover:underline"
+                    >
+                      <CalendarClock className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+                      <span className="truncate">{cls.session.title}</span>
+                    </Link>
+                  </dd>
+                </div>
+              ) : null}
+              <div className="flex items-center justify-between gap-3">
+                <dt className="text-muted-foreground">You can submit</dt>
+                <dd className="text-right">
+                  {assignment.submission_config.types
+                    .map((t) => (t === "text" ? "Text" : t === "url" ? "Link" : "Files"))
+                    .join(", ")}
+                </dd>
+              </div>
+            </dl>
+          </Panel>
+        </aside>
+      </div>
     </>
   );
 }

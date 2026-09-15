@@ -1,8 +1,10 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { AppError, actionGuard, type ActionResult } from "@/lib/errors";
+import { portalAction } from "./portal-action";
 import { requireUser, requireRole } from "@/lib/auth/permissions";
 
 /**
@@ -21,6 +23,8 @@ export async function setAvatarAction(path: unknown): Promise<ActionResult> {
     const supabase = await createClient();
     const { error } = await supabase.from("profiles").update({ avatar_url: path }).eq("id", user.id);
     if (error) throw new AppError("SERVER_ERROR", "Could not save your photo.");
+    // The avatar is in the top bar of every signed-in page.
+    revalidatePath("/", "layout");
   });
 }
 
@@ -29,7 +33,7 @@ export async function setPortalImageAction(
   kind: "cover" | "icon",
   path: unknown
 ): Promise<ActionResult> {
-  return actionGuard(async () => {
+  return portalAction(portalId, async () => {
     await requireRole(portalId, ["admin", "owner"]);
     if (typeof path !== "string" || !path.startsWith(`${portalId}/${kind}/`)) {
       throw new AppError("FORBIDDEN", "Invalid image path.");
@@ -46,7 +50,7 @@ export async function clearPortalImageAction(
   portalId: string,
   kind: "cover" | "icon"
 ): Promise<ActionResult> {
-  return actionGuard(async () => {
+  return portalAction(portalId, async () => {
     await requireRole(portalId, ["admin", "owner"]);
     const admin = createAdminClient();
     const update = kind === "cover" ? { cover_path: null } : { icon_path: null };

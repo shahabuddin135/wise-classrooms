@@ -220,6 +220,24 @@ content:
       by: "{DEV_LEAD}"
       rationale: "The UI lag has a specific root cause — one useTransition per board so a single click disables every row, zero optimistic state, full router.refresh() after each mutation, and Next.js dispatching a client's server actions serially. The fix's cache tags must be keyed on portal AND class, so fixing it before P8 would mean rebuilding it. Search defines the index the assistant chunks from, and the catalogue supplies the structure it explains. Writing tasks per phase at start keeps them from describing work an earlier phase has since changed."
 
+    - id: D30
+      date: 2026-09-16
+      decision: "AMENDS D25. The Supabase-style density, hairline borders and type scale stay; the green accent is reverted to the original Wise Portals Google blue (#1a73e8). UI primitives are shadcn/ui (Radix) vendored into src/components/ui on Tailwind v4 and the shadcn token contract; icons are Hugeicons (free, MIT) behind a single adapter, src/components/icons.tsx. Section artwork images are removed. The portal is a sidebar shell with breadcrumbs and one page per section and per class (/p/[slug]/classes/[classId]); account pages share the same shell."
+      by: "{OWNER}"
+      rationale: "The owner asked for the dashboard's structure, not its colours, and for a less childish look. Vendored primitives are committed source that can be reviewed and never change on an npm update. One icon adapter means no page depends on an icon package."
+
+    - id: D31
+      date: 2026-09-16
+      decision: "AMENDS D29. Caching is request-level dedupe (React cache()) + path revalidation inside each mutation (portalAction → revalidatePath('/p/{slug}', 'layout')) + a short client router cache (staleTimes dynamic 30s), NOT a tagged server data cache. Dates render with an explicit locale and IANA zone: the class's zone on the server, the viewer's after mount."
+      by: "{DEV_LEAD}"
+      rationale: "Every read runs as the signed-in user under RLS; a shared data cache would either be per-user (little gain) or serve one user's rows to another, and cookies() cannot run inside unstable_cache. Revalidating inside the action returns the fresh page in the action's own response, removing the second round-trip router.refresh() cost. Explicit locale + zone is the only way server and client HTML agree (React #418)."
+
+    - id: D32
+      date: 2026-09-16
+      decision: "Co-teacher invite tokens are owner-only at the database (0022 invites_select), matching the owner-only rule for creating them. Every response carries frame-ancestors 'none' / X-Frame-Options DENY, nosniff, a strict referrer policy and HSTS. Any user-typed link that can be rendered as a link must pass the shared http(s)-only schema. Notification routes are resolved when read, not stored at send time."
+      by: "{DEV_LEAD}"
+      rationale: "A token is all it takes to join as a co-teacher, so readable = creatable. Settings and account deletion must not be frameable. z.string().url() accepts javascript: URLs. Stored routes went dead the moment sections became pages."
+
   resolved_open_questions:
     - "OQ1 (structure doc absent) — RESOLVED: slc_universal_structure.md provided; layout reconciled per D18."
     - "OQ2 (class-code format) — RESOLVED by D16."

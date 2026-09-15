@@ -1,3 +1,5 @@
+import { formatInZone } from "./datetime";
+
 /**
  * Class schedule logic — pure functions, no I/O, shared by the server (data
  * layer, reminders) and the browser (countdown, calendar, roadmap).
@@ -177,27 +179,14 @@ export function humanCountdown(targetMs: number, now: number): string {
   return diff >= 0 ? `in ${phrase}` : `${phrase} ago`;
 }
 
-/** "Sat, 5 Sep · 6:00 PM" — one compact string for cards and lists. */
-export function formatSessionTime(iso: string, opts: { withYear?: boolean } = {}): string {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "";
-  const date = d.toLocaleDateString(undefined, {
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-    ...(opts.withYear ? { year: "numeric" } : {}),
-  });
-  const time = d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
-  return `${date} · ${time}`;
-}
-
-/** The viewer's timezone, e.g. "Asia/Karachi" — shown so times are never ambiguous. */
-export function localTimezoneLabel(): string {
-  try {
-    return Intl.DateTimeFormat().resolvedOptions().timeZone ?? "";
-  } catch {
-    return "";
-  }
+/**
+ * "Sat 19 Sept, 8:00 pm" in an explicit timezone (default UTC).
+ *
+ * Deterministic on purpose — see src/lib/datetime.ts. For text a student reads
+ * in the browser, render <LocalTime> instead, which shows their own zone.
+ */
+export function formatSessionTime(iso: string, timeZone: string | null = "UTC"): string {
+  return formatInZone(iso, timeZone, "datetime");
 }
 
 // ---------------------------------------------------------------------------

@@ -1,8 +1,8 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { AppError, actionGuard, type ActionResult } from "@/lib/errors";
+import { AppError, type ActionResult } from "@/lib/errors";
+import { portalAction, throwWriteError } from "./portal-action";
 import { parseInput, setContentClassSchema, type ClassContentKind } from "@/lib/validation";
 import { requireRole, requireUser } from "@/lib/auth/permissions";
 import { appendAudit } from "@/lib/audit";
@@ -23,14 +23,11 @@ const TABLE: Record<ClassContentKind, "assignments" | "resources" | "media_items
   media: "media_items",
 };
 
-/** Postgres foreign_key_violation. */
-const FK_VIOLATION = "23503";
-
 export async function setContentClassAction(
   portalId: string,
   input: unknown
 ): Promise<ActionResult<{ class_session_id: string | null }>> {
-  return actionGuard(async () => {
+  return portalAction(portalId, async () => {
     await requireRole(portalId, ["admin", "owner"]);
     const user = await requireUser();
     const data = parseInput(setContentClassSchema, input);
@@ -43,14 +40,7 @@ export async function setContentClassAction(
       .eq("portal_id", portalId)
       .select("id");
 
-    if (error) {
-      if (error.code === FK_VIOLATION) {
-        throw new AppError("VALIDATION_ERROR", "That class isn't part of this classroom.", {
-          class_session_id: ["Pick a class from this classroom."],
-        });
-      }
-      throw new AppError("SERVER_ERROR", "Could not move that item.");
-    }
+    if (error) throwWriteError(error, "Could not move that item.");
     // Zero rows means the id isn't in this portal (or RLS hid it). Say so rather
     // than reporting a success that changed nothing.
     if (!rows || rows.length === 0) {
@@ -64,15 +54,6 @@ export async function setContentClassAction(
       entityType: data.kind,
       entityId: data.id,
     });
-
-    // The layout segment revalidates the portal page and every class page under
-    // it in one call.
-    const { data: portal } = await supabase
-      .from("portals")
-      .select("slug")
-      .eq("id", portalId)
-      .maybeSingle<{ slug: string }>();
-    if (portal?.slug) revalidatePath(`/p/${portal.slug}`, "layout");
 
     return { class_session_id: data.class_session_id };
   });
