@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getUser } from "@/lib/auth/permissions";
@@ -45,8 +46,11 @@ export type PortalView = {
  * Get a portal by slug, gated by RLS (returns null when the caller may not see
  * it — private non-members, or deleted for non-owners). Never fetches private
  * data before access is verified (D12): RLS is the gate.
+ *
+ * Request-cached: generateMetadata and the page both resolve the portal, and
+ * both should share one lookup rather than repeating it.
  */
-export async function getPortalBySlug(slug: string): Promise<PortalView | null> {
+export const getPortalBySlug = cache(async (slug: string): Promise<PortalView | null> => {
   const supabase = await createClient();
   const user = await getUser();
   const superadmin = isSuperAdmin(user);
@@ -85,7 +89,7 @@ export async function getPortalBySlug(slug: string): Promise<PortalView | null> 
     isOwner: active && role === "owner",
     isGhost: superadmin && membership.kind !== "member",
   };
-}
+});
 
 /** Portals the current user belongs to, with their role. */
 export async function listMyPortals(): Promise<

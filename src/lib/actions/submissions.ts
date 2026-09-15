@@ -10,6 +10,7 @@ import { rateLimitByUser } from "@/lib/rate-limit";
 import { appendAudit } from "@/lib/audit";
 import { notify, notifyPortalTeachers } from "@/lib/notify";
 import { levelForXp } from "@/lib/levels";
+import { isOwnSubmissionPath } from "@/lib/storage-paths";
 import type { SubmissionConfig, SubmissionStatus } from "@/lib/supabase/database.types";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
@@ -35,6 +36,76 @@ async function badgeCount(admin: Admin, portalId: string, userId: string): Promi
 
 const PRIVATE_BUCKET = "private_files";
 const SIGNED_URL_TTL = 120; // seconds
+
+type SubmitFile = {
+  storage_path: string;
+  original_name: string;
+  mime_type: string;
+  size_bytes: number;
+};
+
+/**
+ * Check every file a student claims before it is recorded (audit fix S1).
+ *
+ * The storage key comes back from the browser, so on its own it proves nothing.
+ * A file is accepted only if:
+ *   * its key is one the server could have minted for THIS student on THIS
+ *     assignment (see storage-paths.ts) — not a classmate's, not another portal's;
+ *   * the object really exists in storage (the upload finished);
+ *   * its REAL size, read from storage, is within the assignment's limit — the
+ *     size the browser declared at upload time is ignored;
+ *   * its extension (taken from the server-minted key, not the display name) is
+ *     one the assignment allows.
+ * The recorded size is replaced with the real one.
+ */
+async function verifySubmissionFiles(
+  admin: Admin,
+  files: SubmitFile[],
+  ctx: { portalId: string; studentId: string; assignmentId: string; config: SubmissionConfig }
+): Promise<SubmitFile[]> {
+  if (files.length > ctx.config.max_files) {
+    throw new AppError("VALIDATION_ERROR", `You can attach at most ${ctx.config.max_files} file(s).`);
+  }
+  const seen = new Set<string>();
+  const verified: SubmitFile[] = [];
+
+  for (const f of files) {
+    if (seen.has(f.storage_path)) {
+      throw new AppError("VALIDATION_ERROR", "The same file is attached twice.");
+    }
+    seen.add(f.storage_path);
+
+    if (!isOwnSubmissionPath(f.storage_path, ctx.portalId, ctx.studentId, ctx.assignmentId)) {
+      throw new AppError("FORBIDDEN", "One of those files can't be attached to this submission.");
+    }
+
+    const { data: info, error } = await admin.storage.from(PRIVATE_BUCKET).info(f.storage_path);
+    if (error || !info) {
+      throw new AppError(
+        "VALIDATION_ERROR",
+        `“${f.original_name}” didn't finish uploading. Remove it and attach it again.`
+      );
+    }
+
+    const realSize = info.size ?? 0;
+    if (realSize <= 0) {
+      throw new AppError("VALIDATION_ERROR", `“${f.original_name}” is empty.`);
+    }
+    if (realSize > ctx.config.max_bytes) {
+      // Don't leave an oversized object sitting in the private bucket.
+      await admin.storage.from(PRIVATE_BUCKET).remove([f.storage_path]);
+      throw new AppError("VALIDATION_ERROR", `“${f.original_name}” is larger than this assignment allows.`);
+    }
+
+    const keyExt = extOf(f.storage_path);
+    if (ctx.config.allowed_ext.length && !ctx.config.allowed_ext.includes(keyExt)) {
+      throw new AppError("VALIDATION_ERROR", `“.${keyExt || "?"}” files aren't allowed.`);
+    }
+
+    verified.push({ ...f, size_bytes: realSize });
+  }
+  return verified;
+}
 
 function extOf(name: string): string {
   const i = name.lastIndexOf(".");
@@ -97,11 +168,28 @@ export async function submitAssignmentAction(input: unknown): Promise<ActionResu
     await rateLimitByUser("submit", user.id, 30, 3600);
     const data = parseInput(submitSchema, input);
     const supabase = await createClient();
+
+    let files: SubmitFile[] | null = null;
+    if (data.files?.length) {
+      const { data: assignment } = await supabase
+        .from("assignments")
+        .select("portal_id, submission_config")
+        .eq("id", data.assignment_id)
+        .maybeSingle<{ portal_id: string; submission_config: SubmissionConfig }>();
+      if (!assignment) throw new AppError("NOT_FOUND", "Assignment not found.");
+      files = await verifySubmissionFiles(createAdminClient(), data.files, {
+        portalId: assignment.portal_id,
+        studentId: user.id,
+        assignmentId: data.assignment_id,
+        config: assignment.submission_config,
+      });
+    }
+
     const { data: submission, error } = await supabase.rpc("submit_assignment", {
       p_assignment: data.assignment_id,
       p_text: data.text ?? null,
       p_url: data.url ?? null,
-      p_files: data.files ?? null,
+      p_files: files,
     });
     if (error) {
       const m = error.message;
@@ -109,6 +197,11 @@ export async function submitAssignmentAction(input: unknown): Promise<ActionResu
       if (/CLOSED/.test(m)) throw new AppError("CONFLICT", "This assignment isn't open for submissions.");
       if (/LATE_BLOCKED/.test(m)) throw new AppError("CONFLICT", "The deadline has passed.");
       if (/RESUBMIT_NOT_ALLOWED/.test(m)) throw new AppError("CONFLICT", "You can't resubmit this assignment.");
+      // Raised by the database's own file-key check (migration 0022), which also
+      // guards direct calls that never pass through this action.
+      if (/INVALID_FILE/.test(m)) throw new AppError("FORBIDDEN", "One of those files can't be attached to this submission.");
+      if (/TOO_MANY_FILES/.test(m)) throw new AppError("VALIDATION_ERROR", "Too many files for this assignment.");
+      if (/FILE_TYPE_NOT_ALLOWED/.test(m)) throw new AppError("VALIDATION_ERROR", "One of those file types isn't allowed here.");
       if (/NOT_FOUND/.test(m)) throw new AppError("NOT_FOUND", "Assignment not found.");
       throw new AppError("SERVER_ERROR", "Could not submit your work.");
     }
@@ -328,6 +421,23 @@ export async function getSubmissionFileUrlAction(
     if (submission.student_id !== user.id) {
       // Not the owner — must be an admin/owner of the portal.
       await requireRole(submission.portal_id, ["admin", "owner"]);
+    }
+
+    // Audit fix S1: only ever sign a key inside the submitting student's own
+    // folder in this portal. The row's key originally came from the browser (and
+    // submit_assignment is directly callable), so a forged row could otherwise
+    // point at any object in the private bucket and get a working link to it.
+    // Checked here, at the moment of signing, it also covers rows written before
+    // the fix.
+    if (!isOwnSubmissionPath(file.storage_path, submission.portal_id, submission.student_id, null)) {
+      await appendAudit({
+        portalId: submission.portal_id,
+        actorId: user.id,
+        action: "security.submission_file_path_rejected",
+        entityType: "submission_file",
+        entityId: fileId,
+      });
+      throw new AppError("NOT_FOUND", "File not found.");
     }
 
     const { data: signed, error } = await admin.storage

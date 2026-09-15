@@ -8,7 +8,7 @@ import { getPortalPokeBoard } from "@/lib/data/pokes";
 import { getPortalStudents, getPortalMemberCount } from "@/lib/data/students";
 import { getSchedule, toSessionViews } from "@/lib/data/schedule";
 import { getUser } from "@/lib/auth/permissions";
-import { createClient } from "@/lib/supabase/server";
+import { getMyProfile } from "@/lib/data/profile";
 import { publicAssetUrl } from "@/lib/storage-url";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -67,19 +67,10 @@ export default async function PortalPage({ params }: Props) {
   // page and the Classes section below it, so they can never disagree.
   const sessionViews = toSessionViews(schedule.sessions, schedule.settings);
 
-  // Profile for the sidebar's "logged-in user" summary.
-  let displayName = user?.email?.split("@")[0] ?? "";
-  let userAvatar: string | null = null;
-  if (user) {
-    const supabase = await createClient();
-    const { data: prof } = await supabase
-      .from("profiles")
-      .select("display_name, avatar_url")
-      .eq("id", user.id)
-      .maybeSingle<{ display_name: string; avatar_url: string | null }>();
-    if (prof?.display_name) displayName = prof.display_name;
-    userAvatar = prof?.avatar_url ? publicAssetUrl(prof.avatar_url) : null;
-  }
+  // Profile for the sidebar's "logged-in user" summary (shared with the header).
+  const profile = await getMyProfile();
+  const displayName = profile?.displayName ?? "";
+  const userAvatar = profile?.avatarPath ? publicAssetUrl(profile.avatarPath) : null;
 
   const coverUrl = portal.cover_path ? publicAssetUrl(portal.cover_path) : null;
   const iconUrl = portal.icon_path ? publicAssetUrl(portal.icon_path) : null;

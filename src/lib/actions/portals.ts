@@ -10,7 +10,6 @@ import {
   updatePortalSettingsSchema,
   transferOwnershipSchema,
   purgePortalSchema,
-  slug as slugSchema,
 } from "@/lib/validation";
 import {
   requireVerified,
@@ -65,23 +64,6 @@ export async function createPortalAction(
       metadata: { visibility: data.visibility, join_mode: data.join_mode },
     });
     return { slug: portal.slug, classCode };
-  });
-}
-
-/** PORTAL-02 — Slug availability (does a portal with this slug already exist?). */
-export async function checkSlugAction(
-  slug: unknown
-): Promise<ActionResult<{ available: boolean }>> {
-  return actionGuard(async () => {
-    const value = parseInput(slugSchema, slug);
-    // Use the admin client: slug uniqueness is global and not exposed via RLS.
-    const admin = createAdminClient();
-    const { data } = await admin
-      .from("portals")
-      .select("id")
-      .eq("slug", value)
-      .maybeSingle();
-    return { available: !data };
   });
 }
 

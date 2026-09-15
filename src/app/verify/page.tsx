@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AuthShell } from "@/components/auth/auth-shell";
+import { safeInternalPath } from "@/lib/safe-redirect";
 import { ResendVerification } from "./resend-verification";
 
 export const metadata: Metadata = { title: "Check your email" };
@@ -17,8 +18,8 @@ export default async function VerifyNoticePage({
   const params = await searchParams;
   const email = firstParam(params.email) ?? "";
   const nextParam = firstParam(params.next);
-  const next =
-    nextParam && nextParam.startsWith("/") && !nextParam.startsWith("//") ? nextParam : undefined;
+  const safe = safeInternalPath(nextParam, "");
+  const next = safe || undefined;
   const signInHref = next ? `/login?next=${encodeURIComponent(next)}` : "/login";
 
   return (

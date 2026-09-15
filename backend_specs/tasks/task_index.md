@@ -25,7 +25,7 @@ content:
     - { phase: 5, name: "Gamification", dir: "phases/phase-5/", tasks: 8, estimate: 360 }
     - { phase: 6, name: "Admin, Audit & Notifications", dir: "phases/phase-6/", tasks: 5, estimate: 180 }
     - { phase: 7, name: "Hardening", dir: "phases/phase-7/", tasks: 7, estimate: 465 }
-    - { phase: 8, name: "Cleanup + Class Containers (R2)", dir: "phases/phase-8/", tasks: 4, estimate: 240 }
+    - { phase: 8, name: "Cleanup + Class Containers (R2)", dir: "phases/phase-8/", tasks: 6, estimate: 420 }
 
   all_tasks:
     # Phase 0 — Foundations
@@ -94,5 +94,7 @@ content:
     - { id: BE-P8-02, status: done, file: "phases/phase-8/BE-P8-02_class_content_migration.md", title: "0021: class_session_id + composite same-portal FK + SET NULL (col) on delete" }
     - { id: BE-P8-03, status: done, file: "phases/phase-8/BE-P8-03_class_scoped_reads_actions.md", title: "ClassScope on list queries + getClassWithContent + setContentClassAction" }
     - { id: BE-P8-04, status: done, file: "phases/phase-8/BE-P8-04_integrity_verification.md", title: "Apply 0001-0021 in Postgres; prove cross-portal rejection + detach-on-delete" }
+    - { id: BE-P8-05, status: done, file: "phases/phase-8/BE-P8-05_audit_security_fixes.md", title: "Audit fixes S1-S4: submission file-key binding (+0022), open redirect, poke-count leak, dead unauthenticated action" }
+    - { id: BE-P8-06, status: done, file: "phases/phase-8/BE-P8-06_audit_performance_fixes.md", title: "Audit fixes P1-P2: request-cached identity/portal/profile; heartbeat off the server-action queue" }
 @end
 ```

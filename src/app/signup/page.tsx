@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { safeInternalPath } from "@/lib/safe-redirect";
 import { AuthShell } from "@/components/auth/auth-shell";
 import { getUser } from "@/lib/auth/permissions";
 import { SignupForm } from "./signup-form";
@@ -18,8 +19,8 @@ export default async function SignupPage({
 }) {
   if (await getUser()) redirect("/me");
   const nextParam = firstParam((await searchParams).next);
-  const next =
-    nextParam && nextParam.startsWith("/") && !nextParam.startsWith("//") ? nextParam : undefined;
+  const safe = safeInternalPath(nextParam, "");
+  const next = safe || undefined;
   const loginHref = next ? `/login?next=${encodeURIComponent(next)}` : "/login";
   return (
     <AuthShell
