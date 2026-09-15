@@ -19,6 +19,13 @@ export type TourKind = "student" | "teacher";
 
 const STUDENT_STEPS: DriveStep[] = [
   {
+    element: '[data-tour="search"]',
+    popover: {
+      title: "Find anything",
+      description: "Search every class, assignment, announcement and recording in this classroom. Press Ctrl K (or /) from anywhere.",
+    },
+  },
+  {
     element: '[data-tour="next-class"]',
     popover: {
       title: "Your next class",
@@ -66,6 +73,13 @@ const STUDENT_STEPS: DriveStep[] = [
 ];
 
 const TEACHER_STEPS: DriveStep[] = [
+  {
+    element: '[data-tour="search"]',
+    popover: {
+      title: "Find anything",
+      description: "Search every class, assignment, announcement and recording in this classroom. Press Ctrl K (or /) from anywhere.",
+    },
+  },
   {
     element: '[data-tour="new-content"]',
     popover: {

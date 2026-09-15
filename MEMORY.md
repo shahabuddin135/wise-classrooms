@@ -250,6 +250,12 @@ content:
       by: "{DEV_LEAD}"
       rationale: "Content attaches to classes (D28), so occurrences must be rows, and a rule edit must never silently delete a class students have work in. Fixing the wall-clock time in a named zone is the only way a weekly class survives a DST change. The earlier model made 'rescheduled' a dead end — a moved class vanished from the countdown."
 
+    - id: D35
+      date: 2026-09-16
+      decision: "Search reads a trigger-maintained search_documents table whose RLS mirrors each source table's own visibility, queried through a SECURITY INVOKER function. Index writers are SECURITY DEFINER with EXECUTE revoked from anon and authenticated explicitly. The browser searches through a GET route handler (abortable, parallel), never a server action. Search history lives only in the viewer's localStorage."
+      by: "{DEV_LEAD}"
+      rationale: "One index keeps search fast and gives P14 its source rows, but an index is a copy of the content and must never be a side door: mirroring RLS row-for-row, invoker security for reads and private writers for maintenance keep it exactly as visible as the pages. Supabase grants new functions to API roles directly, so revoking from PUBLIC alone is not enough. Server actions run serially and can't be cancelled, which would make type-ahead lag behind the typing."
+
   resolved_open_questions:
     - "OQ1 (structure doc absent) — RESOLVED: slc_universal_structure.md provided; layout reconciled per D18."
     - "OQ2 (class-code format) — RESOLVED by D16."

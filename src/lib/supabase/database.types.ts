@@ -792,6 +792,19 @@ export interface Database {
     };
     Views: { [_ in never]: never };
     Functions: {
+      search_portal: {
+        Args: { p_portal: string; p_query: string; p_limit?: number };
+        Returns: {
+          kind: "class" | "assignment" | "announcement" | "resource" | "media";
+          source_id: string;
+          class_session_id: string | null;
+          title: string;
+          snippet: string | null;
+          url_path: string;
+          starts_at: string | null;
+          rank: number;
+        }[];
+      };
       is_portal_member: {
         Args: { p_portal: string };
         Returns: boolean;

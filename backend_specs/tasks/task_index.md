@@ -106,5 +106,7 @@ content:
     - { id: BE-P10-01, status: done, file: "phases/phase-10/BE-P10-01_secure_submission_formats.md", title: "pdf/docx/md/txt/images verified from stored bytes (zip-bomb, macro, script, traversal defences); attachment-only serving; safe Markdown preview" }
     # Phase 11 - Smart scheduler + calendar
     - { id: BE-P11-01, status: done, file: "phases/phase-11/BE-P11-01_scheduler_calendar_live.md", title: "0023 class_series + DST-correct recurrence, safe series edits, move/cancel with history, viewer-zone calendar, Realtime updates" }
+    # Phase 12 - Search
+    - { id: BE-P12-01, status: done, file: "phases/phase-12/BE-P12-01_search.md", title: "0024 search_documents (triggers, FTS + trigram, RLS mirror, private writer) + GET /api/search + Ctrl K palette with preview, cache, history" }
 @end
 ```
