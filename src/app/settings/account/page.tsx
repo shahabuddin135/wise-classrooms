@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { CheckCircle2, KeyRound, Mail, ShieldCheck } from "lucide-react";
+import { CheckCircle2, KeyRound, Mail, ShieldCheck } from "@/components/icons";
 import { getUser } from "@/lib/auth/permissions";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Chip } from "@/components/ui/chip";

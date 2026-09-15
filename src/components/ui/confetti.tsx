@@ -3,10 +3,10 @@
 import { useEffect, useState } from "react";
 
 const COLORS = [
-  "hsl(var(--g-blue))",
-  "hsl(var(--g-red))",
-  "hsl(var(--g-yellow))",
-  "hsl(var(--g-green))",
+  "var(--g-blue)",
+  "var(--g-red)",
+  "var(--g-yellow)",
+  "var(--g-green)",
 ];
 
 /**

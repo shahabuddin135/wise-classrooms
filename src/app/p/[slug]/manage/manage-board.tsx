@@ -10,7 +10,7 @@ import { Chip } from "@/components/ui/chip";
 import { Dialog } from "@/components/ui/dialog";
 import { FieldError, FormError } from "@/components/auth/auth-shell";
 import Link from "next/link";
-import { Plus, Trash2, Pencil, ChevronUp, ChevronDown } from "lucide-react";
+import { Plus, Trash2, Pencil, ChevronUp, ChevronDown } from "@/components/icons";
 import {
   createAnnouncementAction,
   updateAnnouncementAction,

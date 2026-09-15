@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { X } from "lucide-react";
+import { X } from "@/components/icons";
 
 /**
  * Accessible modal built on the native <dialog> element — free focus trapping,

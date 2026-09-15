@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Trash2, UserMinus, Ban, type LucideIcon } from "lucide-react";
+import { Trash2, UserMinus, Ban, type AppIcon } from "@/components/icons";
 import { Button } from "./button";
 import { Dialog } from "./dialog";
 import { toast } from "./toast";
@@ -12,7 +12,7 @@ type Variant = "delete" | "remove" | "suspend";
 
 const VARIANTS: Record<
   Variant,
-  { Icon: LucideIcon; trigger: string; confirm: string; confirmLabel: string }
+  { Icon: AppIcon; trigger: string; confirm: string; confirmLabel: string }
 > = {
   delete: {
     Icon: Trash2,
@@ -61,7 +61,7 @@ export function ConfirmButton({
   title: string;
   body?: React.ReactNode;
   confirmLabel?: string;
-  icon?: LucideIcon;
+  icon?: AppIcon;
   iconOnly?: boolean;
   size?: "sm" | "default";
   disabled?: boolean;

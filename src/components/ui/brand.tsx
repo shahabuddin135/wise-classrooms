@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
  */
 export function LogoMark({ className }: { className?: string }) {
   return (
-    <img src="https://res.cloudinary.com/dqkt0g0he/image/upload/v1784624940/wise-classrooms-logo_n3rt8x.png" alt="Wise Classrooms" className="h-9 w-auto drop-shadow sm:h-11" />
+    <img src="https://res.cloudinary.com/dqkt0g0he/image/upload/v1784624940/wise-classrooms-logo_n3rt8x.png" alt="Wise Classrooms" className="h-9 w-auto drop-shadow-sm sm:h-11" />
   );
 }
 

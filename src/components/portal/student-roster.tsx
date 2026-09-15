@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Users, ChevronDown } from "lucide-react";
+import { Users, ChevronDown } from "@/components/icons";
 import { cn } from "@/lib/utils";
 import type { StudentRoster as Roster, RosterStudent } from "@/lib/data/students";
 
@@ -39,7 +39,7 @@ export function StudentRoster({ roster }: { roster: Roster }) {
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
-        className="flex w-full items-center gap-2.5 rounded-full border bg-card px-3 py-1.5 text-sm shadow-sm transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="flex w-full items-center gap-2.5 rounded-full border bg-card px-3 py-1.5 text-sm shadow-xs transition-colors hover:bg-muted focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
       >
         {/* Person icon with a live green indicator */}
         <span className="relative shrink-0 text-muted-foreground">

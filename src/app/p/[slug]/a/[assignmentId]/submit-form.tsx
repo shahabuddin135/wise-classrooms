@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input, Textarea } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { FieldError, FormError } from "@/components/auth/auth-shell";
-import { CheckCircle2 } from "lucide-react";
+import { CheckCircle2 } from "@/components/icons";
 import { Confetti } from "@/components/ui/confetti";
 import { createClient } from "@/lib/supabase/client";
 import { requestUploadTargetsAction, submitAssignmentAction } from "@/lib/actions/submissions";

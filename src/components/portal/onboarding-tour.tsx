@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { driver, type DriveStep } from "driver.js";
 import "driver.js/dist/driver.css";
-import { HelpCircle } from "lucide-react";
+import { HelpCircle } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 
 const HUB_STEPS: DriveStep[] = [

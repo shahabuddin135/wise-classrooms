@@ -1,7 +1,7 @@
 "use client";
 
 import { useTransition } from "react";
-import { Paperclip } from "lucide-react";
+import { Paperclip } from "@/components/icons";
 import { toast } from "@/components/ui/toast";
 import { getSubmissionFileUrlAction } from "@/lib/actions/submissions";
 

@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Copy, Link2, UserPlus, GraduationCap, RefreshCw } from "lucide-react";
+import { Copy, Link2, UserPlus, GraduationCap, RefreshCw } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { ConfirmButton } from "@/components/ui/confirm-button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";

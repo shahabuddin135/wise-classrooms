@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { Pin, ArrowRight, PenLine, Eye, ClipboardList } from "lucide-react";
+import { Pin, ArrowRight, PenLine, Eye, ClipboardList } from "@/components/icons";
 import { listAnnouncements, listResources, listMedia } from "@/lib/data/content";
 import { listAssignments } from "@/lib/data/assignments";
 import { getLeaderboard } from "@/lib/data/gamification";
@@ -230,7 +230,7 @@ export async function PortalSections({
                   <Link
                     href={`/p/${slug}/a/${a.id}`}
                     aria-label={`${cta.label} — ${a.title}`}
-                    className="group flex flex-col gap-3 rounded-2xl border bg-card p-4 transition-all hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-elev2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                    className="group flex flex-col gap-3 rounded-2xl border bg-card p-4 transition-all hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-elev2 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
@@ -256,7 +256,7 @@ export async function PortalSections({
                     </div>
                     <div className="flex items-center justify-between gap-3">
                       {a.xp_reward > 0 ? (
-                        <span className="text-xs font-semibold text-accent">+{a.xp_reward} XP</span>
+                        <span className="text-xs font-semibold text-primary">+{a.xp_reward} XP</span>
                       ) : (
                         <span />
                       )}
@@ -293,7 +293,7 @@ export async function PortalSections({
                   <div className="flex items-center justify-between gap-2">
                     <h3 className="font-semibold">{r.title}</h3>
                     {r.is_featured ? (
-                      <span className="rounded-full bg-accent/10 px-2 py-0.5 text-xs font-medium text-accent">
+                      <span className="rounded-full bg-primary-soft px-2 py-0.5 text-xs font-medium text-primary">
                         Featured
                       </span>
                     ) : null}

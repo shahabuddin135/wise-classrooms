@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { LayoutGrid, LogOut, Settings, Terminal } from "lucide-react";
+import { LayoutGrid, LogOut, Settings, Terminal } from "@/components/icons";
 import { signoutAction } from "@/lib/actions/auth";
 import { publicAssetUrl } from "@/lib/storage-url";
 
@@ -54,7 +54,7 @@ export function AccountMenu({
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label="Account menu"
-        className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-primary text-sm font-semibold text-primary-foreground shadow-elev1 ring-2 ring-transparent transition hover:brightness-105 focus-visible:outline-none focus-visible:ring-ring"
+        className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-primary text-sm font-semibold text-primary-foreground shadow-elev1 ring-2 ring-transparent transition hover:brightness-105 focus-visible:outline-hidden focus-visible:ring-ring"
       >
         {avatarUrl ? (
           // eslint-disable-next-line @next/next/no-img-element

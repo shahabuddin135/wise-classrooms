@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Radio, GraduationCap, Users } from "lucide-react";
+import { Radio, GraduationCap, Users } from "@/components/icons";
 import { getLiveCountsAction } from "@/lib/actions/developer";
 import type { LiveActiveCounts } from "@/lib/data/developer";
 

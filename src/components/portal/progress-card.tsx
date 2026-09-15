@@ -1,4 +1,4 @@
-import { Award } from "lucide-react";
+import { Award } from "@/components/icons";
 import { Card, CardContent } from "@/components/ui/card";
 import type { Progress, EarnedBadge } from "@/lib/data/gamification";
 
@@ -47,7 +47,7 @@ export function ProgressCard({
           aria-label={`Progress to level ${level.level + 1}`}
         >
           <div
-            className="h-full rounded-full bg-gradient-to-r from-g-blue to-g-green transition-[width] duration-500"
+            className="h-full rounded-full bg-linear-to-r from-g-blue to-g-green transition-[width] duration-500"
             style={{ width: `${pct}%` }}
           />
         </div>

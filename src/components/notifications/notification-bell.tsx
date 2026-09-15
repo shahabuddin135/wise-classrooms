@@ -25,8 +25,8 @@ import {
   Sparkles,
   UserPlus,
   Hand,
-  type LucideIcon,
-} from "lucide-react";
+  type AppIcon,
+} from "@/components/icons";
 import { toast } from "@/components/ui/toast";
 import { markNotificationsReadAction } from "@/lib/actions/account";
 import type { NotificationFeedItem } from "@/lib/data/notifications";
@@ -34,7 +34,7 @@ import type { NotificationType } from "@/lib/supabase/database.types";
 import { notificationDef } from "@/lib/notifications/catalog";
 
 /** Labels live in the shared catalog; only the icon choice is a UI concern. */
-const ICONS: Record<NotificationType, LucideIcon> = {
+const ICONS: Record<NotificationType, AppIcon> = {
   new_assignment: ClipboardList,
   assignment_updated: ClipboardList,
   new_announcement: Megaphone,
@@ -169,7 +169,7 @@ export function NotificationBell({
         aria-label={unread > 0 ? `Notifications, ${unread} unread` : "Notifications"}
         aria-haspopup="menu"
         aria-expanded={open}
-        className="relative flex h-9 w-9 items-center justify-center rounded-full text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="relative flex h-9 w-9 items-center justify-center rounded-full text-foreground transition-colors hover:bg-muted focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
       >
         <Bell className="h-5 w-5" aria-hidden />
         {unread > 0 ? (

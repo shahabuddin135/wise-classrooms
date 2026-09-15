@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { AlarmClock, CalendarCheck2, CircleAlert, Clock } from "lucide-react";
+import { AlarmClock, CalendarCheck2, CircleAlert, Clock } from "@/components/icons";
 import { humanCountdown, urgencyOf, URGENCY_CLASS, type Urgency } from "@/lib/class-schedule";
 import { cn } from "@/lib/utils";
 

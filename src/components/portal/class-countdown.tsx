@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Video, CalendarClock, CalendarX2, ArrowUpRight, Radio } from "lucide-react";
+import { Video, CalendarClock, CalendarX2, ArrowUpRight, Radio } from "@/components/icons";
 import {
   annotateSchedule,
   countdownParts,

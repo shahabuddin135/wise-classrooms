@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Medal } from "lucide-react";
+import { Medal } from "@/components/icons";
 import type { Leaderboard } from "@/lib/data/gamification";
 
 const MEDAL = ["text-g-yellow", "text-muted-foreground", "text-g-red"];

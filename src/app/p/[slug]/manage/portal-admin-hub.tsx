@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ChevronLeft } from "lucide-react";
+import { ChevronLeft } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { OnboardingTour } from "@/components/portal/onboarding-tour";
 import { ManageBoard } from "./manage-board";

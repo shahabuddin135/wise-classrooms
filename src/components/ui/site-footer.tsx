@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Github } from "lucide-react";
+import { Github } from "@/components/icons";
 
 const SLC_MASCOT = "https://res.cloudinary.com/dqkt0g0he/image/upload/v1784145648/image_rqmhmm.png";
 

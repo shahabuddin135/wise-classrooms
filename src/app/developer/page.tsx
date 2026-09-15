@@ -11,7 +11,7 @@ import {
   Hand,
   UserPlus,
   TrendingUp,
-} from "lucide-react";
+} from "@/components/icons";
 import { getSuperAdmin } from "@/lib/auth/superadmin";
 import { getDeveloperStats, getLiveActiveCounts, getAllPortalsForDev } from "@/lib/data/developer";
 import { TopBar } from "@/components/ui/top-bar";

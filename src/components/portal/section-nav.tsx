@@ -10,7 +10,7 @@ import {
   Trophy,
   ChevronLeft,
   ChevronRight,
-} from "lucide-react";
+} from "@/components/icons";
 import { cn } from "@/lib/utils";
 
 const SECTIONS = [
@@ -104,7 +104,7 @@ export function SectionNav({ orientation = "horizontal" }: { orientation?: "hori
     >
       <div className={cn(!vertical && "relative")}>
         {!vertical && canScrollLeft ? (
-          <div className="pointer-events-none absolute inset-y-0 left-0 z-20 flex w-14 items-center bg-gradient-to-r from-background via-background/95 to-transparent pl-0.5">
+          <div className="pointer-events-none absolute inset-y-0 left-0 z-20 flex w-14 items-center bg-linear-to-r from-background via-background/95 to-transparent pl-0.5">
             <button
               type="button"
               onClick={() => scrollNav(-1)}
@@ -123,7 +123,7 @@ export function SectionNav({ orientation = "horizontal" }: { orientation?: "hori
           className={cn(
             vertical
               ? "flex flex-col gap-1"
-              : "flex snap-x snap-mandatory gap-1 overflow-x-auto px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+              : "flex snap-x snap-mandatory gap-1 overflow-x-auto px-1 scrollbar-none [&::-webkit-scrollbar]:hidden"
           )}
         >
           {SECTIONS.map(({ id, label, Icon }) => {
@@ -158,7 +158,7 @@ export function SectionNav({ orientation = "horizontal" }: { orientation?: "hori
         </ul>
 
         {!vertical && canScrollRight ? (
-          <div className="pointer-events-none absolute inset-y-0 right-0 z-20 flex w-16 items-center justify-end bg-gradient-to-l from-background via-background/95 to-transparent pr-0.5">
+          <div className="pointer-events-none absolute inset-y-0 right-0 z-20 flex w-16 items-center justify-end bg-linear-to-l from-background via-background/95 to-transparent pr-0.5">
             <button
               type="button"
               onClick={() => scrollNav(1)}

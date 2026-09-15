@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { BookOpen, Plus, ChevronRight } from "lucide-react";
+import { BookOpen, Plus, ChevronRight } from "@/components/icons";
 import { createClient } from "@/lib/supabase/server";
 import { getUser } from "@/lib/auth/permissions";
 import { listMyPortals } from "@/lib/data/portals";
@@ -51,7 +51,7 @@ export default async function AccountPage() {
                     <Link
                       href={`/p/${portal.slug}`}
                       aria-label={`Open ${portal.name}`}
-                      className="group -mx-2 flex items-center gap-3 rounded-lg px-2 py-2.5 transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      className="group -mx-2 flex items-center gap-3 rounded-lg px-2 py-2.5 transition-colors hover:bg-muted focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                     >
                       <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-primary-soft text-primary" aria-hidden>
                         {portal.icon_path ? (

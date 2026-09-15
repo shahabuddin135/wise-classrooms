@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getPortalBySlug } from "@/lib/data/portals";
 import { getAssignmentDetail } from "@/lib/data/assignments";
-import { Paperclip, ChevronLeft, ClipboardList } from "lucide-react";
+import { Paperclip, ChevronLeft, ClipboardList } from "@/components/icons";
 import { publicAssetUrl } from "@/lib/storage-url";
 import { Button } from "@/components/ui/button";
 import { TopBar } from "@/components/ui/top-bar";
@@ -70,7 +70,7 @@ export default async function AssignmentPage({ params }: Props) {
             />
           ) : null}
           {assignment.xp_reward > 0 ? (
-            <span className="font-medium text-accent">+{assignment.xp_reward} XP</span>
+            <span className="font-medium text-primary">+{assignment.xp_reward} XP</span>
           ) : null}
         </div>
       </header>

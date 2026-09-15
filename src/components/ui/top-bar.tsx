@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { LayoutGrid } from "lucide-react";
+import { LayoutGrid } from "@/components/icons";
 import { getUser } from "@/lib/auth/permissions";
 import { isSuperAdmin } from "@/lib/auth/superadmin";
 import { getMyProfile } from "@/lib/data/profile";

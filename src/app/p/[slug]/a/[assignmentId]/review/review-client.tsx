@@ -2,7 +2,7 @@
 
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { CheckCircle2, XCircle, PencilLine, Pencil } from "lucide-react";
+import { CheckCircle2, XCircle, PencilLine, Pencil } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Textarea, Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";

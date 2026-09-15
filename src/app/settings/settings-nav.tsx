@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { User, Palette, ShieldAlert } from "lucide-react";
+import { User, Palette, ShieldAlert } from "@/components/icons";
 import { cn } from "@/lib/utils";
 
 const SECTIONS = [
@@ -16,7 +16,7 @@ export function SettingsNav() {
   const pathname = usePathname();
   return (
     <nav aria-label="Settings sections" className="mb-4 md:mb-0">
-      <ul className="flex gap-1 overflow-x-auto pb-1 [scrollbar-width:none] md:flex-col md:overflow-visible md:pb-0 [&::-webkit-scrollbar]:hidden">
+      <ul className="flex gap-1 overflow-x-auto pb-1 scrollbar-none md:flex-col md:overflow-visible md:pb-0 [&::-webkit-scrollbar]:hidden">
         {SECTIONS.map(({ href, label, Icon }) => {
           const active = pathname === href;
           return (

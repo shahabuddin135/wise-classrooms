@@ -2,7 +2,7 @@
 
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { ImagePlus, Loader2 } from "lucide-react";
+import { ImagePlus, Loader2 } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
@@ -63,7 +63,7 @@ export function ImageUpload({
   }
 
   const box =
-    shape === "wide" ? "aspect-[4/1] w-full rounded-xl"
+    shape === "wide" ? "aspect-4/1 w-full rounded-xl"
     : shape === "circle" ? "h-20 w-20 rounded-full"
     : "h-20 w-20 rounded-2xl";
 

@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { Search, Users, ArrowUpRight, Building2 } from "lucide-react";
+import { Search, Users, ArrowUpRight, Building2 } from "@/components/icons";
 import type { DevPortalRow } from "@/lib/data/developer";
 
 type Filter = "all" | "active" | "deleted" | "private";
@@ -49,7 +49,7 @@ export function PortalsExplorer({ portals }: { portals: DevPortalRow[] }) {
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search name, slug, owner…"
             aria-label="Search classes"
-            className="h-9 w-full rounded-full border bg-background pl-9 pr-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:w-72"
+            className="h-9 w-full rounded-full border bg-background pl-9 pr-3 text-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring sm:w-72"
           />
         </label>
       </div>

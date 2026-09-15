@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { BookOpen, Star, Settings2, Users, Eye } from "lucide-react";
+import { BookOpen, Star, Settings2, Users, Eye } from "@/components/icons";
 import { getPortalBySlug } from "@/lib/data/portals";
 import { getProgress, getUserBadges } from "@/lib/data/gamification";
 import { getPortalPokeBoard } from "@/lib/data/pokes";
@@ -226,7 +226,7 @@ export default async function PortalPage({ params }: Props) {
                 </div>
               ) : memberCount > 0 ? (
                 <div className="mt-3">
-                  <span className="inline-flex items-center gap-2 rounded-full border bg-card px-3 py-1.5 text-sm shadow-sm">
+                  <span className="inline-flex items-center gap-2 rounded-full border bg-card px-3 py-1.5 text-sm shadow-xs">
                     <Users className="h-4 w-4 text-muted-foreground" aria-hidden />
                     <span className="font-semibold">{memberCount}</span>
                     <span className="text-muted-foreground">{memberCount === 1 ? "member" : "members"}</span>

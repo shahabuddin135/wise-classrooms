@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Hand, Crown } from "lucide-react";
+import { Hand, Crown } from "@/components/icons";
 import { toast } from "@/components/ui/toast";
 import { pokeTeacherAction } from "@/lib/actions/pokes";
 import type { PokeTeacher } from "@/lib/data/pokes";
@@ -107,7 +107,7 @@ export function PokeBoard({
                 <p className="flex items-center gap-1.5 truncate font-medium">
                   {t.displayName}
                   {isLeader ? (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-accent/10 px-1.5 py-0.5 text-[11px] font-semibold text-accent">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-primary-soft px-1.5 py-0.5 text-[11px] font-semibold text-primary">
                       <Crown className="h-3 w-3" aria-hidden /> Most poked
                     </span>
                   ) : null}
@@ -122,7 +122,7 @@ export function PokeBoard({
                   onClick={() => poke(t)}
                   disabled={pending && busyId === t.userId}
                   aria-label={`Poke ${t.displayName}`}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-accent px-3.5 py-1.5 text-sm font-semibold text-accent-foreground shadow-elev1 transition-transform hover:brightness-105 active:scale-95 disabled:opacity-60"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-primary px-3.5 py-1.5 text-sm font-semibold text-primary-foreground shadow-elev1 transition-transform hover:brightness-105 active:scale-95 disabled:opacity-60"
                 >
                   <Hand className="h-4 w-4" aria-hidden /> Poke
                 </button>
