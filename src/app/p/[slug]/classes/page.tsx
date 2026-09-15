@@ -5,16 +5,21 @@ import {
   CalendarX2,
   CheckCircle2,
   ClipboardList,
+  EyeOff,
   Film,
   FolderOpen,
+  LayoutGrid,
+  ListChecks,
   Radio,
   type AppIcon,
 } from "@/components/icons";
-import { getSchedule, toSessionViews, classContentCounts } from "@/lib/data/schedule";
-import { annotateSchedule, type SessionPhase } from "@/lib/class-schedule";
+import { getSchedule, toSessionViews, classContentCounts, listClassSeries } from "@/lib/data/schedule";
+import { annotateSchedule, wasMoved, type SessionPhase } from "@/lib/class-schedule";
 import { portalHref } from "@/lib/portal-nav";
 import { PageHeader, Panel, EmptyState } from "@/components/shell/page-header";
 import { ClassCountdown } from "@/components/portal/class-countdown";
+import { ClassCalendar } from "@/components/schedule/class-calendar";
+import { ClassRowMenu, ScheduleToolbar, SeriesList } from "@/components/schedule/schedule-manager";
 import { LocalTime } from "@/components/ui/local-time";
 import { cn } from "@/lib/utils";
 import { portalContext } from "../portal-context";
@@ -32,7 +37,6 @@ const PHASE: Record<SessionPhase, { label: string; className: string; Icon: AppI
   upcoming: { label: "Upcoming", className: "bg-muted text-muted-foreground", Icon: CalendarClock },
   done: { label: "Held", className: "bg-muted text-muted-foreground", Icon: CheckCircle2 },
   cancelled: { label: "Cancelled", className: "bg-danger/10 text-danger", Icon: CalendarX2 },
-  rescheduled: { label: "Moved", className: "bg-warning/10 text-warning", Icon: CalendarClock },
 };
 
 const VIEWS = [
@@ -43,18 +47,26 @@ const VIEWS = [
 
 export default async function ClassesPage({ params, searchParams }: Props) {
   const { slug } = await params;
-  const rawView = (await searchParams).view;
-  const view = VIEWS.find((v) => v.id === rawView)?.id ?? "upcoming";
+  const sp = await searchParams;
+  const view = VIEWS.find((v) => v.id === sp.view)?.id ?? "upcoming";
+  const layout = sp.layout === "calendar" ? "calendar" : "list";
   const ctx = await portalContext(slug);
   const serverNow = Date.now();
+  const base = portalHref(slug, "classes");
 
-  const [schedule, counts] = await Promise.all([
+  const [schedule, counts, series] = await Promise.all([
     getSchedule(ctx.portal.id, ctx.isGhost),
     classContentCounts(ctx.portal.id, ctx.isGhost),
+    ctx.isAdmin ? listClassSeries(ctx.portal.id) : Promise.resolve([]),
   ]);
   const sessions = toSessionViews(schedule.sessions, schedule.settings);
   const annotated = annotateSchedule(sessions, serverNow);
   const tz = schedule.settings.timezone;
+  const settings = {
+    timezone: schedule.settings.timezone,
+    joinLeadMinutes: schedule.settings.joinLeadMinutes,
+    defaultMeetUrl: schedule.settings.defaultMeetUrl,
+  };
 
   const shown = annotated.filter((s) => {
     if (view === "all") return true;
@@ -64,12 +76,41 @@ export default async function ClassesPage({ params, searchParams }: Props) {
   // Past classes read most-recent first; upcoming read soonest first.
   if (view === "past") shown.reverse();
 
+  const href = (next: { view?: string; layout?: string }) => {
+    const q = new URLSearchParams();
+    const v = next.view ?? view;
+    const l = next.layout ?? layout;
+    if (v !== "upcoming") q.set("view", v);
+    if (l !== "list") q.set("layout", l);
+    const s = q.toString();
+    return s ? `${base}?${s}` : base;
+  };
+
+  const segmented = (items: { id: string; label: React.ReactNode; to: string; active: boolean }[], label: string) => (
+    <nav aria-label={label} className="inline-flex rounded-md bg-muted p-0.5">
+      {items.map((i) => (
+        <Link
+          key={i.id}
+          href={i.to}
+          aria-current={i.active ? "page" : undefined}
+          className={cn(
+            "inline-flex items-center gap-1 rounded px-2.5 py-1 text-[13px] font-medium transition-colors",
+            i.active ? "bg-card text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground"
+          )}
+        >
+          {i.label}
+        </Link>
+      ))}
+    </nav>
+  );
+
   return (
     <>
       <PageHeader
         crumbs={ctx.crumbs([{ label: "Classes" }])}
         title="Classes"
         description="Every class in the course, each with its own assignments, resources and recordings."
+        actions={ctx.isAdmin ? <ScheduleToolbar portalId={ctx.portal.id} settings={settings} /> : null}
       />
 
       {sessions.length > 0 ? (
@@ -79,7 +120,7 @@ export default async function ClassesPage({ params, searchParams }: Props) {
             sessions={sessions}
             joinLeadMinutes={schedule.settings.joinLeadMinutes}
             sourceTimeZone={tz}
-            classesHref={portalHref(slug, "classes")}
+            classesHref={base}
             isAdmin={ctx.isAdmin}
             compact
           />
@@ -89,32 +130,62 @@ export default async function ClassesPage({ params, searchParams }: Props) {
       <Panel
         title={`${annotated.length} class${annotated.length === 1 ? "" : "es"}`}
         actions={
-          <nav aria-label="Filter classes" className="inline-flex rounded-md bg-muted p-0.5">
-            {VIEWS.map((v) => (
-              <Link
-                key={v.id}
-                href={v.id === "upcoming" ? portalHref(slug, "classes") : `${portalHref(slug, "classes")}?view=${v.id}`}
-                aria-current={view === v.id ? "page" : undefined}
-                className={cn(
-                  "rounded px-2.5 py-1 text-[13px] font-medium transition-colors",
-                  view === v.id ? "bg-card text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground"
-                )}
-              >
-                {v.label}
-              </Link>
-            ))}
-          </nav>
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            {layout === "list"
+              ? segmented(
+                  VIEWS.map((v) => ({ id: v.id, label: v.label, to: href({ view: v.id }), active: view === v.id })),
+                  "Filter classes"
+                )
+              : null}
+            {segmented(
+              [
+                {
+                  id: "list",
+                  label: (
+                    <>
+                      <ListChecks className="size-3.5" aria-hidden />
+                      <span className="sr-only sm:not-sr-only">List</span>
+                    </>
+                  ),
+                  to: href({ layout: "list" }),
+                  active: layout === "list",
+                },
+                {
+                  id: "calendar",
+                  label: (
+                    <>
+                      <LayoutGrid className="size-3.5" aria-hidden />
+                      <span className="sr-only sm:not-sr-only">Calendar</span>
+                    </>
+                  ),
+                  to: href({ layout: "calendar" }),
+                  active: layout === "calendar",
+                },
+              ],
+              "Layout"
+            )}
+          </div>
         }
         bodyClassName="p-0"
       >
-        {shown.length === 0 ? (
+        {layout === "calendar" ? (
+          <ClassCalendar
+            sessions={sessions}
+            serverNow={serverNow}
+            sourceTimeZone={tz}
+            classesHref={base}
+            isAdmin={ctx.isAdmin}
+            portalId={ctx.portal.id}
+            settings={settings}
+          />
+        ) : shown.length === 0 ? (
           <EmptyState
             icon={<CalendarClock />}
             title={sessions.length === 0 ? "No classes scheduled yet" : view === "past" ? "No classes held yet" : "No upcoming classes"}
             description={
               sessions.length === 0
                 ? ctx.isAdmin
-                  ? "Schedule the course's classes and each one gets its own page for work and materials."
+                  ? "Add one class, or set up repeating classes for the whole term. Each class gets its own page for work and materials."
                   : "Your teacher hasn't scheduled classes yet."
                 : undefined
             }
@@ -124,6 +195,7 @@ export default async function ClassesPage({ params, searchParams }: Props) {
             {shown.map((s) => {
               const phase = PHASE[s.phase];
               const c = counts.get(s.id);
+              const moved = wasMoved(s);
               return (
                 <li key={s.id} className="group relative transition-colors hover:bg-accent/60">
                   <div className="flex items-center gap-3 px-4 py-3">
@@ -137,7 +209,7 @@ export default async function ClassesPage({ params, searchParams }: Props) {
                     </span>
                     <div className="min-w-0 flex-1">
                       <Link
-                        href={portalHref(slug, `classes/${s.id}`)}
+                        href={`${base}/${s.id}`}
                         className={cn(
                           "font-medium outline-none after:absolute after:inset-0 focus-visible:underline",
                           s.phase === "cancelled" && "text-muted-foreground line-through"
@@ -147,8 +219,20 @@ export default async function ClassesPage({ params, searchParams }: Props) {
                       </Link>
                       <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[12px] text-muted-foreground">
                         <LocalTime iso={s.starts_at} sourceTz={tz} />
+                        {moved && s.moved_from ? (
+                          <span className="text-warning">
+                            · moved from <LocalTime iso={s.moved_from} sourceTz={tz} style="date" />
+                          </span>
+                        ) : null}
                         {s.topic ? <span className="hidden truncate sm:inline">· {s.topic}</span> : null}
-                        {s.phase === "cancelled" && s.status_reason ? <span className="text-danger">· {s.status_reason}</span> : null}
+                        {(s.phase === "cancelled" || moved) && s.status_reason ? (
+                          <span className={s.phase === "cancelled" ? "text-danger" : "text-warning"}>· {s.status_reason}</span>
+                        ) : null}
+                        {!s.is_published ? (
+                          <span className="inline-flex items-center gap-1">
+                            · <EyeOff className="size-3" aria-hidden /> Hidden
+                          </span>
+                        ) : null}
                       </p>
                     </div>
                     <div className="hidden shrink-0 items-center gap-3 text-[12px] text-muted-foreground md:flex">
@@ -171,6 +255,11 @@ export default async function ClassesPage({ params, searchParams }: Props) {
                     <span className={cn("inline-flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-semibold", phase.className)}>
                       <phase.Icon className="size-3" aria-hidden /> {phase.label}
                     </span>
+                    {ctx.isAdmin ? (
+                      <div className="relative z-10">
+                        <ClassRowMenu portalId={ctx.portal.id} session={s} settings={settings} />
+                      </div>
+                    ) : null}
                   </div>
                 </li>
               );
@@ -178,6 +267,12 @@ export default async function ClassesPage({ params, searchParams }: Props) {
           </ul>
         )}
       </Panel>
+
+      {ctx.isAdmin && series.length > 0 ? (
+        <Panel title="Repeating classes" description="Edit a series to re-time its future classes" className="mt-4" bodyClassName="p-0">
+          <SeriesList portalId={ctx.portal.id} settings={settings} series={series} />
+        </Panel>
+      ) : null}
     </>
   );
 }

@@ -6,6 +6,7 @@ import { publicAssetUrl } from "@/lib/storage-url";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { PortalSidebar, type SidebarPortal } from "@/components/shell/portal-sidebar";
 import { AppTopbar } from "@/components/shell/app-topbar";
+import { ScheduleLive } from "@/components/schedule/schedule-live";
 
 type Props = { children: React.ReactNode; params: Promise<{ slug: string }> };
 
@@ -63,6 +64,8 @@ export default async function PortalLayout({ children, params }: Props) {
       />
       <SidebarInset className="min-w-0">
         <AppTopbar signInNext={`/p/${slug}`} />
+        {/* Members get live schedule changes; visitors see them on their next visit. */}
+        {activeMember || isAdmin ? <ScheduleLive portalId={portal.id} /> : null}
         <main id="portal-main" className="mx-auto w-full max-w-6xl flex-1 px-4 py-5 sm:px-6 sm:py-7">
           {children}
         </main>

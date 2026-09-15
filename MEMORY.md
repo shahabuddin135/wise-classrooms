@@ -244,6 +244,12 @@ content:
       by: "{DEV_LEAD}"
       rationale: "Students struggled with formats, but every accepted format is an attack surface: DOCX is a ZIP (bombs, traversal, macros, embedded OLE), PDF can carry JavaScript and launch actions, Markdown can carry HTML and tracking images. Inspecting the declared sizes of a ZIP's central directory refuses a bomb without expanding it. Attachment-only serving contains whatever a byte scan cannot see (compressed PDF object streams)."
 
+    - id: D34
+      date: 2026-09-16
+      decision: "REPLACES the D19/D20 scheduler. Recurring classes are class_series rows (RRULE subset + IANA zone) whose occurrences are real class_sessions. Editing a series changes only future, scheduled, never-hand-edited classes; a class with work attached is never deleted by a series edit. Moving a class requires a reason and keeps moved_from. A moved class is a normal class at its new time (it can be next, live and joined). Calendars lay out days in the viewer's zone; class times are entered in the classroom's zone."
+      by: "{DEV_LEAD}"
+      rationale: "Content attaches to classes (D28), so occurrences must be rows, and a rule edit must never silently delete a class students have work in. Fixing the wall-clock time in a named zone is the only way a weekly class survives a DST change. The earlier model made 'rescheduled' a dead end — a moved class vanished from the countdown."
+
   resolved_open_questions:
     - "OQ1 (structure doc absent) — RESOLVED: slc_universal_structure.md provided; layout reconciled per D18."
     - "OQ2 (class-code format) — RESOLVED by D16."

@@ -729,6 +729,9 @@ export interface Database {
           updated_by: string | null;
           created_at: string;
           updated_at: string;
+          series_id: string | null;
+          series_slot: string | null;
+          detached: boolean;
         };
         Insert: {
           id?: string;
@@ -747,8 +750,43 @@ export interface Database {
           live_notified_at?: string | null;
           created_by: string;
           updated_by?: string | null;
+          series_id?: string | null;
+          series_slot?: string | null;
+          detached?: boolean;
         };
         Update: Partial<Omit<Database["public"]["Tables"]["class_sessions"]["Insert"], "portal_id" | "created_by">>;
+        Relationships: [];
+      };
+      class_series: {
+        Row: {
+          id: string;
+          portal_id: string;
+          title_prefix: string;
+          rrule: string;
+          start_date: string;
+          start_time: string;
+          duration_minutes: number;
+          timezone: string;
+          meet_url: string | null;
+          created_by: string;
+          updated_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          portal_id: string;
+          title_prefix?: string;
+          rrule: string;
+          start_date: string;
+          start_time: string;
+          duration_minutes?: number;
+          timezone: string;
+          meet_url?: string | null;
+          created_by: string;
+          updated_by?: string | null;
+        };
+        Update: Partial<Omit<Database["public"]["Tables"]["class_series"]["Insert"], "portal_id" | "created_by">>;
         Relationships: [];
       };
     };

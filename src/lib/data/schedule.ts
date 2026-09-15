@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { Database } from "@/lib/supabase/database.types";
 import { DEFAULT_JOIN_LEAD_MINUTES, type ClassSessionView } from "@/lib/class-schedule";
+import { describeRule, parseRule } from "@/lib/schedule/recurrence";
 import { listAssignments } from "./assignments";
 import { listMedia, listResources } from "./content";
 
@@ -103,8 +104,47 @@ export function toSessionViews(
     is_published: s.is_published,
     meet_url: s.meet_url,
     resolvedMeetUrl: effectiveMeetUrl(s, settings),
+    // Absent until migration 0023 is applied.
+    series_id: s.series_id ?? null,
+    detached: s.detached ?? false,
   }));
 }
+
+export type ClassSeriesRow = Database["public"]["Tables"]["class_series"]["Row"];
+export type ClassSeriesView = ClassSeriesRow & { summary: string; classCount: number };
+
+/**
+ * A portal's recurring series, with a readable summary. Returns [] before
+ * migration 0023 exists, so the classes page keeps working either way.
+ */
+export const listClassSeries = cache(async (portalId: string): Promise<ClassSeriesView[]> => {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("class_series")
+    .select("*")
+    .eq("portal_id", portalId)
+    .order("created_at", { ascending: true })
+    .returns<ClassSeriesRow[]>();
+  if (error || !data?.length) return [];
+  const { data: counts } = await supabase
+    .from("class_sessions")
+    .select("series_id")
+    .eq("portal_id", portalId)
+    .not("series_id", "is", null)
+    .returns<{ series_id: string }[]>();
+  const byId = new Map<string, number>();
+  for (const c of counts ?? []) byId.set(c.series_id, (byId.get(c.series_id) ?? 0) + 1);
+  return data.map((row) => {
+    const rule = parseRule(row.rrule);
+    const time = row.start_time.slice(0, 5);
+    return {
+      ...row,
+      start_time: time,
+      summary: rule.ok ? describeRule(rule.value, time) : row.rrule,
+      classCount: byId.get(row.id) ?? 0,
+    };
+  });
+});
 
 /**
  * One class and everything attached to it (BE-P8-03) — what a class page reads.

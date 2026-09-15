@@ -7,6 +7,7 @@ import { ClassCountdown } from "@/components/portal/class-countdown";
 import { AssignmentList } from "@/components/content/assignment-list";
 import { MediaGrid, ResourceGrid } from "@/components/content/library-grid";
 import { NewContentMenu } from "@/components/content/content-sheet";
+import { ClassRowMenu } from "@/components/schedule/schedule-manager";
 import { portalContext } from "../../portal-context";
 
 type Props = { params: Promise<{ slug: string; classId: string }> };
@@ -51,7 +52,19 @@ export default async function ClassPage({ params }: Props) {
         crumbs={ctx.crumbs([{ label: "Classes", href: portalHref(slug, "classes") }, { label: session.title }])}
         title={session.title}
         description={session.topic}
-        actions={ctx.isAdmin ? <NewContentMenu portalId={ctx.portal.id} classes={classes} defaultClassId={session.id} /> : null}
+        actions={
+          ctx.isAdmin ? (
+            <>
+              <NewContentMenu portalId={ctx.portal.id} classes={classes} defaultClassId={session.id} />
+              <ClassRowMenu
+                portalId={ctx.portal.id}
+                session={sessions.find((x) => x.id === session.id)!}
+                settings={{ timezone: settings.timezone, joinLeadMinutes: settings.joinLeadMinutes, defaultMeetUrl: settings.defaultMeetUrl }}
+                afterDeleteHref={portalHref(slug, "classes")}
+              />
+            </>
+          ) : null
+        }
       />
 
       <div className="space-y-4">

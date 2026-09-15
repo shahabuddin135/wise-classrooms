@@ -19,6 +19,7 @@ export type ClassSessionLike = {
   duration_minutes: number;
   status: ClassSessionStatus;
   meet_url?: string | null;
+  moved_from?: string | null;
 };
 
 /**
@@ -34,6 +35,9 @@ export type ClassSessionView = ClassSessionLike & {
   moved_from: string | null;
   is_published: boolean;
   resolvedMeetUrl: string | null;
+  series_id: string | null;
+  /** Changed by hand, so its series no longer re-times it. */
+  detached: boolean;
 };
 
 /**
@@ -43,9 +47,13 @@ export type ClassSessionView = ClassSessionLike & {
  *   next        — the soonest one still to come (exactly one per schedule)
  *   upcoming    — later than "next"
  *   cancelled   — called off; the slot stays visible with its reason
- *   rescheduled — moved; `moved_from` records where it used to be
+ *
+ * A MOVED class (status "rescheduled") has no phase of its own: it still
+ * happens, at its new time, so the clock decides as for any other class and
+ * `wasMoved` says whether to show where it used to be. (It was once its own
+ * phase, which meant a moved class could never be "next" or joined.)
  */
-export type SessionPhase = "done" | "live" | "next" | "upcoming" | "cancelled" | "rescheduled";
+export type SessionPhase = "done" | "live" | "next" | "upcoming" | "cancelled";
 
 /** Minutes the Join button stays usable after a class was due to end. */
 export const JOIN_GRACE_MINUTES = 20;
@@ -68,7 +76,6 @@ export function endMs(session: ClassSessionLike): number {
  */
 export function sessionPhase(session: ClassSessionLike, now: number): Exclude<SessionPhase, "next"> {
   if (session.status === "cancelled") return "cancelled";
-  if (session.status === "rescheduled") return "rescheduled";
   if (session.status === "completed") return "done";
 
   const start = startMs(session);
@@ -84,10 +91,21 @@ export function isJoinable(
   now: number,
   leadMinutes: number = DEFAULT_JOIN_LEAD_MINUTES
 ): boolean {
-  if (session.status === "cancelled" || session.status === "rescheduled") return false;
+  if (session.status === "cancelled" || session.status === "completed") return false;
   const start = startMs(session);
   if (!Number.isFinite(start)) return false;
   return now >= start - leadMinutes * MINUTE && now <= endMs(session) + JOIN_GRACE_MINUTES * MINUTE;
+}
+
+/**
+ * Whether to show a class as moved. Requires a real earlier slot: a row whose
+ * moved_from equals its own start time (possible in data entered by hand) was
+ * never actually moved.
+ */
+export function wasMoved(session: ClassSessionLike): boolean {
+  if (session.status !== "rescheduled" || !session.moved_from) return false;
+  const from = Date.parse(session.moved_from);
+  return Number.isFinite(from) && from !== startMs(session);
 }
 
 /** The moment the Join button unlocks for a session. */
@@ -106,8 +124,8 @@ export type AnnotatedSession<T extends ClassSessionLike> = T & {
 
 /**
  * Sort a schedule chronologically and tag each entry with its live phase.
- * Cancelled and rescheduled sessions keep their slot (they're part of the story)
- * but are never eligible to become "next".
+ * Cancelled sessions keep their slot (they're part of the story) but are never
+ * eligible to become "next"; moved ones are just classes at their new time.
  */
 export function annotateSchedule<T extends ClassSessionLike>(
   sessions: T[],
