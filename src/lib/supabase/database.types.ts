@@ -177,6 +177,7 @@ export interface Database {
           default_meet_url: string | null;
           class_join_lead_minutes: number;
           class_timezone: string | null;
+          course_intro_md: string | null;
           deleted_at: string | null;
           created_at: string;
           updated_at: string;
@@ -199,6 +200,7 @@ export interface Database {
           default_meet_url?: string | null;
           class_join_lead_minutes?: number;
           class_timezone?: string | null;
+          course_intro_md?: string | null;
           deleted_at?: string | null;
           created_at?: string;
           updated_at?: string;
@@ -732,6 +734,7 @@ export interface Database {
           series_id: string | null;
           series_slot: string | null;
           detached: boolean;
+          module_id: string | null;
         };
         Insert: {
           id?: string;
@@ -753,8 +756,39 @@ export interface Database {
           series_id?: string | null;
           series_slot?: string | null;
           detached?: boolean;
+          module_id?: string | null;
         };
         Update: Partial<Omit<Database["public"]["Tables"]["class_sessions"]["Insert"], "portal_id" | "created_by">>;
+        Relationships: [];
+      };
+      course_modules: {
+        Row: {
+          id: string;
+          portal_id: string;
+          position: number;
+          title: string;
+          summary: string | null;
+          body_md: string;
+          outcomes: string[];
+          is_published: boolean;
+          created_by: string;
+          updated_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          portal_id: string;
+          position?: number;
+          title: string;
+          summary?: string | null;
+          body_md?: string;
+          outcomes?: string[];
+          is_published?: boolean;
+          created_by: string;
+          updated_by?: string | null;
+        };
+        Update: Partial<Omit<Database["public"]["Tables"]["course_modules"]["Insert"], "portal_id" | "created_by">>;
         Relationships: [];
       };
       class_series: {

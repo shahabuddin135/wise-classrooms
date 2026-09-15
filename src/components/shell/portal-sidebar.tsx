@@ -52,6 +52,7 @@ import { cn } from "@/lib/utils";
 
 const ICONS: Record<PortalSectionKey, AppIcon> = {
   overview: Home,
+  course: BookOpen,
   classes: CalendarClock,
   assignments: ClipboardList,
   announcements: Megaphone,

@@ -8,6 +8,7 @@
 
 export type PortalSectionKey =
   | "overview"
+  | "course"
   | "classes"
   | "assignments"
   | "announcements"
@@ -35,6 +36,7 @@ export const PORTAL_NAV: PortalNavGroup[] = [
     label: "Classroom",
     items: [
       { key: "overview", label: "Overview", segment: "", audience: "everyone", hint: "What's next, what's due, and what's new" },
+      { key: "course", label: "Course", segment: "course", audience: "everyone", hint: "What the course covers, module by module" },
       { key: "classes", label: "Classes", segment: "classes", audience: "everyone", hint: "Every class, with its own work and materials" },
       { key: "assignments", label: "Assignments", segment: "assignments", audience: "everyone", hint: "Work to submit, due dates and feedback" },
       { key: "announcements", label: "Announcements", segment: "announcements", audience: "everyone", hint: "Notices from your teachers" },
