@@ -25,6 +25,7 @@ content:
     - { phase: 5, name: "Gamification", dir: "phases/phase-5/", tasks: 8, estimate: 360 }
     - { phase: 6, name: "Admin, Audit & Notifications", dir: "phases/phase-6/", tasks: 5, estimate: 180 }
     - { phase: 7, name: "Hardening", dir: "phases/phase-7/", tasks: 7, estimate: 465 }
+    - { phase: 8, name: "Cleanup + Class Containers (R2)", dir: "phases/phase-8/", tasks: 4, estimate: 240 }
 
   all_tasks:
     # Phase 0 — Foundations
@@ -87,5 +88,11 @@ content:
     - { id: BE-P7-05, status: done, file: "phases/phase-7/BE-P7-05_seed_demo.md", title: "Seed script: AI Summer Camp — Batch 4 demo portal" }
     - { id: BE-P7-06, status: done, file: "phases/phase-7/BE-P7-06_docs_readme.md", title: "README + setup/migrations/seed/deploy/RLS/file docs" }
     - { id: BE-P7-07, status: done, file: "phases/phase-7/BE-P7-07_e2e_backend.md", title: "E2E backend happy path test" }
+    # Phase 8 - Cleanup + Class Containers (Release 2; roadmap in plan/release_2_roadmap.md)
+    # P9-P14 get task files when each phase starts, so no task describes work a later phase has since changed.
+    - { id: BE-P8-01, status: done, file: "phases/phase-8/BE-P8-01_remove_broken_scheduler.md", title: "Remove scheduler panel, weekly generator, schedule actions; keep class_sessions data + countdown" }
+    - { id: BE-P8-02, status: done, file: "phases/phase-8/BE-P8-02_class_content_migration.md", title: "0021: class_session_id + composite same-portal FK + SET NULL (col) on delete" }
+    - { id: BE-P8-03, status: done, file: "phases/phase-8/BE-P8-03_class_scoped_reads_actions.md", title: "ClassScope on list queries + getClassWithContent + setContentClassAction" }
+    - { id: BE-P8-04, status: done, file: "phases/phase-8/BE-P8-04_integrity_verification.md", title: "Apply 0001-0021 in Postgres; prove cross-portal rejection + detach-on-delete" }
 @end
 ```

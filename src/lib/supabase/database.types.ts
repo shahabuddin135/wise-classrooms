@@ -295,6 +295,7 @@ export interface Database {
           status: ContentStatus;
           sort_order: number;
           created_by: string;
+          class_session_id: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -312,8 +313,10 @@ export interface Database {
           status?: ContentStatus;
           sort_order?: number;
           created_by: string;
+          class_session_id?: string | null;
         };
         Update: {
+          class_session_id?: string | null;
           title?: string;
           description?: string | null;
           resource_type?: ResourceType;
@@ -341,6 +344,7 @@ export interface Database {
           status: ContentStatus;
           sort_order: number;
           created_by: string;
+          class_session_id: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -357,8 +361,10 @@ export interface Database {
           status?: ContentStatus;
           sort_order?: number;
           created_by: string;
+          class_session_id?: string | null;
         };
         Update: {
+          class_session_id?: string | null;
           title?: string;
           caption?: string | null;
           media_type?: MediaType;
@@ -388,6 +394,7 @@ export interface Database {
           early_deadline_at: string | null;
           status: AssignmentStatus;
           created_by: string;
+          class_session_id: string | null;
           updated_by: string | null;
           published_at: string | null;
           due_reminded_at: string | null;
@@ -410,11 +417,13 @@ export interface Database {
           early_deadline_at?: string | null;
           status?: AssignmentStatus;
           created_by: string;
+          class_session_id?: string | null;
           updated_by?: string | null;
           published_at?: string | null;
           due_reminded_at?: string | null;
         };
         Update: {
+          class_session_id?: string | null;
           title?: string;
           summary?: string | null;
           instructions?: string | null;

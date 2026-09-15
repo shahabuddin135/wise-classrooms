@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getUser } from "@/lib/auth/permissions";
 import type { Database, SubmissionStatus } from "@/lib/supabase/database.types";
+import { applyClassScope, type ClassScope } from "./class-scope";
 
 export type Assignment = Database["public"]["Tables"]["assignments"]["Row"];
 export type AssignmentAttachment =
@@ -19,10 +20,16 @@ export type AssignmentListItem = {
 
 /** List assignments (RLS-gated) with the caller's submission status per item.
  *  `ghost` = a developer viewing a class they're not in: read via the admin
- *  client, published only, and skip the (nonexistent) submission lookup. */
-export async function listAssignments(portalId: string, ghost = false): Promise<AssignmentListItem[]> {
+ *  client, published only, and skip the (nonexistent) submission lookup.
+ *  `scope` narrows to one class or to portal-wide items (see class-scope.ts);
+ *  omitted, it returns everything, as it always has. */
+export async function listAssignments(
+  portalId: string,
+  ghost = false,
+  scope?: ClassScope
+): Promise<AssignmentListItem[]> {
   const supabase = ghost ? createAdminClient() : await createClient();
-  let q = supabase.from("assignments").select("*").eq("portal_id", portalId);
+  let q = applyClassScope(supabase.from("assignments").select("*").eq("portal_id", portalId), scope);
   if (ghost) q = q.eq("status", "published");
   const { data: assignments } = await q
     .order("created_at", { ascending: false })

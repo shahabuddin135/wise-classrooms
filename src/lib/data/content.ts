@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { Database } from "@/lib/supabase/database.types";
+import { applyClassScope, type ClassScope } from "./class-scope";
 
 // `ghost` = a developer viewing a class they're not a member of. RLS would hide
 // a private class's content from them, so we read via the admin client and keep
@@ -29,9 +30,13 @@ export async function listAnnouncements(portalId: string, ghost = false): Promis
   return data ?? [];
 }
 
-export async function listResources(portalId: string, ghost = false): Promise<Resource[]> {
+export async function listResources(
+  portalId: string,
+  ghost = false,
+  scope?: ClassScope
+): Promise<Resource[]> {
   const supabase = await reader(ghost);
-  let q = supabase.from("resources").select("*").eq("portal_id", portalId);
+  let q = applyClassScope(supabase.from("resources").select("*").eq("portal_id", portalId), scope);
   if (ghost) q = q.eq("status", "published");
   const { data } = await q
     .order("sort_order", { ascending: true })
@@ -40,9 +45,13 @@ export async function listResources(portalId: string, ghost = false): Promise<Re
   return data ?? [];
 }
 
-export async function listMedia(portalId: string, ghost = false): Promise<MediaItem[]> {
+export async function listMedia(
+  portalId: string,
+  ghost = false,
+  scope?: ClassScope
+): Promise<MediaItem[]> {
   const supabase = await reader(ghost);
-  let q = supabase.from("media_items").select("*").eq("portal_id", portalId);
+  let q = applyClassScope(supabase.from("media_items").select("*").eq("portal_id", portalId), scope);
   if (ghost) q = q.eq("status", "published");
   const { data } = await q
     .order("sort_order", { ascending: true })

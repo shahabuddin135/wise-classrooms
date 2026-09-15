@@ -17,7 +17,9 @@ D16 class-code format · D17 Early Bird offset · D18 structure reconciliation �
 **D19 class schedule as one table** · **D20 derived roadmap phases** ·
 **D21 ntfy push (extends D14)** · **D22 multi-provider embeds (extends D13)** ·
 D23 notification routing · **D24 push reverted to in-app only** ·
-**D25 dashboard design system** · **D26 settings split + gated deletion**.
+**D25 dashboard design system** · **D26 settings split + gated deletion** ·
+**D27 Release 2 scope unlock** · **D28 classes as content containers** ·
+**D29 R2 dependency order**.
 
 ## ASSUMPTIONS
 
@@ -199,6 +201,24 @@ content:
       decision: "Account settings live at /settings/{profile,appearance,account} behind a section rail, not stacked on /me. Account deletion requires four separate intentions: navigating to the account page, expanding the section, typing your own email exactly, and passing the recent-reauth check."
       by: "{OWNER}"
       rationale: "Deletion was a red button one scroll below the class list, guarded only by a native confirm() — the dialog people dismiss reflexively. Deletion is the single irreversible action in the app and should cost more than a mis-tap; everything else stays fast. /me is now only the class dashboard."
+
+    - id: D27
+      date: 2026-09-15
+      decision: "SCOPE UNLOCK for Release 2 (P8–P14, plan/release_2_roadmap.md): class containers, speed + caching, secure md/docx/pdf submissions, a recurrence-aware scheduler + calendar, search with suggestions/history, a course catalogue, and a course assistant with a self-updating knowledge index. Supersedes the D19/D20 scheduler UI, which is removed; the class_sessions table and its data are kept and built upon."
+      by: "{OWNER}"
+      rationale: "Owner's brief. Content had grown past what a single flat feed can hold, and the first scheduler did not hold up in use. The assistant does not grade or mark work, so the CONTEXT 'AI grading' non-goal is respected; P14 guardrails make that explicit."
+
+    - id: D28
+      date: 2026-09-15
+      decision: "A class (class_sessions row) is the optional parent of assignments, resources and media via nullable class_session_id. NULL means portal-wide. The FK is composite on (portal_id, class_session_id) with ON DELETE SET NULL (class_session_id). Announcements stay portal-wide. Existing list queries gain an optional ClassScope (undefined = all, null = portal-wide, id = one class) instead of a parallel set of class queries."
+      by: "{DEV_LEAD}"
+      rationale: "The composite FK makes cross-portal attachment impossible in Postgres itself, satisfying the hard rule that one portal's content is never reachable through another's IDs without trusting app code. SET NULL on the one column means deleting a class can never delete student-facing work (a bare SET NULL would try to null portal_id and fail). Nullable + default-unscoped means every pre-R2 row and caller keeps working unchanged. Verified by applying 0001–0021 to a real Postgres."
+
+    - id: D29
+      date: 2026-09-15
+      decision: "R2 is built in dependency order: P8 class model → P9 cache + optimistic UI → (P10 submissions | P11 scheduler | P12 search) → P13 catalogue → P14 assistant. Task files for a phase are written when that phase starts, not in advance."
+      by: "{DEV_LEAD}"
+      rationale: "The UI lag has a specific root cause — one useTransition per board so a single click disables every row, zero optimistic state, full router.refresh() after each mutation, and Next.js dispatching a client's server actions serially. The fix's cache tags must be keyed on portal AND class, so fixing it before P8 would mean rebuilding it. Search defines the index the assistant chunks from, and the catalogue supplies the structure it explains. Writing tasks per phase at start keeps them from describing work an earlier phase has since changed."
 
   resolved_open_questions:
     - "OQ1 (structure doc absent) — RESOLVED: slc_universal_structure.md provided; layout reconciled per D18."

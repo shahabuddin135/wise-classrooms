@@ -2,6 +2,8 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { Database } from "@/lib/supabase/database.types";
 import { DEFAULT_JOIN_LEAD_MINUTES, type ClassSessionView } from "@/lib/class-schedule";
+import { listAssignments } from "./assignments";
+import { listMedia, listResources } from "./content";
 
 export type ClassSession = Database["public"]["Tables"]["class_sessions"]["Row"];
 
@@ -101,4 +103,43 @@ export function toSessionViews(
     meet_url: s.meet_url,
     resolvedMeetUrl: effectiveMeetUrl(s, settings),
   }));
+}
+
+/**
+ * One class and everything attached to it (BE-P8-03) — what a class page reads.
+ *
+ * Returns null when the class doesn't exist *in this portal*: the portal_id
+ * filter means a class id lifted from another portal resolves to nothing rather
+ * than to that portal's class. RLS already hides unpublished classes from
+ * students; this adds the cross-portal guarantee at the query level too.
+ *
+ * The three lists reuse the portal-wide queries with a class scope, so a class
+ * page renders the exact same row shapes as the portal page does.
+ */
+export async function getClassWithContent(portalId: string, classId: string, ghost = false) {
+  const supabase = await reader(ghost);
+  let q = supabase
+    .from("class_sessions")
+    .select("*")
+    .eq("portal_id", portalId)
+    .eq("id", classId);
+  if (ghost) q = q.eq("is_published", true);
+  const { data: session } = await q.maybeSingle<ClassSession>();
+  if (!session) return null;
+
+  const [settings, assignments, resources, media] = await Promise.all([
+    getClassSettings(portalId, ghost),
+    listAssignments(portalId, ghost, classId),
+    listResources(portalId, ghost, classId),
+    listMedia(portalId, ghost, classId),
+  ]);
+
+  return {
+    session,
+    view: toSessionViews([session], settings)[0]!,
+    settings,
+    assignments,
+    resources,
+    media,
+  };
 }

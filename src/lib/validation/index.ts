@@ -7,7 +7,7 @@ export * from "./portal";
 export * from "./content";
 export * from "./assignments";
 export * from "./gamification";
-export * from "./schedule";
+export * from "./class-content";
 
 /**
  * Validate input against a schema, throwing a typed VALIDATION_ERROR (422) with
