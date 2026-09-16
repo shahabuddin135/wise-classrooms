@@ -21,6 +21,8 @@ import { ClassCountdown } from "@/components/portal/class-countdown";
 import { ClassCalendar } from "@/components/schedule/class-calendar";
 import { ClassRowMenu, ScheduleToolbar, SeriesList } from "@/components/schedule/schedule-manager";
 import { LocalTime } from "@/components/ui/local-time";
+import { ToneBadge } from "@/components/ui/tone";
+import { KIND_TONE } from "@/lib/ui/tones";
 import { cn } from "@/lib/utils";
 import { portalContext } from "../portal-context";
 
@@ -31,12 +33,17 @@ type Props = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
 
-const PHASE: Record<SessionPhase, { label: string; className: string; Icon: AppIcon }> = {
-  live: { label: "Live now", className: "bg-danger/10 text-danger", Icon: Radio },
-  next: { label: "Up next", className: "bg-primary-soft text-primary", Icon: CalendarClock },
-  upcoming: { label: "Upcoming", className: "bg-muted text-muted-foreground", Icon: CalendarClock },
-  done: { label: "Held", className: "bg-muted text-muted-foreground", Icon: CheckCircle2 },
-  cancelled: { label: "Cancelled", className: "bg-danger/10 text-danger", Icon: CalendarX2 },
+/**
+ * A class's phase, as a word, an icon and a colour. The colour also marks the
+ * number tile and the row's edge, so the live and next classes stand out of a
+ * term's worth of rows without reading any of them.
+ */
+const PHASE: Record<SessionPhase, { label: string; tone: string; solid: boolean; Icon: AppIcon }> = {
+  live: { label: "Live now", tone: "tone-29", solid: true, Icon: Radio },
+  next: { label: "Up next", tone: KIND_TONE.class, solid: true, Icon: CalendarClock },
+  upcoming: { label: "Upcoming", tone: KIND_TONE.class, solid: false, Icon: CalendarClock },
+  done: { label: "Held", tone: "tone-150", solid: false, Icon: CheckCircle2 },
+  cancelled: { label: "Cancelled", tone: "tone-29 tone-quiet", solid: false, Icon: CalendarX2 },
 };
 
 const VIEWS = [
@@ -108,6 +115,7 @@ export default async function ClassesPage({ params, searchParams }: Props) {
     <>
       <PageHeader
         crumbs={ctx.crumbs([{ label: "Classes" }])}
+        section="classes"
         title="Classes"
         description="Every class in the course, each with its own assignments, resources and recordings."
         actions={
@@ -191,6 +199,7 @@ export default async function ClassesPage({ params, searchParams }: Props) {
         ) : shown.length === 0 ? (
           <EmptyState
             icon={<CalendarClock />}
+            tone={KIND_TONE.class}
             title={sessions.length === 0 ? "No classes scheduled yet" : view === "past" ? "No classes held yet" : "No upcoming classes"}
             description={
               sessions.length === 0
@@ -207,12 +216,19 @@ export default async function ClassesPage({ params, searchParams }: Props) {
               const c = counts.get(s.id);
               const moved = wasMoved(s);
               return (
-                <li key={s.id} className="group relative transition-colors hover:bg-accent/60">
+                <li
+                  key={s.id}
+                  className={cn(
+                    phase.tone,
+                    "group relative border-l-[3px] transition-colors hover:bg-tone-soft/40",
+                    phase.solid ? "border-l-tone-fill bg-tone-soft/30" : "border-l-transparent"
+                  )}
+                >
                   <div className="flex items-center gap-3 px-4 py-3">
                     <span
                       className={cn(
-                        "tabular flex size-9 shrink-0 items-center justify-center rounded-md border text-[13px] font-semibold",
-                        s.phase === "next" || s.phase === "live" ? "border-primary/40 bg-primary-soft text-primary" : "bg-card text-muted-foreground"
+                        "tabular flex size-9 shrink-0 items-center justify-center rounded-md text-[13px] font-bold",
+                        phase.solid ? "bg-tone-fill text-tone-on-fill" : s.phase === "done" ? "bg-tone-soft text-tone" : "border bg-card text-tone"
                       )}
                     >
                       {s.index}
@@ -247,24 +263,27 @@ export default async function ClassesPage({ params, searchParams }: Props) {
                     </div>
                     <div className="hidden shrink-0 items-center gap-3 text-[12px] text-muted-foreground md:flex">
                       {c?.assignments ? (
-                        <span className="inline-flex items-center gap-1" title="Assignments">
-                          <ClipboardList className="size-3.5" aria-hidden /> {c.assignments}
-                        </span>
+                        <ToneBadge tone={KIND_TONE.assignment} icon={ClipboardList}>
+                          <span className="sr-only">Assignments: </span>
+                          {c.assignments}
+                        </ToneBadge>
                       ) : null}
                       {c?.resources ? (
-                        <span className="inline-flex items-center gap-1" title="Resources">
-                          <FolderOpen className="size-3.5" aria-hidden /> {c.resources}
-                        </span>
+                        <ToneBadge tone={KIND_TONE.resource} icon={FolderOpen}>
+                          <span className="sr-only">Resources: </span>
+                          {c.resources}
+                        </ToneBadge>
                       ) : null}
                       {c?.media ? (
-                        <span className="inline-flex items-center gap-1" title="Media">
-                          <Film className="size-3.5" aria-hidden /> {c.media}
-                        </span>
+                        <ToneBadge tone={KIND_TONE.media} icon={Film}>
+                          <span className="sr-only">Media: </span>
+                          {c.media}
+                        </ToneBadge>
                       ) : null}
                     </div>
-                    <span className={cn("inline-flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-semibold", phase.className)}>
-                      <phase.Icon className="size-3" aria-hidden /> {phase.label}
-                    </span>
+                    <ToneBadge tone={phase.tone} icon={phase.Icon} solid={phase.solid} className="shrink-0">
+                      {phase.label}
+                    </ToneBadge>
                     {ctx.isAdmin ? (
                       <div className="relative z-10">
                         <ClassRowMenu portalId={ctx.portal.id} session={s} settings={settings} />
@@ -279,7 +298,14 @@ export default async function ClassesPage({ params, searchParams }: Props) {
       </Panel>
 
       {ctx.isAdmin && series.length > 0 ? (
-        <Panel title="Repeating classes" description="Edit a series to re-time its future classes" className="mt-4" bodyClassName="p-0">
+        <Panel
+          title="Repeating classes"
+          description="Edit a series to re-time its future classes"
+          tone={KIND_TONE.class}
+          icon={CalendarClock}
+          className="mt-4"
+          bodyClassName="p-0"
+        >
           <SeriesList portalId={ctx.portal.id} settings={settings} series={series} />
         </Panel>
       ) : null}

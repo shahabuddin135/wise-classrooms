@@ -27,6 +27,7 @@ export default async function MembersPage({ params }: Props) {
     <div className="mx-auto max-w-4xl">
       <PageHeader
         crumbs={ctx.crumbs([{ label: "Members" }])}
+        section="members"
         title="Members"
         description="Students and teachers in this class, and how new people get in."
       />

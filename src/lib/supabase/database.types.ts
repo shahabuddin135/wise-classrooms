@@ -967,7 +967,7 @@ export interface Database {
       search_portal: {
         Args: { p_portal: string; p_query: string; p_limit?: number };
         Returns: {
-          kind: "class" | "assignment" | "announcement" | "resource" | "media";
+          kind: "class" | "assignment" | "announcement" | "resource" | "media" | "module" | "lesson";
           source_id: string;
           class_session_id: string | null;
           title: string;

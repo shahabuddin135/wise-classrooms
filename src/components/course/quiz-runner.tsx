@@ -2,7 +2,9 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { CheckCircle2, RefreshCw, Sparkles, XCircle } from "@/components/icons";
+import { CheckCircle2, ListChecks, RefreshCw, Sparkles, XCircle } from "@/components/icons";
+import { ToneBadge, ToneIcon } from "@/components/ui/tone";
+import { KIND_TONE } from "@/lib/ui/tones";
 import { Button } from "@/components/ui/button";
 import { FormError } from "@/components/auth/auth-shell";
 import { toast } from "@/components/ui/toast";
@@ -10,6 +12,27 @@ import { SafeMarkdown } from "@/components/ui/safe-markdown";
 import { submitQuizAction, type QuizResult } from "@/lib/actions/lessons";
 import type { LessonQuiz, QuizAttempt, QuizQuestion } from "@/lib/data/lessons";
 import { cn } from "@/lib/utils";
+
+/**
+ * Quiz text with `inline code` shown as code rather than as backticks. Text
+ * only: the pieces become React strings and <code> elements, never markup.
+ */
+function QuizText({ text }: { text: string }) {
+  const parts = text.split(/(`[^`\n]+`)/g);
+  return (
+    <>
+      {parts.map((part, i) =>
+        part.length > 2 && part.startsWith("`") && part.endsWith("`") ? (
+          <code key={i} className="rounded bg-tone-soft px-1.5 py-0.5 font-mono text-[0.88em] font-medium text-tone">
+            {part.slice(1, -1)}
+          </code>
+        ) : (
+          part
+        )
+      )}
+    </>
+  );
+}
 
 /**
  * A mini quiz at the end of a lesson.
@@ -78,21 +101,34 @@ export function QuizRunner({
   };
 
   return (
-    <section aria-labelledby="quiz-title" className="rounded-lg border bg-card">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3">
-        <div className="min-w-0">
-          <h2 id="quiz-title" className="text-[15px] font-semibold">
-            {quiz.title}
-          </h2>
-          <p className="text-[12px] text-muted-foreground">
-            {questions.length} question{questions.length === 1 ? "" : "s"} · pass at {quiz.pass_percent}%
-            {quiz.xp_reward > 0 ? ` · ${quiz.xp_reward} XP the first time you pass` : ""}
-          </p>
+    <section
+      aria-labelledby="quiz-title"
+      className={cn(KIND_TONE.quiz, "overflow-hidden rounded-lg border border-t-[3px] border-t-tone-fill bg-card")}
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b bg-linear-to-r from-tone-soft to-tone-soft/30 px-4 py-3">
+        <div className="flex min-w-0 items-center gap-3">
+          <ToneIcon icon={ListChecks} tone={KIND_TONE.quiz} size="lg" solid />
+          <div className="min-w-0">
+            <h2 id="quiz-title" className="text-[15px] font-bold">
+              {quiz.title}
+            </h2>
+            <div className="mt-1 flex flex-wrap items-center gap-1.5">
+              <ToneBadge tone={KIND_TONE.quiz}>
+                {questions.length} question{questions.length === 1 ? "" : "s"}
+              </ToneBadge>
+              <ToneBadge tone={KIND_TONE.quiz}>Pass at {quiz.pass_percent}%</ToneBadge>
+              {quiz.xp_reward > 0 ? (
+                <ToneBadge tone={KIND_TONE.xp} icon={Sparkles}>
+                  {quiz.xp_reward} XP the first time you pass
+                </ToneBadge>
+              ) : null}
+            </div>
+          </div>
         </div>
         {best?.passed && !result ? (
-          <span className="inline-flex items-center gap-1 rounded-full bg-success/10 px-2 py-0.5 text-[12px] font-semibold text-success">
-            <CheckCircle2 className="size-3.5" aria-hidden /> Passed {best.score}/{best.total}
-          </span>
+          <ToneBadge tone="tone-150" icon={CheckCircle2} solid>
+            Passed {best.score}/{best.total}
+          </ToneBadge>
         ) : null}
       </div>
 
@@ -110,17 +146,34 @@ export function QuizRunner({
             const chosen = answers[q.id] ?? [];
             const review = byQuestion.get(q.id);
             return (
-              <li key={q.id} className="rounded-md border p-3">
+              <li key={q.id} className={cn("rounded-md border p-3", !review && chosen.length > 0 && "border-tone-line")}>
                 <div className="flex items-start gap-2">
-                  <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-muted text-[12px] font-semibold">
+                  <span
+                    className={cn(
+                      "mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full text-[12px] font-bold",
+                      review
+                        ? review.correct
+                          ? "tone-150 bg-tone-fill text-tone-on-fill"
+                          : "tone-29 bg-tone-fill text-tone-on-fill"
+                        : chosen.length > 0
+                          ? "bg-tone-fill text-tone-on-fill"
+                          : "bg-tone-soft text-tone ring-1 ring-tone-line"
+                    )}
+                  >
                     {i + 1}
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="text-[14px] font-medium">{q.prompt}</p>
+                    <p className="text-[14px] font-medium">
+                      <QuizText text={q.prompt} />
+                    </p>
                     {q.kind === "multi" ? (
                       <p className="mt-0.5 text-[12px] text-muted-foreground">Choose all that apply.</p>
                     ) : null}
-                    {q.hint && !review ? <p className="mt-1 text-[12px] text-muted-foreground">Hint: {q.hint}</p> : null}
+                    {q.hint && !review ? (
+                      <p className="mt-1 text-[12px] text-muted-foreground">
+                        Hint: <QuizText text={q.hint} />
+                      </p>
+                    ) : null}
 
                     <div className="mt-2 space-y-1.5">
                       {q.options.map((o) => {
@@ -131,22 +184,24 @@ export function QuizRunner({
                             key={o.id}
                             className={cn(
                               "flex cursor-pointer items-start gap-2 rounded-md border px-3 py-2 text-[13px] transition-colors",
-                              !review && picked && "border-primary bg-primary-soft",
-                              !review && !picked && "hover:bg-accent",
-                              review && isRight && "border-success/50 bg-success/10",
-                              review && picked && !isRight && "border-danger/50 bg-danger/10",
+                              !review && picked && "border-tone-fill bg-tone-soft font-medium",
+                              !review && !picked && "hover:border-tone-line hover:bg-tone-soft/40",
+                              review && isRight && "border-success/60 bg-success/10 font-medium",
+                              review && picked && !isRight && "border-danger/60 bg-danger/10",
                               review && "cursor-default"
                             )}
                           >
                             <input
                               type={q.kind === "multi" ? "checkbox" : "radio"}
                               name={`q-${q.id}`}
-                              className="mt-0.5 accent-primary"
+                              className="mt-0.5 accent-(--tone-fill)"
                               checked={picked}
                               disabled={!!result || pending}
                               onChange={() => choose(q, o.id)}
                             />
-                            <span className="min-w-0 flex-1">{o.text}</span>
+                            <span className="min-w-0 flex-1">
+                              <QuizText text={o.text} />
+                            </span>
                             {review && isRight ? <CheckCircle2 className="size-4 shrink-0 text-success" aria-label="Correct answer" /> : null}
                             {review && picked && !isRight ? <XCircle className="size-4 shrink-0 text-danger" aria-label="Your answer" /> : null}
                           </label>
@@ -155,9 +210,21 @@ export function QuizRunner({
                     </div>
 
                     {review ? (
-                      <div className={cn("mt-2 rounded-md px-3 py-2 text-[13px]", review.correct ? "bg-success/10" : "bg-muted")}>
-                        <p className="font-medium">{review.correct ? "Correct" : "Not quite"}</p>
-                        {review.explanation ? <p className="mt-0.5 text-muted-foreground">{review.explanation}</p> : null}
+                      <div
+                        className={cn(
+                          "mt-2 rounded-md border-l-4 px-3 py-2 text-[13px]",
+                          review.correct ? "border-success bg-success/10" : "border-warning bg-warning/10"
+                        )}
+                      >
+                        <p className={cn("inline-flex items-center gap-1.5 font-semibold", review.correct ? "text-success" : "text-warning")}>
+                          {review.correct ? <CheckCircle2 className="size-4" aria-hidden /> : <RefreshCw className="size-4" aria-hidden />}
+                          {review.correct ? "Correct" : "Not quite"}
+                        </p>
+                        {review.explanation ? (
+                          <p className="mt-0.5 text-muted-foreground">
+                            <QuizText text={review.explanation} />
+                          </p>
+                        ) : null}
                       </div>
                     ) : null}
                   </div>
@@ -168,14 +235,17 @@ export function QuizRunner({
         </ol>
 
         {result ? (
-          <div className="rounded-md border p-3" aria-live="polite">
-            <p className="flex flex-wrap items-center gap-2 text-[15px] font-semibold">
-              {result.passed ? <CheckCircle2 className="size-4 text-success" aria-hidden /> : <RefreshCw className="size-4 text-warning" aria-hidden />}
+          <div
+            className={cn(result.passed ? "tone-150" : "tone-70", "rounded-lg border border-tone-line bg-tone-soft/70 p-4")}
+            aria-live="polite"
+          >
+            <p className="flex flex-wrap items-center gap-2 text-[16px] font-bold text-tone">
+              {result.passed ? <CheckCircle2 className="size-5" aria-hidden /> : <RefreshCw className="size-5" aria-hidden />}
               {result.score} out of {result.total} ({result.percent}%)
               {result.xp_awarded > 0 ? (
-                <span className="inline-flex items-center gap-1 rounded-full bg-primary-soft px-2 py-0.5 text-[12px] text-primary">
-                  <Sparkles className="size-3.5" aria-hidden /> +{result.xp_awarded} XP
-                </span>
+                <ToneBadge tone={KIND_TONE.xp} icon={Sparkles} solid className="animate-xp-pop text-[12px]">
+                  +{result.xp_awarded} XP
+                </ToneBadge>
               ) : null}
             </p>
             <p className="mt-1 text-[13px] text-muted-foreground">
@@ -189,7 +259,7 @@ export function QuizRunner({
           </div>
         ) : (
           <div className="flex flex-wrap items-center gap-3">
-            <Button onClick={submit} disabled={!ready || pending}>
+            <Button onClick={submit} disabled={!ready || pending} className="bg-tone-fill text-tone-on-fill hover:bg-tone-fill/90">
               {pending ? "Checking…" : "Check my answers"}
             </Button>
             <span className="text-[12px] text-muted-foreground">

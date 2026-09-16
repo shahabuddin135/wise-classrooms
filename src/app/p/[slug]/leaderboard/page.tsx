@@ -6,6 +6,7 @@ import { PageHeader, Panel, EmptyState } from "@/components/shell/page-header";
 import { LeaderboardSection } from "@/components/portal/leaderboard-section";
 import { PokeBoard } from "@/components/portal/poke-board";
 import { portalContext } from "../portal-context";
+import { SECTION_TONE } from "@/lib/ui/tones";
 
 export const metadata: Metadata = { title: "Leaderboard" };
 
@@ -25,19 +26,21 @@ export default async function LeaderboardPage({ params }: Props) {
     <div className="mx-auto max-w-4xl">
       <PageHeader
         crumbs={ctx.crumbs([{ label: "Leaderboard" }])}
+        section="leaderboard"
         title="Leaderboard"
         description="XP earned from approved work. Your own progress matters more than your rank."
       />
       <div className="grid gap-4 lg:grid-cols-3">
         <div className="lg:col-span-2">
           {allTime.visible ? (
-            <Panel bodyClassName="p-0">
+            <Panel bodyClassName="p-0" tone={SECTION_TONE.leaderboard}>
               <LeaderboardSection weekly={weekly} allTime={allTime} currentUserId={ctx.userId ?? undefined} />
             </Panel>
           ) : (
             <Panel>
               <EmptyState
                 icon={<Trophy />}
+                tone={SECTION_TONE.leaderboard}
                 title="The leaderboard is private"
                 description="The class owner has hidden rankings. XP and badges still count on your own progress."
               />

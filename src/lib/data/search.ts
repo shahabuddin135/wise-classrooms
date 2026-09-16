@@ -1,7 +1,7 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
 
-export type SearchKind = "class" | "assignment" | "announcement" | "resource" | "media";
+export type SearchKind = "class" | "assignment" | "announcement" | "resource" | "media" | "module" | "lesson";
 
 export type SearchResult = {
   kind: SearchKind;

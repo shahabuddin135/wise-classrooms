@@ -75,17 +75,26 @@ export function AssistantPanel({ portalId, portalName, isTeacher }: { portalId: 
 
   return (
     <>
-      <Button variant="ghost" size="sm" onClick={() => setOpen(true)} className="shrink-0 gap-1.5 text-muted-foreground" data-tour="assistant">
+      <Button
+        variant="ghost"
+        size="sm"
+        onClick={() => setOpen(true)}
+        className="tone-300 shrink-0 gap-1.5 bg-tone-soft font-semibold text-tone hover:bg-tone-soft hover:text-tone hover:ring-1 hover:ring-tone-line"
+        data-tour="assistant"
+      >
         <Assistant aria-hidden />
         <span className="hidden md:inline">Ask</span>
       </Button>
 
       <Sheet open={open} onOpenChange={setOpen}>
-        <SheetContent side="right" className="flex w-full flex-col gap-0 p-0 sm:max-w-md">
-          <SheetHeader className="flex-row items-center justify-between gap-2 border-b px-4 py-3">
+        <SheetContent side="right" className="tone-300 flex w-full flex-col gap-0 p-0 sm:max-w-md">
+          <SheetHeader className="flex-row items-center justify-between gap-2 border-b border-t-[3px] border-t-tone-fill bg-tone-soft/50 px-4 py-3">
             <div className="min-w-0">
               <SheetTitle className="flex items-center gap-2 text-[15px]">
-                <Assistant className="size-4 text-primary" aria-hidden /> Course assistant
+                <span className="flex size-7 items-center justify-center rounded-md bg-tone-fill text-tone-on-fill">
+                  <Assistant className="size-4" aria-hidden />
+                </span>
+                Course assistant
               </SheetTitle>
               <SheetDescription className="truncate text-[12px]">Answers from {portalName}. It can make mistakes.</SheetDescription>
             </div>

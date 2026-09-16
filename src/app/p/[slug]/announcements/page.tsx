@@ -25,6 +25,7 @@ export default async function AnnouncementsPage({ params, searchParams }: Props)
     <div className="mx-auto max-w-3xl">
       <PageHeader
         crumbs={ctx.crumbs([{ label: "Announcements" }])}
+        section="announcements"
         title="Announcements"
         description="Pinned notices first, then the newest."
         actions={ctx.isAdmin ? <NewContentButton kind="announcement" portalId={ctx.portal.id} /> : null}

@@ -14,17 +14,24 @@ import { reviewSubmissionAction } from "@/lib/actions/submissions";
 import type { ReviewItem } from "@/lib/data/assignments";
 import type { SubmissionStatus } from "@/lib/supabase/database.types";
 import { cn } from "@/lib/utils";
+import { ToneBadge } from "@/components/ui/tone";
+import { personTone } from "@/lib/ui/tones";
 
 type Decision = "approve" | "request_changes" | "reject";
 type Filter = "pending" | "reviewed" | "all";
 
-const STATUS_META: Record<SubmissionStatus, { label: string; className: string }> = {
-  draft: { label: "Draft", className: "bg-muted text-muted-foreground" },
-  submitted: { label: "To review", className: "bg-primary-soft text-primary" },
-  under_review: { label: "In review", className: "bg-primary-soft text-primary" },
-  needs_changes: { label: "Changes requested", className: "bg-warning/10 text-warning" },
-  approved: { label: "Approved", className: "bg-success/10 text-success" },
-  rejected: { label: "Not accepted", className: "bg-danger/10 text-danger" },
+/**
+ * A submission's state as a colour on the card's edge and badge: orange waits
+ * for you, green is done, amber is back with the student, red was declined.
+ * Work waiting for review is the loudest, since it is what this page is for.
+ */
+const STATUS_META: Record<SubmissionStatus, { label: string; tone: string; solid: boolean }> = {
+  draft: { label: "Draft", tone: "tone-259 tone-quiet", solid: false },
+  submitted: { label: "To review", tone: "tone-50", solid: true },
+  under_review: { label: "In review", tone: "tone-50", solid: false },
+  needs_changes: { label: "Changes requested", tone: "tone-70", solid: false },
+  approved: { label: "Approved", tone: "tone-150", solid: false },
+  rejected: { label: "Not accepted", tone: "tone-29", solid: false },
 };
 
 const DECIDED_META: Record<string, { label: string; Icon: typeof CheckCircle2; className: string }> = {
@@ -163,17 +170,30 @@ function ReviewCard({ portalId, item }: { portalId: string; item: ReviewItem }) 
   }
 
   return (
-    <article className="rounded-lg border bg-card" aria-busy={pending}>
-      <header className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-2.5">
-        <div className="min-w-0">
-          <p className="truncate font-medium">{studentName}</p>
+    <article className={cn(meta.tone, "overflow-hidden rounded-lg border border-l-4 border-l-tone-fill bg-card")} aria-busy={pending}>
+      <header className="flex flex-wrap items-center justify-between gap-2 border-b bg-tone-soft/40 px-4 py-2.5">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <span
+            aria-hidden
+            className={cn(
+              personTone(studentName),
+              "flex size-8 shrink-0 items-center justify-center rounded-full bg-tone-soft text-[12px] font-bold text-tone ring-1 ring-tone-line"
+            )}
+          >
+            {studentName.trim().charAt(0).toUpperCase() || "?"}
+          </span>
+          <div className="min-w-0">
+          <p className="truncate font-semibold">{studentName}</p>
           {latestVersion ? (
             <p className="text-[12px] text-muted-foreground">
               Version {latestVersion.version_number} · <LocalTime iso={latestVersion.submitted_at} />
             </p>
           ) : null}
+          </div>
         </div>
-        <span className={cn("rounded px-1.5 py-0.5 text-[11px] font-semibold", meta.className)}>{meta.label}</span>
+        <ToneBadge tone={meta.tone} solid={meta.solid}>
+          {meta.label}
+        </ToneBadge>
       </header>
 
       <div className="space-y-3 p-4">

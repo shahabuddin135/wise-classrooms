@@ -20,8 +20,12 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { LruCache, normalizeQuery } from "@/lib/search/client-cache";
 import { createSearchHistory, type RecentItem, type RecentQuery } from "@/lib/search/history";
 import { formatInZone, viewerTimeZone } from "@/lib/datetime";
+import { ToneBadge, ToneIcon } from "@/components/ui/tone";
+import { KIND_TONE } from "@/lib/ui/tones";
+import { cn } from "@/lib/utils";
+import { BookOpen } from "@/components/icons";
 
-type Kind = "class" | "assignment" | "announcement" | "resource" | "media";
+type Kind = "class" | "assignment" | "announcement" | "resource" | "media" | "module" | "lesson";
 type Result = {
   kind: Kind;
   id: string;
@@ -32,14 +36,21 @@ type Result = {
   startsAt: string | null;
 };
 
-const KIND: Record<Kind, { label: string; group: string; Icon: AppIcon }> = {
-  class: { label: "Class", group: "Classes", Icon: CalendarClock },
-  assignment: { label: "Assignment", group: "Assignments", Icon: ClipboardList },
-  announcement: { label: "Announcement", group: "Announcements", Icon: Megaphone },
-  resource: { label: "Resource", group: "Resources", Icon: FolderOpen },
-  media: { label: "Media", group: "Media", Icon: Film },
+/**
+ * Every kind of result the index can return. A kind missing here used to mean
+ * its results were dropped from the list and, when one came first, the
+ * preview pane crashed; course modules (0025) and lessons (0026) are included.
+ */
+const KIND: Record<Kind, { label: string; group: string; Icon: AppIcon; tone: string }> = {
+  lesson: { label: "Lesson", group: "Lessons", Icon: BookOpen, tone: KIND_TONE.lesson },
+  module: { label: "Course module", group: "Course", Icon: BookOpen, tone: KIND_TONE.module },
+  class: { label: "Class", group: "Classes", Icon: CalendarClock, tone: KIND_TONE.class },
+  assignment: { label: "Assignment", group: "Assignments", Icon: ClipboardList, tone: KIND_TONE.assignment },
+  announcement: { label: "Announcement", group: "Announcements", Icon: Megaphone, tone: KIND_TONE.announcement },
+  resource: { label: "Resource", group: "Resources", Icon: FolderOpen, tone: KIND_TONE.resource },
+  media: { label: "Media", group: "Media", Icon: Film, tone: KIND_TONE.media },
 };
-const ORDER: Kind[] = ["class", "assignment", "announcement", "resource", "media"];
+const ORDER: Kind[] = ["lesson", "module", "class", "assignment", "announcement", "resource", "media"];
 
 // One cache per tab, shared across opens of the palette.
 const cache = new LruCache<Result[]>(40, 30_000);
@@ -53,7 +64,7 @@ function Highlighted({ text }: { text: string }) {
     <>
       {parts.map((p, i) =>
         p.startsWith("⟦") ? (
-          <mark key={i} className="rounded-sm bg-primary-soft px-0.5 text-foreground">
+          <mark key={i} className="rounded-sm bg-yellow-200/80 px-0.5 font-medium text-foreground dark:bg-yellow-500/30">
             {p.slice(1, -1)}
           </mark>
         ) : (
@@ -172,11 +183,12 @@ export function SearchPalette({ portalId, slug, portalName }: { portalId: string
 
   const zone = viewerTimeZone();
   const quickLinks = [
-    { label: "Classes", href: `/p/${slug}/classes`, Icon: CalendarClock },
-    { label: "Assignments", href: `/p/${slug}/assignments`, Icon: ClipboardList },
-    { label: "Announcements", href: `/p/${slug}/announcements`, Icon: Megaphone },
-    { label: "Resources", href: `/p/${slug}/resources`, Icon: FolderOpen },
-    { label: "Media", href: `/p/${slug}/media`, Icon: Film },
+    { label: "Course", href: `/p/${slug}/course`, Icon: BookOpen, tone: KIND_TONE.module },
+    { label: "Classes", href: `/p/${slug}/classes`, Icon: CalendarClock, tone: KIND_TONE.class },
+    { label: "Assignments", href: `/p/${slug}/assignments`, Icon: ClipboardList, tone: KIND_TONE.assignment },
+    { label: "Announcements", href: `/p/${slug}/announcements`, Icon: Megaphone, tone: KIND_TONE.announcement },
+    { label: "Resources", href: `/p/${slug}/resources`, Icon: FolderOpen, tone: KIND_TONE.resource },
+    { label: "Media", href: `/p/${slug}/media`, Icon: Film, tone: KIND_TONE.media },
   ];
 
   return (
@@ -248,7 +260,8 @@ export function SearchPalette({ portalId, slug, portalName }: { portalId: string
                     {recentItems.length > 0 ? (
                       <CommandPrimitive.Group heading="Recently opened">
                         {recentItems.map((r) => {
-                          const Icon = KIND[r.kind as Kind]?.Icon ?? ArrowRight;
+                          const K = KIND[r.kind as Kind];
+                          const Icon = K?.Icon ?? ArrowRight;
                           return (
                             <CommandPrimitive.Item
                               key={`i:${r.href}`}
@@ -256,7 +269,7 @@ export function SearchPalette({ portalId, slug, portalName }: { portalId: string
                               onSelect={() => go(r.href, r)}
                               className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-[14px] data-[selected=true]:bg-accent"
                             >
-                              <Icon className="size-4 text-muted-foreground" aria-hidden />
+                              <ToneIcon icon={Icon} tone={K?.tone ?? KIND_TONE.neutral} size="xs" />
                               <span className="min-w-0 flex-1 truncate">{r.title}</span>
                             </CommandPrimitive.Item>
                           );
@@ -271,7 +284,7 @@ export function SearchPalette({ portalId, slug, portalName }: { portalId: string
                           onSelect={() => go(l.href)}
                           className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-[14px] data-[selected=true]:bg-accent"
                         >
-                          <l.Icon className="size-4 text-muted-foreground" aria-hidden />
+                          <ToneIcon icon={l.Icon} tone={l.tone} size="xs" />
                           {l.label}
                         </CommandPrimitive.Item>
                       ))}
@@ -286,17 +299,20 @@ export function SearchPalette({ portalId, slug, portalName }: { portalId: string
                   </div>
                 ) : (
                   grouped.map(([kind, items]) => (
-                    <CommandPrimitive.Group key={kind} heading={KIND[kind].group}>
+                    <CommandPrimitive.Group key={kind} heading={KIND[kind].group} className={KIND[kind].tone}>
                       {items.map((r) => {
-                        const Icon = KIND[r.kind].Icon;
+                        const K = KIND[r.kind];
                         return (
                           <CommandPrimitive.Item
                             key={`${r.kind}:${r.id}`}
                             value={`${r.kind}:${r.id}`}
                             onSelect={() => go(r.href, r)}
-                            className="flex cursor-pointer items-start gap-2 rounded-md px-2 py-2 data-[selected=true]:bg-accent"
+                            className={cn(
+                              K.tone,
+                              "flex cursor-pointer items-start gap-2.5 rounded-md border-l-2 border-transparent px-2 py-2 data-[selected=true]:border-tone-fill data-[selected=true]:bg-tone-soft"
+                            )}
                           >
-                            <Icon className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
+                            <ToneIcon icon={K.Icon} tone={K.tone} size="sm" className="mt-0.5" />
                             <span className="min-w-0 flex-1">
                               <span className="block truncate text-[14px] font-medium">{r.title}</span>
                               {r.classTitle || r.snippet ? (
@@ -317,17 +333,12 @@ export function SearchPalette({ portalId, slug, portalName }: { portalId: string
               {/* Preview of the highlighted result (larger screens). */}
               <aside className="hidden min-w-0 flex-1 overflow-y-auto p-4 md:block" aria-live="polite">
                 {query.trim() && preview ? (
-                  <div className="space-y-3">
-                    <p className="inline-flex items-center gap-1.5 rounded bg-muted px-1.5 py-0.5 text-[11px] font-semibold text-muted-foreground">
-                      {(() => {
-                        const K = KIND[preview.kind];
-                        return (
-                          <>
-                            <K.Icon className="size-3" aria-hidden /> {K.label}
-                          </>
-                        );
-                      })()}
-                    </p>
+                  <div className={cn("space-y-3", KIND[preview.kind]?.tone)}>
+                    {KIND[preview.kind] ? (
+                      <ToneBadge tone={KIND[preview.kind].tone} icon={KIND[preview.kind].Icon} solid>
+                        {KIND[preview.kind].label}
+                      </ToneBadge>
+                    ) : null}
                     <h3 className="text-[16px] font-semibold leading-snug">{preview.title}</h3>
                     <dl className="space-y-1 text-[13px]">
                       {preview.classTitle ? (
@@ -351,7 +362,7 @@ export function SearchPalette({ portalId, slug, portalName }: { portalId: string
                     <button
                       type="button"
                       onClick={() => go(preview.href, preview)}
-                      className="inline-flex items-center gap-1 text-[13px] font-medium text-primary hover:underline"
+                      className="inline-flex items-center gap-1 rounded-md bg-tone-fill px-2.5 py-1 text-[13px] font-semibold text-tone-on-fill hover:opacity-90"
                     >
                       Open <ArrowRight className="size-3.5" aria-hidden />
                     </button>

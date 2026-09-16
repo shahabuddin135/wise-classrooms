@@ -20,9 +20,11 @@ export default async function AccountSettingsPage() {
         crumbs={[{ label: "Settings" }, { label: "Account" }]}
         title="Account & security"
         description="How you sign in, and what happens to your data."
+        icon={KeyRound}
+        tone="tone-165"
       />
       <div className="space-y-4">
-        <Panel title="Sign-in" bodyClassName="p-0">
+        <Panel title="Sign-in" bodyClassName="p-0" tone="tone-165" icon={KeyRound}>
           <ul className="divide-y">
             <li className="flex items-center gap-3 px-4 py-3">
               <Mail className="size-4 shrink-0 text-muted-foreground" aria-hidden />
@@ -49,9 +51,9 @@ export default async function AccountSettingsPage() {
           </ul>
         </Panel>
 
-        <Panel title="Your data">
+        <Panel title="Your data" tone="tone-259" icon={ShieldCheck}>
           <div className="flex gap-3 text-[13px] text-muted-foreground">
-            <ShieldCheck className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
+            <ShieldCheck className="mt-0.5 size-4 shrink-0 text-tone" aria-hidden />
             <p>
               Classes only ever show your display name, never your email address. Teachers see your submissions and
               progress in their own class, and nothing from any other.

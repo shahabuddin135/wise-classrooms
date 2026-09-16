@@ -380,6 +380,64 @@ begin
 end;
 $$;
 
+-- ---------------------------------------------------------------------------
+-- Search (0024) learns about lessons
+--
+-- Lessons are the bulk of the course's words, so a student searching for
+-- "JSON" should land on the lesson that teaches it. Same rules as every other
+-- kind: a hidden lesson is found only by teachers. The Urdu recap is indexed
+-- too; the 'simple' configuration does not stem, so it matches whole words.
+-- ---------------------------------------------------------------------------
+alter table search_documents drop constraint search_documents_kind;
+alter table search_documents add constraint search_documents_kind
+  check (kind in ('class', 'assignment', 'announcement', 'resource', 'media', 'module', 'lesson'));
+
+create or replace function search_sync() returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_kind text := tg_argv[0];
+begin
+  if tg_op = 'DELETE' then
+    delete from search_documents where kind = v_kind and source_id = old.id;
+    return old;
+  end if;
+
+  if v_kind = 'class' then
+    perform search_upsert(new.portal_id, 'class', new.id, new.id, new.title, coalesce(new.topic, ''),
+      'classes/' || new.id, new.is_published, null, new.starts_at);
+  elsif v_kind = 'assignment' then
+    perform search_upsert(new.portal_id, 'assignment', new.id, new.class_session_id, new.title,
+      concat_ws(E'\n', new.summary, new.instructions),
+      'a/' || new.id, new.status = 'published', null, new.due_at);
+  elsif v_kind = 'announcement' then
+    perform search_upsert(new.portal_id, 'announcement', new.id, null, new.title, new.body,
+      'announcements', new.status = 'published', new.publish_at, null);
+  elsif v_kind = 'resource' then
+    perform search_upsert(new.portal_id, 'resource', new.id, new.class_session_id, new.title,
+      concat_ws(E'\n', new.description, new.category), 'resources', new.status = 'published', null, null);
+  elsif v_kind = 'media' then
+    perform search_upsert(new.portal_id, 'media', new.id, new.class_session_id, new.title,
+      concat_ws(E'\n', new.caption, new.category), 'media', new.status = 'published', null, null);
+  elsif v_kind = 'module' then
+    perform search_upsert(new.portal_id, 'module', new.id, null, new.title,
+      concat_ws(E'\n', new.summary, array_to_string(new.outcomes, E'\n'), new.body_md),
+      'course#module-' || new.id, new.is_published, null, null);
+  elsif v_kind = 'lesson' then
+    perform search_upsert(new.portal_id, 'lesson', new.id, new.class_session_id, new.title,
+      concat_ws(E'\n', new.summary, new.body_md, new.practice_md, new.urdu_md),
+      'course/' || new.id, new.is_published, null, null);
+  end if;
+  return new;
+end;
+$$;
+revoke all on function search_sync() from public, anon, authenticated;
+
+create trigger search_sync_lesson after insert or update or delete on course_lessons
+  for each row execute function search_sync('lesson');
+
 -- Students call both of these; nothing else may.
 revoke all on function quiz_questions_for_student(uuid) from public, anon;
 revoke all on function submit_quiz(uuid, jsonb) from public, anon;

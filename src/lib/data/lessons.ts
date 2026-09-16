@@ -84,6 +84,21 @@ export const listLessons = cache(
   }
 );
 
+/** Each lesson's quiz, keyed by lesson id: what it is worth and whether it is live. */
+export const listLessonQuizzes = cache(
+  async (portalId: string, ghost = false): Promise<Map<string, { id: string; xp_reward: number; is_published: boolean }>> => {
+    const supabase = await reader(ghost);
+    let query = supabase.from("course_quizzes").select("id, lesson_id, xp_reward, is_published").eq("portal_id", portalId);
+    if (ghost) query = query.eq("is_published", true);
+    const { data } = await query
+      .limit(500)
+      .returns<{ id: string; lesson_id: string | null; xp_reward: number; is_published: boolean }[]>();
+    const byLesson = new Map<string, { id: string; xp_reward: number; is_published: boolean }>();
+    for (const q of data ?? []) if (q.lesson_id) byLesson.set(q.lesson_id, { id: q.id, xp_reward: q.xp_reward, is_published: q.is_published });
+    return byLesson;
+  }
+);
+
 /** Which lessons a student has already passed the quiz for. */
 export const listMyQuizResults = cache(async (portalId: string): Promise<Map<string, QuizAttempt>> => {
   const supabase = await createClient();

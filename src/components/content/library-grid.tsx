@@ -4,7 +4,6 @@ import { useState } from "react";
 import Link from "next/link";
 import {
   CalendarClock,
-  ExternalLink,
   Eye,
   EyeOff,
   Film,
@@ -48,18 +47,39 @@ import { publicAssetUrl } from "@/lib/storage-url";
 import { ContentSheet, RowMenu } from "./content-sheet";
 import { MediaForm, ResourceForm, type ClassOption } from "./content-forms";
 import { EmptyState } from "@/components/shell/page-header";
+import { ToneBadge, ToneIcon } from "@/components/ui/tone";
+import { KIND_TONE } from "@/lib/ui/tones";
 import { cn } from "@/lib/utils";
 
-const RESOURCE_ICON: Record<string, AppIcon> = {
-  link: Link2,
-  website: Link2,
-  document: FileText,
-  pdf: FileText,
-  presentation: FileText,
-  repo: Terminal,
-  tool: Terminal,
-  download: Download,
+/**
+ * Resources are green as a family; within it, the kind of resource shifts the
+ * shade a little, so a repo and a document are told apart at a glance.
+ */
+const RESOURCE_ICON: Record<string, { icon: AppIcon; tone: string }> = {
+  link: { icon: Link2, tone: "tone-150" },
+  website: { icon: Link2, tone: "tone-150" },
+  document: { icon: FileText, tone: "tone-175" },
+  pdf: { icon: FileText, tone: "tone-175" },
+  presentation: { icon: FileText, tone: "tone-175" },
+  repo: { icon: Terminal, tone: "tone-130" },
+  tool: { icon: Terminal, tone: "tone-130" },
+  download: { icon: Download, tone: "tone-160" },
 };
+
+/** A class chip, teal wherever it appears. */
+function ClassChip({ href, title }: { href: string; title: string }) {
+  return (
+    <Link
+      href={href}
+      className={cn(
+        KIND_TONE.class,
+        "inline-flex min-w-0 items-center gap-1 rounded-full bg-tone-soft px-2 py-0.5 text-[11px] font-medium text-tone hover:underline"
+      )}
+    >
+      <CalendarClock className="size-3 shrink-0" aria-hidden /> <span className="truncate">{title}</span>
+    </Link>
+  );
+}
 
 function ClassMoveMenu({
   classes,
@@ -145,6 +165,7 @@ export function ResourceGrid({
     return (
       <EmptyState
         icon={<FolderOpen />}
+        tone={KIND_TONE.resource}
         title="Nothing in the library yet"
         description={isAdmin ? "Add links, documents and tools students will come back to." : "Useful links and files from your teachers will appear here."}
       />
@@ -155,7 +176,7 @@ export function ResourceGrid({
     <>
       <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {view.map((r) => {
-          const Icon = RESOURCE_ICON[r.resource_type] ?? Link2;
+          const kind = RESOURCE_ICON[r.resource_type] ?? RESOURCE_ICON.link!;
           const href = r.url ?? publicAssetUrl(r.storage_path) ?? "#";
           const pending = isPending(r.id);
           const cls = r.class_session_id ? classTitle.get(r.class_session_id) : null;
@@ -163,26 +184,28 @@ export function ResourceGrid({
             <li
               key={r.id}
               className={cn(
-                "flex flex-col rounded-lg border bg-card p-4 transition-colors hover:border-primary/40",
+                kind.tone,
+                "flex flex-col rounded-lg border border-t-[3px] border-t-tone-fill bg-card p-4 transition-colors hover:border-tone-line hover:bg-tone-soft/30",
+                r.is_featured && "ring-1 ring-g-yellow/50",
                 r.status !== "published" && "border-dashed",
                 pending && "opacity-60"
               )}
             >
               <div className="flex items-start gap-3">
-                <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-muted text-foreground/70">
-                  <Icon className="size-4.5" aria-hidden />
-                </span>
+                <ToneIcon icon={kind.icon} tone={kind.tone} size="lg" />
                 <div className="min-w-0 flex-1">
                   <h3 className="line-clamp-2 font-medium leading-snug">{r.title}</h3>
                   <div className="mt-1 flex flex-wrap items-center gap-1.5">
                     {r.is_featured ? (
-                      <span className="inline-flex items-center gap-1 rounded bg-g-yellow/15 px-1.5 py-0.5 text-[11px] font-semibold text-g-yellow">
-                        <Star className="size-3" aria-hidden /> Featured
-                      </span>
+                      <ToneBadge tone={KIND_TONE.xp} icon={Star} solid>
+                        Featured
+                      </ToneBadge>
                     ) : null}
-                    {r.category ? <span className="rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground">{r.category}</span> : null}
+                    {r.category ? <ToneBadge tone={kind.tone}>{r.category}</ToneBadge> : null}
                     {r.status !== "published" ? (
-                      <span className="rounded bg-muted px-1.5 py-0.5 text-[11px] font-semibold text-muted-foreground">Draft</span>
+                      <ToneBadge tone="tone-70" className="border border-dashed border-tone-line">
+                        Draft
+                      </ToneBadge>
                     ) : null}
                   </div>
                 </div>
@@ -227,15 +250,12 @@ export function ResourceGrid({
               </div>
               {r.description ? <p className="mt-2 line-clamp-3 text-[13px] text-muted-foreground">{r.description}</p> : null}
               <div className="mt-auto flex items-center justify-between gap-2 pt-3">
-                {cls ? (
-                  <Link href={`/p/${slug}/classes/${r.class_session_id}`} className="inline-flex min-w-0 items-center gap-1 text-[12px] text-muted-foreground hover:text-foreground hover:underline">
-                    <CalendarClock className="size-3.5 shrink-0" aria-hidden /> <span className="truncate">{cls}</span>
-                  </Link>
-                ) : (
-                  <span />
-                )}
-                <SafeExternalLink href={href} className="inline-flex shrink-0 items-center gap-1 text-[13px] font-medium">
-                  Open <ExternalLink className="size-3.5" aria-hidden />
+                {cls ? <ClassChip href={`/p/${slug}/classes/${r.class_session_id}`} title={cls} /> : <span />}
+                <SafeExternalLink
+                  href={href}
+                  className="inline-flex shrink-0 items-center gap-1 rounded-md bg-tone-fill px-2.5 py-1 text-[12px] font-semibold text-tone-on-fill hover:opacity-90"
+                >
+                  Open
                 </SafeExternalLink>
               </div>
             </li>
@@ -286,6 +306,7 @@ export function MediaGrid({
     return (
       <EmptyState
         icon={<Film />}
+        tone={KIND_TONE.media}
         title="No media yet"
         description={isAdmin ? "Add class recordings, videos and images — YouTube, Google Drive, Slides, Loom and more." : "Class recordings and videos will appear here."}
       />
@@ -304,12 +325,13 @@ export function MediaGrid({
             <li
               key={m.id}
               className={cn(
-                "flex flex-col overflow-hidden rounded-lg border bg-card",
+                KIND_TONE.media,
+                "flex flex-col overflow-hidden rounded-lg border bg-card transition-colors hover:border-tone-line",
                 m.status !== "published" && "border-dashed",
                 pending && "opacity-60"
               )}
             >
-              <div className="bg-muted">
+              <div className="border-b-[3px] border-b-tone-fill bg-muted">
                 <MediaEmbed url={src} title={m.title} poster={poster} />
               </div>
               <div className="flex flex-1 flex-col p-3">
@@ -350,13 +372,15 @@ export function MediaGrid({
                 </div>
                 <div className="mt-auto flex flex-wrap items-center justify-between gap-x-3 gap-y-1 pt-2 text-[12px]">
                   <span className="flex min-w-0 items-center gap-2 text-muted-foreground">
-                    {m.status !== "published" ? <span className="rounded bg-muted px-1.5 py-0.5 text-[11px] font-semibold">Draft</span> : null}
+                    {m.status !== "published" ? (
+                      <ToneBadge tone="tone-70" className="border border-dashed border-tone-line">
+                        Draft
+                      </ToneBadge>
+                    ) : null}
                     {cls ? (
-                      <Link href={`/p/${slug}/classes/${m.class_session_id}`} className="inline-flex min-w-0 items-center gap-1 hover:text-foreground hover:underline">
-                        <CalendarClock className="size-3.5 shrink-0" aria-hidden /> <span className="truncate">{cls}</span>
-                      </Link>
+                      <ClassChip href={`/p/${slug}/classes/${m.class_session_id}`} title={cls} />
                     ) : m.category ? (
-                      <span className="truncate">{m.category}</span>
+                      <ToneBadge tone={KIND_TONE.media}>{m.category}</ToneBadge>
                     ) : null}
                   </span>
                   {src ? <MediaSourceLink url={src} className="text-[12px]" /> : null}

@@ -46,6 +46,9 @@ import type { AssignmentListItem } from "@/lib/data/assignments";
 import { ContentSheet, RowMenu } from "./content-sheet";
 import { AssignmentForm, type ClassOption } from "./content-forms";
 import { EmptyState } from "@/components/shell/page-header";
+import { KindIcon, ToneBadge } from "@/components/ui/tone";
+import { Star } from "@/components/icons";
+import { KIND_TONE } from "@/lib/ui/tones";
 import { cn } from "@/lib/utils";
 
 type Row = AssignmentListItem & { id: string };
@@ -92,6 +95,7 @@ export function AssignmentList({
     return (
       <EmptyState
         icon={<ClipboardList />}
+        tone={KIND_TONE.assignment}
         title="No assignments yet"
         description={emptyHint ?? (isAdmin ? "Create the first one — students are notified when you publish it." : "Your teacher hasn't set any work yet.")}
       />
@@ -107,11 +111,17 @@ export function AssignmentList({
           const pending = isPending(row.id);
           const cls = a.class_session_id && a.class_session_id !== currentClassId ? classTitle.get(a.class_session_id) : null;
           return (
-            <li key={row.id} className={cn("group relative transition-colors hover:bg-accent/60", pending && "opacity-60")}>
+            <li
+              key={row.id}
+              className={cn(
+                KIND_TONE.assignment,
+                "group relative transition-colors hover:bg-tone-soft/40",
+                a.status === "draft" && "bg-muted/30",
+                pending && "opacity-60"
+              )}
+            >
               <div className="flex items-start gap-3 px-4 py-3">
-                <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-md bg-primary-soft text-primary">
-                  <ClipboardList className="size-4" aria-hidden />
-                </span>
+                <KindIcon kind="assignment" size="md" className="mt-0.5" />
                 <div className="min-w-0 flex-1">
                   <Link
                     href={`/p/${slug}/a/${a.id}`}
@@ -122,13 +132,20 @@ export function AssignmentList({
                   {a.summary ? <p className="mt-0.5 line-clamp-1 text-[13px] text-muted-foreground">{a.summary}</p> : null}
                   <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-muted-foreground">
                     {a.due_at ? <DueCountdown dueAt={a.due_at} serverNow={serverNow} settled={submitted} /> : null}
-                    {a.xp_reward > 0 ? <span className="font-medium text-primary">+{a.xp_reward} XP</span> : null}
+                    {a.xp_reward > 0 ? (
+                      <ToneBadge tone={KIND_TONE.xp} icon={Star}>
+                        +{a.xp_reward} XP
+                      </ToneBadge>
+                    ) : null}
                     {cls ? (
                       <Link
                         href={`/p/${slug}/classes/${a.class_session_id}`}
-                        className="relative z-10 inline-flex items-center gap-1 hover:text-foreground hover:underline"
+                        className={cn(
+                          KIND_TONE.class,
+                          "relative z-10 inline-flex items-center gap-1 rounded-full bg-tone-soft px-2 py-0.5 text-[11px] font-medium text-tone hover:underline"
+                        )}
                       >
-                        <CalendarClock className="size-3.5" aria-hidden /> {cls}
+                        <CalendarClock className="size-3" aria-hidden /> {cls}
                       </Link>
                     ) : null}
                   </div>

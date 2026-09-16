@@ -3,11 +3,12 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getAssignmentDetail, getSubmissionsForReview } from "@/lib/data/assignments";
 import { portalHref } from "@/lib/portal-nav";
-import { Eye } from "@/components/icons";
+import { Eye, Inbox } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/shell/page-header";
 import { ReviewClient } from "./review-client";
 import { portalContext } from "../../../portal-context";
+import { SECTION_TONE } from "@/lib/ui/tones";
 
 export const metadata: Metadata = { title: "Review submissions" };
 
@@ -37,6 +38,8 @@ export default async function ReviewPage({ params }: Props) {
           { label: "Review" },
         ])}
         title="Review submissions"
+        icon={Inbox}
+        tone={SECTION_TONE.assignments}
         description={
           assignment.xp_reward > 0
             ? `${assignment.title} · approving awards ${assignment.xp_reward} XP once, and may unlock badges.`

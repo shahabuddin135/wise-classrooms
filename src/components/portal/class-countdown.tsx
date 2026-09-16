@@ -26,6 +26,8 @@ import {
   type ClassSessionView,
 } from "@/lib/class-schedule";
 import { LocalTime } from "@/components/ui/local-time";
+import { ToneIcon } from "@/components/ui/tone";
+import { KIND_TONE } from "@/lib/ui/tones";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -190,20 +192,26 @@ function FocusCard({
 
   const target = live ? end : start;
   const parts = countdownParts(target, now);
-  const tone = live ? "text-foreground" : URGENCY_CLASS[urgencyOf(start, now)].text;
+  const urgency = urgencyOf(start, now);
+  // Calm countdowns wear the class colour; the urgent ones keep their warning.
+  const tone = live ? "text-tone" : urgency === "near" || urgency === "later" ? "text-tone" : URGENCY_CLASS[urgency].text;
 
   const label = cancelled
-    ? { text: "Cancelled", className: "bg-danger/10 text-danger", Icon: CalendarX2 }
+    ? { text: "Cancelled", className: "bg-tone-soft text-tone", Icon: CalendarX2, tone: "tone-29 tone-quiet" }
     : live
-      ? { text: "Live now", className: "bg-danger/10 text-danger", Icon: Radio }
+      ? { text: "Live now", className: "bg-tone-fill text-tone-on-fill", Icon: Radio, tone: "tone-29" }
       : ended
-        ? { text: "Held", className: "bg-muted text-muted-foreground", Icon: CheckCircle2 }
-        : { text: pinned ? "Upcoming" : "Next class", className: "bg-primary-soft text-primary", Icon: CalendarClock };
+        ? { text: "Held", className: "bg-tone-soft text-tone", Icon: CheckCircle2, tone: "tone-150" }
+        : { text: pinned ? "Upcoming" : "Next class", className: "bg-tone-fill text-tone-on-fill", Icon: CalendarClock, tone: KIND_TONE.class };
 
   return (
     <section
       aria-label={live ? "Class in progress" : "Class countdown"}
-      className="overflow-hidden rounded-lg border bg-card"
+      className={cn(
+        label.tone,
+        "overflow-hidden rounded-lg border border-t-[3px] border-t-tone-fill bg-card",
+        !cancelled && !ended && "bg-linear-to-br from-tone-soft/70 via-card to-card"
+      )}
     >
       <div
         className={cn(
@@ -211,7 +219,9 @@ function FocusCard({
           compact ? "p-4" : "p-4 sm:p-5"
         )}
       >
-        <div className="min-w-0 flex-1">
+        <div className="flex min-w-0 flex-1 items-start gap-3">
+          <ToneIcon icon={label.Icon} tone={label.tone} size="xl" solid={live} className="hidden sm:inline-flex" />
+          <div className="min-w-0 flex-1">
           <span
             className={cn(
               "inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide",
@@ -246,6 +256,7 @@ function FocusCard({
           ) : session.topic ? (
             <p className="mt-1 line-clamp-2 text-[13px] text-muted-foreground">{session.topic}</p>
           ) : null}
+          </div>
         </div>
 
         {!cancelled && !ended ? (
@@ -269,7 +280,7 @@ function FocusCard({
       </div>
 
       {!cancelled ? (
-        <div className="flex flex-col gap-2 border-t bg-muted/40 px-4 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+        <div className="flex flex-col gap-2 border-t border-tone-line/60 bg-tone-soft/50 px-4 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:px-5">
           {canJoin && session.resolvedMeetUrl ? (
             <Button asChild size="sm" variant={live ? "default" : "tonal"} className="self-start">
               <a href={session.resolvedMeetUrl} target="_blank" rel="noopener noreferrer">
@@ -279,7 +290,7 @@ function FocusCard({
           ) : ended ? (
             <p className="text-[13px] text-muted-foreground">This class has ended.</p>
           ) : session.resolvedMeetUrl ? (
-            <p className="inline-flex items-center gap-2 text-[13px] text-muted-foreground">
+            <p className="inline-flex items-center gap-2 text-[13px] font-medium text-tone">
               <Radio className="size-3.5 shrink-0" aria-hidden />
               Join opens {humanCountdown(joinOpensAt(session, joinLeadMinutes), now)}
             </p>

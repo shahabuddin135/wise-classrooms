@@ -25,6 +25,7 @@ export default async function PortalSettingsPage({ params }: Props) {
     <div className="mx-auto max-w-3xl">
       <PageHeader
         crumbs={ctx.crumbs([{ label: "Settings" }])}
+        section="settings"
         title="Settings"
         description="How the class looks, who can see and join it, and its rewards."
       />
