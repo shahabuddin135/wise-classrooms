@@ -8,6 +8,7 @@ import { PortalSidebar, type SidebarPortal } from "@/components/shell/portal-sid
 import { AppTopbar } from "@/components/shell/app-topbar";
 import { ScheduleLive } from "@/components/schedule/schedule-live";
 import { SearchPalette } from "@/components/search/search-palette";
+import { AssistantPanel } from "@/components/assistant/assistant-panel";
 
 type Props = { children: React.ReactNode; params: Promise<{ slug: string }> };
 
@@ -50,6 +51,8 @@ export default async function PortalLayout({ children, params }: Props) {
       )
     : 0;
 
+  const assistantEnabled = Boolean(process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN);
+
   // The sidebar remembers open/collapsed in a cookie; reading it here means the
   // first paint already matches, with no layout jump.
   const defaultOpen = cookieStore.get("sidebar_state")?.value !== "false";
@@ -66,7 +69,15 @@ export default async function PortalLayout({ children, params }: Props) {
       <SidebarInset className="min-w-0">
         <AppTopbar
           signInNext={`/p/${slug}`}
-          center={<SearchPalette portalId={portal.id} slug={slug} portalName={portal.name} />}
+          center={
+            <div className="flex min-w-0 items-center gap-1.5">
+              <SearchPalette portalId={portal.id} slug={slug} portalName={portal.name} />
+              {/* The assistant is for members, and only once an API key is configured. */}
+              {assistantEnabled && (activeMember || isAdmin) ? (
+                <AssistantPanel portalId={portal.id} portalName={portal.name} isTeacher={isAdmin} />
+              ) : null}
+            </div>
+          }
         />
         {/* Members get live schedule changes; visitors see them on their next visit. */}
         {activeMember || isAdmin ? <ScheduleLive portalId={portal.id} /> : null}

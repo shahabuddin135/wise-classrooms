@@ -6,6 +6,9 @@ import {
   AlarmClockIcon,
   AlertCircleIcon,
   ArrowDown01Icon,
+  ArrowUp02Icon,
+  StopIcon,
+  ArrowDown02Icon,
   ArrowLeft01Icon,
   ArrowRight01Icon,
   ArrowRight02Icon,
@@ -131,6 +134,10 @@ export const Home = icon(Home01Icon, "Home");
 export const LayoutGrid = icon(DashboardSquare01Icon, "LayoutGrid");
 export const PanelLeft = icon(SidebarLeftIcon, "PanelLeft");
 export const ChevronDown = icon(ArrowDown01Icon, "ChevronDown");
+export const ArrowDown = icon(ArrowDown02Icon, "ArrowDown");
+export const ArrowUp = icon(ArrowUp02Icon, "ArrowUp");
+export const Stop = icon(StopIcon, "Stop");
+
 export const ChevronLeft = icon(ArrowLeft01Icon, "ChevronLeft");
 export const ChevronRight = icon(ArrowRight01Icon, "ChevronRight");
 export const ChevronUp = icon(ArrowUp01Icon, "ChevronUp");

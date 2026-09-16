@@ -256,6 +256,12 @@ content:
       by: "{DEV_LEAD}"
       rationale: "One index keeps search fast and gives P14 its source rows, but an index is a copy of the content and must never be a side door: mirroring RLS row-for-row, invoker security for reads and private writers for maintenance keep it exactly as visible as the pages. Supabase grants new functions to API roles directly, so revoking from PUBLIC alone is not enough. Server actions run serially and can't be cancelled, which would make type-ahead lag behind the typing."
 
+    - id: D36
+      date: 2026-09-16
+      decision: "The course assistant calls Claude through the official Anthropic SDK (claude-opus-5 by default, adaptive thinking, server-side refusal fallbacks) and streams the reply in the Vercel AI SDK's UI message protocol, so the browser uses useChat with AI Elements components vendored onto our tokens. Its knowledge is live, RLS-scoped tool calls over the classroom's own tables and the search index — not an embedding copy. Chat history from the browser is reduced to plain user/assistant text before it reaches the model, and answers render only through SafeMarkdown."
+      by: "{OWNER} (Vercel AI SDK + AI Elements) and {DEV_LEAD} (Claude via the Anthropic SDK)"
+      rationale: "The owner asked for the Vercel agent SDK and its UI; Claude's own SDK is what the Claude API guidance requires and gives direct access to adaptive thinking, refusal fallbacks and cache placement. Streaming in the AI SDK protocol satisfies both. Tool-based retrieval over live data has no index to fall behind the classroom, needs no embeddings provider, and keeps every answer inside what the asker may already read. Anything the client sends can be forged, so only text survives the trip to the model."
+
   resolved_open_questions:
     - "OQ1 (structure doc absent) — RESOLVED: slc_universal_structure.md provided; layout reconciled per D18."
     - "OQ2 (class-code format) — RESOLVED by D16."

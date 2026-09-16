@@ -1,15 +1,19 @@
 "use client";
 
+import Link from "next/link";
 import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
+import { safeInternalPath } from "@/lib/safe-redirect";
 import { cn } from "@/lib/utils";
 
 /**
  * Markdown written by a user, rendered safely.
  *
  * - Raw HTML in the source is dropped (skipHtml), never parsed or rendered.
- * - Links survive only as http(s) or mailto; anything else (javascript:, data:)
- *   becomes plain text. They open in a new tab without an opener.
+ * - Links survive only as http(s), mailto, or a classroom page ("/p/…", checked
+ *   the same way as login redirects, never prefetched); anything else
+ *   (javascript:, data:, "//other.site", "/api/…") becomes plain text. External links open in a new tab
+ *   without an opener; site paths navigate in place.
  * - Images are NOT loaded: a remote image in someone's Markdown would tell its
  *   host the viewer's IP and when they opened it. The alt text is shown instead.
  *
@@ -20,17 +24,26 @@ import { cn } from "@/lib/utils";
 const SAFE_URL = /^(https?:|mailto:)/i;
 
 function urlTransform(url: string): string {
-  return SAFE_URL.test(url.trim()) ? url : "";
+  const u = url.trim();
+  if (SAFE_URL.test(u)) return u;
+  // Site links only to classroom pages: never to /api or /auth routes, which a
+  // crafted link could otherwise make the viewer's browser request.
+  if (u.startsWith("/p/")) return safeInternalPath(u, "");
+  return "";
 }
 
 const components: Components = {
   a: ({ href, children }) =>
-    href ? (
+    !href ? (
+      <span>{children}</span>
+    ) : href.startsWith("/") ? (
+      <Link href={href} prefetch={false} className="text-primary underline underline-offset-2">
+        {children}
+      </Link>
+    ) : (
       <a href={href} target="_blank" rel="noopener noreferrer nofollow" className="text-primary underline underline-offset-2">
         {children}
       </a>
-    ) : (
-      <span>{children}</span>
     ),
   img: ({ alt }) => <span className="text-muted-foreground">[image{alt ? `: ${alt}` : ""}]</span>,
   h1: ({ children }) => <h1 className="mt-5 mb-2 text-xl font-semibold first:mt-0">{children}</h1>,
