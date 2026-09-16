@@ -1,12 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { BookOpen, CalendarClock, CheckCircle2, EyeOff } from "@/components/icons";
+import { BookOpen, CalendarClock, CheckCircle2, EyeOff, FileText } from "@/components/icons";
 import { getCourse } from "@/lib/data/course";
+import { listLessons, listMyQuizResults } from "@/lib/data/lessons";
 import { portalHref } from "@/lib/portal-nav";
 import { PageHeader, Panel, EmptyState } from "@/components/shell/page-header";
 import { SafeMarkdown } from "@/components/ui/safe-markdown";
 import { LocalTime } from "@/components/ui/local-time";
 import { CourseToolbar, ModuleMenu } from "@/components/course/course-manager";
+import { CurriculumImport } from "@/components/course/curriculum-import";
+import { CURRICULUM } from "@/lib/course/curriculum.data";
+import { curriculumSummary } from "@/lib/course/curriculum";
 import { portalContext } from "../portal-context";
 
 export const metadata: Metadata = { title: "Course" };
@@ -21,9 +25,22 @@ type Props = { params: Promise<{ slug: string }> };
 export default async function CoursePage({ params }: Props) {
   const { slug } = await params;
   const ctx = await portalContext(slug);
-  const course = await getCourse(ctx.portal.id, ctx.isGhost);
+  const [course, { lessons }, passed] = await Promise.all([
+    getCourse(ctx.portal.id, ctx.isGhost),
+    listLessons(ctx.portal.id, ctx.isGhost),
+    ctx.isGhost ? Promise.resolve(new Map()) : listMyQuizResults(ctx.portal.id),
+  ]);
   const byModule = new Map<string, typeof course.classes>();
   for (const c of course.classes) if (c.module_id) byModule.set(c.module_id, [...(byModule.get(c.module_id) ?? []), c]);
+  const lessonsByModule = new Map<string, typeof lessons>();
+  for (const l of lessons) {
+    const key = l.module_id ?? "";
+    lessonsByModule.set(key, [...(lessonsByModule.get(key) ?? []), l]);
+  }
+  // A lesson counts as done when its quiz has been passed.
+  const quizByLesson = new Map<string, { passed: boolean }>();
+  for (const attempt of passed.values()) quizByLesson.set(attempt.quiz_id, { passed: attempt.passed });
+  const doneCount = lessons.filter((l) => quizByLesson.get(l.id)?.passed).length;
 
   return (
     <div className="mx-auto max-w-4xl">
@@ -33,7 +50,14 @@ export default async function CoursePage({ params }: Props) {
         description="What the course covers, module by module."
         actions={
           ctx.isAdmin && course.available ? (
-            <CourseToolbar portalId={ctx.portal.id} modules={course.modules} classes={course.classes} intro={course.intro} />
+            <>
+              <CurriculumImport
+                portalId={ctx.portal.id}
+                summary={curriculumSummary(CURRICULUM)}
+                alreadyImported={lessons.length > 0}
+              />
+              <CourseToolbar portalId={ctx.portal.id} modules={course.modules} classes={course.classes} intro={course.intro} />
+            </>
           ) : null
         }
       />
@@ -56,6 +80,21 @@ export default async function CoursePage({ params }: Props) {
             <Panel>
               <SafeMarkdown source={course.intro} />
             </Panel>
+          ) : null}
+
+          {lessons.length > 0 ? (
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border bg-card px-4 py-3 text-[13px]">
+              <span className="inline-flex items-center gap-1.5 font-medium">
+                <FileText className="size-4 text-muted-foreground" aria-hidden />
+                {lessons.length} lesson{lessons.length === 1 ? "" : "s"} you can read any time
+              </span>
+              {!ctx.isAdmin && doneCount > 0 ? (
+                <span className="text-muted-foreground">
+                  {doneCount} quiz{doneCount === 1 ? "" : "zes"} passed
+                </span>
+              ) : null}
+              <span className="text-muted-foreground">Each one ends with a short quiz worth XP.</span>
+            </div>
           ) : null}
 
           {course.modules.length === 0 ? (
@@ -107,6 +146,35 @@ export default async function CoursePage({ params }: Props) {
                             ))}
                           </ul>
                         </div>
+                      ) : null}
+
+                      {(lessonsByModule.get(m.id) ?? []).length > 0 ? (
+                        <ul className="divide-y border-t">
+                          {(lessonsByModule.get(m.id) ?? []).map((l, n) => (
+                            <li key={l.id}>
+                              <Link
+                                href={`${portalHref(slug, "course")}/${l.id}`}
+                                className="flex items-start gap-3 px-4 py-2.5 transition-colors hover:bg-accent/60"
+                              >
+                                <span className="tabular mt-0.5 w-5 shrink-0 text-right text-[12px] text-muted-foreground">{n + 1}</span>
+                                <span className="min-w-0 flex-1">
+                                  <span className="block text-[14px] font-medium">
+                                    {l.title}
+                                    {!l.is_published ? (
+                                      <span className="ml-2 inline-flex items-center gap-1 align-middle text-[12px] font-normal text-muted-foreground">
+                                        <EyeOff className="size-3" aria-hidden /> Hidden
+                                      </span>
+                                    ) : null}
+                                  </span>
+                                  {l.summary ? <span className="mt-0.5 block text-[13px] text-muted-foreground">{l.summary}</span> : null}
+                                </span>
+                                {l.estimated_minutes ? (
+                                  <span className="shrink-0 text-[12px] text-muted-foreground">{l.estimated_minutes} min</span>
+                                ) : null}
+                              </Link>
+                            </li>
+                          ))}
+                        </ul>
                       ) : null}
 
                       {classes.length > 0 ? (

@@ -481,15 +481,22 @@ function SettingsForm({
   const current = entryZone(settings);
   const [zone, setZone] = useState(current);
   const [retime, setRetime] = useState(false);
+  // Times can be wrong without the zone changing: they were typed while the
+  // classroom was set to another zone. Then the teacher says which one.
+  const [fixing, setFixing] = useState(false);
+  const [enteredIn, setEnteredIn] = useState("UTC");
   const viewer = viewerTimeZone();
   const { pending, formError, fieldErrors, run } = useAction();
 
+  const changingZone = zone !== current;
+  const fromZone = changingZone ? current : enteredIn;
   // Exactly the plan the server will run, so the example below is the promise.
   const moves = useMemo(
-    () => planZoneRetime({ sessions: upcoming, fromZone: current, toZone: zone, now: Date.now() }),
-    [upcoming, current, zone]
+    () => planZoneRetime({ sessions: upcoming, fromZone, toZone: zone, now: Date.now() }),
+    [upcoming, fromZone, zone]
   );
   const example = moves[0];
+  const wantsMove = changingZone ? retime : fixing;
 
   return (
     <form
@@ -503,8 +510,8 @@ function SettingsForm({
               timezone: zone || null,
               join_lead_minutes: Number(fd.get("lead") ?? 5),
               default_meet_url: String(fd.get("default_meet_url") ?? "").trim() || null,
-              retime_existing: retime && moves.length > 0,
-              retime_from: current,
+              retime_existing: wantsMove && moves.length > 0,
+              retime_from: fromZone,
             }),
           (d) => {
             toast(
@@ -521,7 +528,7 @@ function SettingsForm({
         <ZoneSelect id="tz" value={zone} onChange={setZone} />
       </Field>
 
-      {moves.length > 0 ? (
+      {changingZone && moves.length > 0 ? (
         <fieldset className="space-y-2 rounded-md border p-3">
           <legend className="px-1 text-sm font-medium">
             {moves.length} class{moves.length === 1 ? " is" : "es are"} already scheduled
@@ -547,6 +554,44 @@ function SettingsForm({
             </p>
           ) : null}
         </fieldset>
+      ) : upcoming.length > 0 ? (
+        <div className="rounded-md border p-3">
+          {!fixing ? (
+            <button type="button" className="text-[13px] font-medium text-primary hover:underline" onClick={() => setFixing(true)}>
+              Existing class times look wrong?
+            </button>
+          ) : (
+            <div className="space-y-2">
+              <p className="text-[13px]">
+                This happens when the times were typed while the classroom was set to a different zone. Say which zone they
+                were typed in and every upcoming class keeps its clock time here.
+              </p>
+              <div className="space-y-1.5">
+                <Label htmlFor="entered">They were typed in</Label>
+                <ZoneSelect id="entered" value={enteredIn} onChange={setEnteredIn} />
+              </div>
+              {example ? (
+                <>
+                  <p className="rounded bg-muted/50 px-2.5 py-2 text-[12px]">
+                    {example.title}: <span className="line-through opacity-70">{formatInZone(example.from, viewer, "datetime")}</span>{" "}
+                    → <strong className="font-semibold">{formatInZone(example.to, viewer, "datetime")}</strong> ({zoneLabel(example.to, viewer)}, your time)
+                  </p>
+                  <p className="text-[12px] text-muted-foreground">
+                    {moves.length} upcoming class{moves.length === 1 ? "" : "es"} move when you save. Past classes stay put;
+                    students are told once.
+                  </p>
+                </>
+              ) : (
+                <p className="text-[12px] text-muted-foreground">
+                  Nothing would change: the times already mean the same thing in both zones.
+                </p>
+              )}
+              <button type="button" className="text-[12px] text-muted-foreground hover:underline" onClick={() => setFixing(false)}>
+                Leave them alone
+              </button>
+            </div>
+          )}
+        </div>
       ) : null}
       <Field id="lead" label="Join button opens" errors={fieldErrors.join_lead_minutes}>
         <Select id="lead" name="lead" defaultValue={String(settings.joinLeadMinutes)}>
