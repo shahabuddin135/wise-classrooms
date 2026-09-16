@@ -26,6 +26,8 @@ Copy `.env.example` → `.env.local` and fill in from **Supabase → Project Set
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Publishable key (public, RLS-protected). Legacy `NEXT_PUBLIC_SUPABASE_ANON_KEY` also accepted |
 | `SUPABASE_SECRET_KEY` | **Server-only** secret key (bypasses RLS). Legacy `SUPABASE_SERVICE_ROLE_KEY` also accepted |
 | `NEXT_PUBLIC_SITE_URL` | Base URL for auth email redirects |
+| `ANTHROPIC_API_KEY` | **Optional, server-only.** Turns on the course assistant. Without it the assistant simply isn't shown |
+| `ASSISTANT_MODEL` | Optional. The model the assistant answers with (default `claude-opus-5`) |
 
 `.env.local` is gitignored. **Never** commit real keys, and never expose the
 secret key to the browser (it's only imported by `server-only` modules).
@@ -34,7 +36,8 @@ secret key to the browser (it's only imported by `server-only` modules).
 
 1. Create a project at supabase.com.
 2. Apply the SQL migrations **in order** — either:
-   - **SQL Editor**: paste and run each file in `supabase/migrations/` (0001 → 0009), or
+   - **SQL Editor**: paste and run each file in `supabase/migrations/`, in
+     filename order (0001 → the highest number present), or
    - **CLI**: `npx supabase login` → `npx supabase link --project-ref <ref>` → `npx supabase db push`
 3. In **Auth → Providers/Settings**, enable **Confirm email** (email verification
    is required before joining a portal or submitting). Optionally configure Google.
@@ -48,6 +51,16 @@ secret key to the browser (it's only imported by `server-only` modules).
 The migrations create the schema, enable **RLS with a default-deny posture**,
 define `SECURITY DEFINER` helper functions, create storage buckets, and seed the
 six system badge templates.
+
+Features are additive per migration, and the app degrades politely when one
+hasn't been applied yet — it says what's missing instead of erroring:
+
+| Migration | Turns on |
+|---|---|
+| `0022_security_hardening` | Submission file-key checks in the database, owner-only co-teacher invite links, private poke counts |
+| `0023_class_series` | Repeating classes, and live schedule updates over Supabase Realtime |
+| `0024_search` | The search index behind Ctrl-K search (before it, search falls back to title matches) |
+| `0025_course_catalogue` | The Course page: modules, outcomes and the Markdown outline importer |
 
 ## Seed demo data (optional)
 
@@ -84,6 +97,16 @@ pnpm e2e:smoke   # live backend happy-path against your Supabase (creates + clea
 5. Deploy. Apply migrations to your production Supabase project the same way.
 
 ---
+
+## Course assistant (optional)
+
+Set `ANTHROPIC_API_KEY` and the **Ask** button appears in a classroom's top bar
+for its members. The assistant answers only from that classroom, using read-only
+tools that run **as the person asking**, so it can never surface a draft, another
+classroom, or another student's work. It explains and hints; it does not write a
+student's submission or predict marks. Conversations are not stored: they live in
+the browser tab. Usage is rate limited per person (20 questions per 10 minutes,
+150 per day) — raise or lower that in `src/app/api/assistant/route.ts`.
 
 ## How roles & RLS work
 

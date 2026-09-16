@@ -26,6 +26,13 @@ const STUDENT_STEPS: DriveStep[] = [
     },
   },
   {
+    element: '[data-tour="assistant"]',
+    popover: {
+      title: "Ask the course assistant",
+      description: "It answers from this classroom — what's due, when a class is, what a module covers — and helps you understand the material. It won't do your assignments for you.",
+    },
+  },
+  {
     element: '[data-tour="next-class"]',
     popover: {
       title: "Your next class",
@@ -78,6 +85,13 @@ const TEACHER_STEPS: DriveStep[] = [
     popover: {
       title: "Find anything",
       description: "Search every class, assignment, announcement and recording in this classroom. Press Ctrl K (or /) from anywhere.",
+    },
+  },
+  {
+    element: '[data-tour="assistant"]',
+    popover: {
+      title: "The course assistant",
+      description: "Students can ask it about the course; it only ever sees what they can see. Ask it to summarise the outline or draft an announcement for you to review.",
     },
   },
   {
