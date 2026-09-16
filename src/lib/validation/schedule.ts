@@ -52,6 +52,14 @@ export const scheduleSettingsSchema = z.object({
   timezone: timeZone.nullable(),
   join_lead_minutes: z.number().int().min(0).max(120),
   default_meet_url: meetUrl.nullable(),
+  /**
+   * Changing the zone: move the classes already scheduled so each keeps its
+   * clock time (8:00 pm stays 8:00 pm). Off by default — the safe reading of a
+   * zone change is that the instants were always right.
+   */
+  retime_existing: z.boolean().default(false),
+  /** The zone those times were entered in, i.e. the form's zone before the change. */
+  retime_from: timeZone.nullable().optional(),
 });
 
 export type SeriesInput = z.infer<typeof seriesCreateSchema>;

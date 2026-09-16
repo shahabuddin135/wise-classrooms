@@ -110,7 +110,17 @@ export default async function ClassesPage({ params, searchParams }: Props) {
         crumbs={ctx.crumbs([{ label: "Classes" }])}
         title="Classes"
         description="Every class in the course, each with its own assignments, resources and recordings."
-        actions={ctx.isAdmin ? <ScheduleToolbar portalId={ctx.portal.id} settings={settings} /> : null}
+        actions={
+          ctx.isAdmin ? (
+            <ScheduleToolbar
+              portalId={ctx.portal.id}
+              settings={settings}
+              upcoming={sessions
+                .filter((s) => Date.parse(s.starts_at) > serverNow)
+                .map((s) => ({ id: s.id, title: s.title, starts_at: s.starts_at }))}
+            />
+          ) : null
+        }
       />
 
       {sessions.length > 0 ? (

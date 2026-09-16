@@ -1,5 +1,5 @@
 import "server-only";
-import type Anthropic from "@anthropic-ai/sdk";
+import { jsonSchema, tool, type JSONSchema7, type ToolSet } from "ai";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { searchPortal } from "@/lib/data/search";
@@ -40,8 +40,19 @@ const clip = (s: string | null | undefined, n = MAX_TEXT) => {
 };
 const uuid = z.string().uuid();
 
+/**
+ * A tool as every provider understands it: a name, a description and a JSON
+ * Schema for its input. Gemini, Groq and Claude each take this shape through
+ * the AI SDK, so the classroom's tools are written once.
+ */
+type ToolSpec = {
+  name: string;
+  description: string;
+  input_schema: JSONSchema7 & { type: "object"; additionalProperties: false };
+};
+
 type ToolDef = {
-  definition: Anthropic.Beta.BetaTool;
+  definition: ToolSpec;
   run: (input: unknown, ctx: ToolContext) => Promise<unknown>;
   /** A short, human label for the UI while it runs. */
   label: (input: Record<string, unknown>) => string;
@@ -62,7 +73,6 @@ const TOOLS: ToolDef[] = [
         required: ["query"],
         additionalProperties: false,
       },
-      strict: true,
     },
     label: (i) => `Searched the course for “${String(i.query ?? "").slice(0, 60)}”`,
     run: async (input, ctx) => {
@@ -83,7 +93,6 @@ const TOOLS: ToolDef[] = [
       name: "get_course_outline",
       description: "The course outline: introduction, and each module with its summary, learning outcomes and the classes that teach it.",
       input_schema: { type: "object", properties: {}, additionalProperties: false },
-      strict: true,
     },
     label: () => "Read the course outline",
     run: async (_input, ctx) => {
@@ -114,7 +123,6 @@ const TOOLS: ToolDef[] = [
         required: ["which"],
         additionalProperties: false,
       },
-      strict: true,
     },
     label: (i) => `Checked ${i.which === "past" ? "past" : i.which === "all" ? "all" : "upcoming"} classes`,
     run: async (input, ctx) => {
@@ -146,7 +154,6 @@ const TOOLS: ToolDef[] = [
         required: ["class_id"],
         additionalProperties: false,
       },
-      strict: true,
     },
     label: () => "Opened a class",
     run: async (input, ctx) => {
@@ -179,7 +186,6 @@ const TOOLS: ToolDef[] = [
       description:
         "Assignments in this classroom with due dates, rewards and — for a student — their own submission status (not started, submitted, needs changes, approved, rejected).",
       input_schema: { type: "object", properties: {}, additionalProperties: false },
-      strict: true,
     },
     label: () => "Checked assignments",
     run: async (_input, ctx) => {
@@ -207,7 +213,6 @@ const TOOLS: ToolDef[] = [
         required: ["assignment_id"],
         additionalProperties: false,
       },
-      strict: true,
     },
     label: () => "Opened an assignment",
     run: async (input, ctx) => {
@@ -243,7 +248,6 @@ const TOOLS: ToolDef[] = [
       name: "list_announcements",
       description: "The latest announcements from the teachers, newest first.",
       input_schema: { type: "object", properties: {}, additionalProperties: false },
-      strict: true,
     },
     label: () => "Read announcements",
     run: async (_input, ctx) => {
@@ -256,7 +260,6 @@ const TOOLS: ToolDef[] = [
       name: "get_my_progress",
       description: "The asking student's own XP, level and badges in this classroom.",
       input_schema: { type: "object", properties: {}, additionalProperties: false },
-      strict: true,
     },
     label: () => "Checked your progress",
     run: async (_input, ctx) => {
@@ -272,8 +275,32 @@ const TOOLS: ToolDef[] = [
   },
 ];
 
-/** Tool definitions, in a fixed order so the cached prompt prefix never changes. */
-export const ASSISTANT_TOOLS: Anthropic.Beta.BetaTool[] = TOOLS.map((t) => t.definition);
+/** The tool names, in a fixed order so a cached prompt prefix never changes. */
+export const TOOL_NAMES: string[] = TOOLS.map((t) => t.definition.name);
+
+/**
+ * The tools as the AI SDK takes them, bound to one person's request.
+ *
+ * `onResult` reports how many rows a lookup found. That count is all the
+ * browser is told about a tool's result — enough for "12 found" under the
+ * status line, without shipping the whole lookup to the client and back.
+ */
+export function assistantTools(ctx: ToolContext, onResult?: (toolCallId: string, count: number | null) => void): ToolSet {
+  const set: ToolSet = {};
+  for (const t of TOOLS) {
+    set[t.definition.name] = tool({
+      description: t.definition.description,
+      inputSchema: jsonSchema(t.definition.input_schema),
+      execute: async (input: unknown, options: { toolCallId: string }) => {
+        const result = await runTool(t.definition.name, input, ctx);
+        onResult?.(options.toolCallId, result.count);
+        if (result.isError) throw new Error(result.content);
+        return result.content;
+      },
+    });
+  }
+  return set;
+}
 
 export function toolLabel(name: string, input: unknown): string {
   const tool = TOOLS.find((t) => t.definition.name === name);

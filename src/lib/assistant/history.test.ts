@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { echoableContent, toModelHistory, HISTORY_LIMITS } from "./history";
+import { toModelHistory, HISTORY_LIMITS } from "./history";
 
 const text = (t: string) => ({ type: "text", text: t });
 
@@ -60,24 +60,5 @@ describe("toModelHistory", () => {
       expect(capped.messages.reduce((n, m) => n + (m.content as string).length, 0)).toBeLessThanOrEqual(HISTORY_LIMITS.maxTotalChars);
       expect(capped.messages.at(-1)!.content).toContain("last");
     }
-  });
-});
-
-describe("echoableContent", () => {
-  it("returns content unchanged when there was no fallback", () => {
-    const content = [{ type: "thinking", thinking: "", signature: "s" }, { type: "tool_use", id: "t", name: "x", input: {} }] as never[];
-    expect(echoableContent(content)).toBe(content);
-  });
-
-  it("drops the declining model's thinking and tool calls before the last fallback marker", () => {
-    const content = [
-      { type: "thinking", thinking: "", signature: "a" },
-      { type: "text", text: "Partial " },
-      { type: "tool_use", id: "t1", name: "search_course", input: {} },
-      { type: "fallback", from: { model: "claude-opus-5" }, to: { model: "claude-opus-4-8" } },
-      { type: "thinking", thinking: "", signature: "b" },
-      { type: "tool_use", id: "t2", name: "search_course", input: {} },
-    ] as never[];
-    expect(echoableContent(content).map((b: { type: string }) => b.type)).toEqual(["text", "fallback", "thinking", "tool_use"]);
   });
 });

@@ -1,5 +1,4 @@
-import Anthropic from "@anthropic-ai/sdk";
-import { createUIMessageStream, createUIMessageStreamResponse } from "ai";
+import { createUIMessageStream, createUIMessageStreamResponse, stepCountIs, streamText, type ModelMessage } from "ai";
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { getUser } from "@/lib/auth/permissions";
@@ -8,24 +7,28 @@ import { enforceRateLimit } from "@/lib/rate-limit";
 import { AppError } from "@/lib/errors";
 import { formatInZone, isValidTimeZone } from "@/lib/datetime";
 import { ASSISTANT_SYSTEM, requestContext } from "@/lib/assistant/prompt";
-import { ASSISTANT_TOOLS, runTool, toolLabel, type ToolContext } from "@/lib/assistant/tools";
-import { toModelHistory, echoableContent } from "@/lib/assistant/history";
+import { assistantProvider } from "@/lib/assistant/config";
+import { assistantModel, providerOptions } from "@/lib/assistant/model";
+import { assistantTools, toolLabel, type ToolContext } from "@/lib/assistant/tools";
+import { toModelHistory } from "@/lib/assistant/history";
 
 /**
  * POST /api/assistant — the course assistant.
  *
- * Claude is called through the official Anthropic SDK (streaming manual tool
- * loop); the response is streamed in the AI SDK's UI message protocol so the
- * browser uses `useChat` and AI Elements. Only members of the classroom can
- * ask, every tool runs as them through RLS, and nothing is stored: the
- * conversation lives in the browser tab.
+ * The model is whichever provider is configured (Gemini, Groq or Claude); the
+ * prompt, the tools and everything the browser sees are the same either way.
+ * Only members of the classroom can ask, every tool runs as them through RLS,
+ * and nothing is stored: the conversation lives in the browser tab.
+ *
+ * The stream is written by hand rather than handed straight to the client, so
+ * the browser is told that a lookup ran and how many rows it found — never the
+ * rows themselves. The client sends the history back on the next turn, so the
+ * less of the model's working that lives there, the less there is to forge.
  */
 export const dynamic = "force-dynamic";
 export const maxDuration = 120;
 
-const MODEL = process.env.ASSISTANT_MODEL || "claude-opus-5";
 const MAX_STEPS = 6;
-const FALLBACK_BETA = "server-side-fallback-2026-07-01";
 
 const bodySchema = z.object({
   portalId: z.string().uuid(),
@@ -41,20 +44,22 @@ const bodySchema = z.object({
     .max(80),
 });
 
-let client: Anthropic | null = null;
-const anthropic = () => (client ??= new Anthropic());
+type ApiError = { statusCode?: number; responseBody?: string; message?: string };
 
 function friendlyError(err: unknown): string {
-  if (err instanceof Anthropic.RateLimitError) return "The assistant is busy right now. Try again in a minute.";
-  if (err instanceof Anthropic.AuthenticationError || err instanceof Anthropic.PermissionDeniedError) {
-    return "The assistant isn't configured correctly. Let your teacher know.";
+  const status = (err as ApiError)?.statusCode;
+  if (status === 429) return "The assistant is busy right now. Try again in a minute.";
+  if (status === 401 || status === 403) return "The assistant isn't configured correctly. Let your teacher know.";
+  if (status === 404) return "The assistant's model isn't available. Let your teacher know.";
+  if (err instanceof Error && /fetch failed|ENOTFOUND|ECONNREFUSED|timeout/i.test(err.message)) {
+    return "Couldn't reach the assistant. Check your connection and try again.";
   }
-  if (err instanceof Anthropic.APIConnectionError) return "Couldn't reach the assistant. Check your connection and try again.";
   return "Something went wrong while answering. Try again.";
 }
 
 export async function POST(request: NextRequest) {
-  if (!process.env.ANTHROPIC_API_KEY && !process.env.ANTHROPIC_AUTH_TOKEN) {
+  const provider = assistantProvider();
+  if (!provider) {
     return NextResponse.json({ error: "The course assistant isn't set up yet." }, { status: 503 });
   }
 
@@ -88,102 +93,95 @@ export async function POST(request: NextRequest) {
 
   const timeZone = isValidTimeZone(portal.class_timezone) ? portal.class_timezone : "UTC";
   const ctx: ToolContext = { portalId, slug: portal.slug, role: member.role, timeZone };
-  const system: Anthropic.Beta.BetaTextBlockParam[] = [
-    { type: "text", text: ASSISTANT_SYSTEM, cache_control: { type: "ephemeral" } },
-    { type: "text", text: requestContext({ classroom: portal.name, role: member.role, timeZone, today: formatInZone(Date.now(), timeZone, "full") }) },
-  ];
+  const system = `${ASSISTANT_SYSTEM}\n\n${requestContext({
+    classroom: portal.name,
+    role: member.role,
+    timeZone,
+    today: formatInZone(Date.now(), timeZone, "full"),
+  })}`;
 
   const stream = createUIMessageStream({
     onError: friendlyError,
     execute: async ({ writer }) => {
-      writer.write({ type: "start" });
-      let messages: Anthropic.Beta.BetaMessageParam[] = history.messages;
-      let finished = false;
+      const counts = new Map<string, number | null>();
+      const result = streamText({
+        model: assistantModel(provider),
+        system,
+        messages: history.messages as ModelMessage[],
+        tools: assistantTools(ctx, (id, count) => counts.set(id, count)),
+        stopWhen: stepCountIs(MAX_STEPS),
+        providerOptions: providerOptions(provider),
+        abortSignal: request.signal,
+      });
 
-      for (let step = 0; step < MAX_STEPS && !finished; step++) {
-        writer.write({ type: "start-step" });
-        const response = anthropic().beta.messages.stream(
-          {
-            model: MODEL,
-            max_tokens: 64000,
-            betas: [FALLBACK_BETA],
-            fallbacks: "default",
-            thinking: { type: "adaptive" },
-            system,
-            tools: ASSISTANT_TOOLS,
-            messages,
-          },
-          { signal: request.signal }
-        );
-
-        // Stream text as it arrives; announce tool calls as soon as they start.
-        const openText = new Map<number, string>();
-        for await (const event of response) {
-          if (event.type === "content_block_start") {
-            if (event.content_block.type === "text") {
-              const id = `s${step}-b${event.index}`;
-              openText.set(event.index, id);
-              writer.write({ type: "text-start", id });
-            } else if (event.content_block.type === "tool_use") {
-              writer.write({ type: "tool-input-start", toolCallId: event.content_block.id, toolName: event.content_block.name, dynamic: true });
-            }
-          } else if (event.type === "content_block_delta" && event.delta.type === "text_delta") {
-            const id = openText.get(event.index);
-            if (id) writer.write({ type: "text-delta", id, delta: event.delta.text });
-          } else if (event.type === "content_block_stop") {
-            const id = openText.get(event.index);
-            if (id) {
-              writer.write({ type: "text-end", id });
-              openText.delete(event.index);
-            }
+      let answered = false;
+      for await (const part of result.fullStream) {
+        switch (part.type) {
+          case "start-step":
+            writer.write({ type: "start-step" });
+            break;
+          case "finish-step":
+            writer.write({ type: "finish-step" });
+            break;
+          case "text-start":
+            writer.write({ type: "text-start", id: part.id });
+            break;
+          case "text-delta":
+            if (part.text) answered = true;
+            writer.write({ type: "text-delta", id: part.id, delta: part.text });
+            break;
+          case "text-end":
+            writer.write({ type: "text-end", id: part.id });
+            break;
+          case "tool-input-start":
+            writer.write({ type: "tool-input-start", toolCallId: part.id, toolName: part.toolName, dynamic: true });
+            break;
+          case "tool-call":
+            writer.write({
+              type: "tool-input-available",
+              toolCallId: part.toolCallId,
+              toolName: part.toolName,
+              input: part.input,
+              dynamic: true,
+              title: toolLabel(part.toolName, part.input),
+            });
+            break;
+          case "tool-result": {
+            const count = counts.get(part.toolCallId) ?? null;
+            writer.write({ type: "tool-output-available", toolCallId: part.toolCallId, output: { count }, dynamic: true });
+            break;
           }
+          case "tool-error":
+            writer.write({
+              type: "tool-output-error",
+              toolCallId: part.toolCallId,
+              errorText: "That lookup didn't work.",
+              dynamic: true,
+            });
+            break;
+          case "error":
+            throw part.error;
+          default:
+            break;
         }
-        const message = await response.finalMessage();
-        writer.write({ type: "finish-step" });
-
-        if (message.stop_reason === "refusal") {
-          const id = `s${step}-refusal`;
-          writer.write({ type: "text-start", id });
-          writer.write({ type: "text-delta", id, delta: "I can't help with that one. Try asking about the course, a class or an assignment." });
-          writer.write({ type: "text-end", id });
-          break;
-        }
-
-        const content = echoableContent(message.content);
-        if (message.stop_reason === "pause_turn") {
-          messages = [...messages, { role: "assistant", content }];
-          continue;
-        }
-        if (message.stop_reason !== "tool_use") {
-          finished = true;
-          break;
-        }
-
-        const toolUses = content.filter((b): b is Anthropic.Beta.BetaToolUseBlock => b.type === "tool_use");
-        messages = [...messages, { role: "assistant", content }];
-        // Run the lookups together and return every result in ONE user message.
-        const results = await Promise.all(
-          toolUses.map(async (call): Promise<Anthropic.Beta.BetaToolResultBlockParam> => {
-            writer.write({ type: "tool-input-available", toolCallId: call.id, toolName: call.name, input: call.input, dynamic: true, title: toolLabel(call.name, call.input) });
-            const result = await runTool(call.name, call.input, ctx);
-            if (result.isError) {
-              writer.write({ type: "tool-output-error", toolCallId: call.id, errorText: result.content, dynamic: true });
-            } else {
-              writer.write({ type: "tool-output-available", toolCallId: call.id, output: { count: result.count }, dynamic: true });
-            }
-            return { type: "tool_result", tool_use_id: call.id, content: result.content, is_error: result.isError };
-          })
-        );
-        messages = [...messages, { role: "user", content: results }];
       }
 
-      if (!finished && messages.at(-1)?.role === "user") {
-        const id = "limit";
+      // A model can stop on a refusal, a content filter, or the step limit with
+      // nothing said. Silence reads as a broken app, so say something true.
+      const reason = await result.finishReason;
+      if (!answered) {
+        const id = "closing";
         writer.write({ type: "text-start", id });
-        writer.write({ type: "text-delta", id, delta: "\n\nI looked through a lot but couldn't finish. Try a narrower question." });
+        writer.write({
+          type: "text-delta",
+          id,
+          delta:
+            reason === "content-filter"
+              ? "I can't help with that one. Try asking about the course, a class or an assignment."
+              : "I looked through a lot but couldn't finish. Try a narrower question.",
+        });
         writer.write({ type: "text-end", id });
       }
-      writer.write({ type: "finish" });
     },
   });
 

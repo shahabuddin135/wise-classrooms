@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { getPortalBySlug, listMyPortals } from "@/lib/data/portals";
 import { getProgress } from "@/lib/data/gamification";
 import { publicAssetUrl } from "@/lib/storage-url";
+import { assistantConfigured } from "@/lib/assistant/config";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { PortalSidebar, type SidebarPortal } from "@/components/shell/portal-sidebar";
 import { AppTopbar } from "@/components/shell/app-topbar";
@@ -51,7 +52,7 @@ export default async function PortalLayout({ children, params }: Props) {
       )
     : 0;
 
-  const assistantEnabled = Boolean(process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN);
+  const assistantEnabled = assistantConfigured();
 
   // The sidebar remembers open/collapsed in a cookie; reading it here means the
   // first paint already matches, with no layout jump.

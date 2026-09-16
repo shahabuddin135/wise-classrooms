@@ -17,7 +17,8 @@ import {
 import { requireRole, requireUser } from "@/lib/auth/permissions";
 import { notifyPortalStudents } from "@/lib/notify";
 import { appendAudit } from "@/lib/audit";
-import { describeRule, expandSeries, formatRule, type Rule } from "@/lib/schedule/recurrence";
+import { describeRule, expandSeries, formatRule, MAX_OCCURRENCES, type Rule } from "@/lib/schedule/recurrence";
+import { planZoneRetime } from "@/lib/schedule/retime";
 import { planSeriesUpdate } from "@/lib/schedule/series-plan";
 import type { Database } from "@/lib/supabase/database.types";
 
@@ -488,13 +489,23 @@ export async function deleteSeriesAction(
 // Settings
 // ---------------------------------------------------------------------------
 
-export async function updateScheduleSettingsAction(portalId: string, input: unknown): Promise<ActionResult> {
+export async function updateScheduleSettingsAction(
+  portalId: string,
+  input: unknown
+): Promise<ActionResult<{ retimed: number }>> {
   return portalAction(portalId, async () => {
-    await assertAdmin(portalId);
+    const user = await assertAdmin(portalId);
     const data = parseInput(scheduleSettingsSchema, input);
+    const admin = createAdminClient();
+    const { data: before } = await admin
+      .from("portals")
+      .select("class_timezone")
+      .eq("id", portalId)
+      .maybeSingle<{ class_timezone: string | null }>();
+
     // Portal rows are updated through the service client after the role check,
     // as the other portal settings are (portals has no admin UPDATE policy).
-    const { error } = await createAdminClient()
+    const { error } = await admin
       .from("portals")
       .update({
         class_timezone: data.timezone,
@@ -503,5 +514,73 @@ export async function updateScheduleSettingsAction(portalId: string, input: unkn
       })
       .eq("id", portalId);
     if (error) throwWriteError(error, "Could not save schedule settings.");
+
+    // The teacher asked for the classes already scheduled to keep their clock
+    // time. The zone they were entered in comes from the form (it may have been
+    // the teacher's own, when the classroom had no zone of its own); the stored
+    // one is the fallback.
+    const fromZone = data.retime_from ?? before?.class_timezone ?? null;
+    if (!data.retime_existing || !data.timezone || !fromZone || fromZone === data.timezone) return { retimed: 0 };
+    return { retimed: await retimeToZone(portalId, user.id, fromZone, data.timezone) };
   });
+}
+
+/**
+ * Move every future class so its clock time survives a zone change: a class
+ * entered as 8:00 pm in UTC becomes 8:00 pm in Asia/Karachi.
+ *
+ * This is a correction, not a reschedule — the classes are not marked "moved"
+ * and no reason is asked for — but students are told once, because the time
+ * they will see has really changed. Past classes are never touched.
+ */
+async function retimeToZone(portalId: string, userId: string, fromZone: string, toZone: string): Promise<number> {
+  const supabase = await createClient();
+  const now = Date.now();
+  const { data: rows } = await supabase
+    .from("class_sessions")
+    .select("id, title, starts_at, is_published, duration_minutes")
+    .eq("portal_id", portalId)
+    .gt("starts_at", new Date(now).toISOString())
+    .order("starts_at", { ascending: true })
+    .limit(MAX_OCCURRENCES)
+    .returns<Pick<Session, "id" | "title" | "starts_at" | "is_published" | "duration_minutes">[]>();
+
+  const moves = planZoneRetime({ sessions: rows ?? [], fromZone, toZone, now });
+  if (moves.length === 0) return 0;
+
+  const results = await Promise.all(
+    moves.map((m) =>
+      supabase
+        .from("class_sessions")
+        .update({ starts_at: m.to, reminded_at: null, live_notified_at: null, updated_by: userId })
+        .eq("id", m.id)
+        .eq("portal_id", portalId)
+    )
+  );
+  const failed = results.find((r) => r.error);
+  if (failed?.error) throwWriteError(failed.error, "The zone was saved, but the classes could not all be moved.");
+
+  // A series generates future classes from a wall-clock time in its own zone,
+  // so it follows the classroom. Silent when 0023 isn't applied yet.
+  await supabase.from("class_series").update({ timezone: toZone }).eq("portal_id", portalId).eq("timezone", fromZone);
+
+  await appendAudit({
+    portalId,
+    actorId: userId,
+    action: "schedule.retimed",
+    entityType: "portal",
+    entityId: portalId,
+    metadata: { from: fromZone, to: toZone, classes: moves.length },
+  });
+
+  const byId = new Map((rows ?? []).map((r) => [r.id, r]));
+  const visible = moves.filter((m) => byId.get(m.id)?.is_published);
+  if (visible.length > 0) {
+    await notifyPortalStudents(portalId, userId, "class_rescheduled", {
+      // Students think in their own clock, not in zone names: tell them the
+      // times changed and let the classes page show them the new ones.
+      title: `${visible.length} class${visible.length === 1 ? "" : "es"} moved to a new time`,
+    });
+  }
+  return moves.length;
 }

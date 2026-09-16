@@ -26,8 +26,9 @@ Copy `.env.example` → `.env.local` and fill in from **Supabase → Project Set
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Publishable key (public, RLS-protected). Legacy `NEXT_PUBLIC_SUPABASE_ANON_KEY` also accepted |
 | `SUPABASE_SECRET_KEY` | **Server-only** secret key (bypasses RLS). Legacy `SUPABASE_SERVICE_ROLE_KEY` also accepted |
 | `NEXT_PUBLIC_SITE_URL` | Base URL for auth email redirects |
-| `ANTHROPIC_API_KEY` | **Optional, server-only.** Turns on the course assistant. Without it the assistant simply isn't shown |
-| `ASSISTANT_MODEL` | Optional. The model the assistant answers with (default `claude-opus-5`) |
+| `GEMINI_API_KEY` / `GROQ_API_KEY` / `ANTHROPIC_API_KEY` | **Optional, server-only.** Any one of them turns on the course assistant. With none, the assistant simply isn't shown |
+| `ASSISTANT_PROVIDER` | Optional. `google`, `groq` or `anthropic` — which one answers when several keys are set |
+| `ASSISTANT_MODEL` | Optional. Overrides the model for the provider in use |
 
 `.env.local` is gitignored. **Never** commit real keys, and never expose the
 secret key to the browser (it's only imported by `server-only` modules).
@@ -100,8 +101,19 @@ pnpm e2e:smoke   # live backend happy-path against your Supabase (creates + clea
 
 ## Course assistant (optional)
 
-Set `ANTHROPIC_API_KEY` and the **Ask** button appears in a classroom's top bar
-for its members. The assistant answers only from that classroom, using read-only
+Set one provider key and the **Ask** button appears in a classroom's top bar for
+its members. The prompt, the tools and everything students see are the same
+whoever answers — the provider is a setting, not a rewrite.
+
+| Provider | Key | Default model | Get a key |
+|---|---|---|---|
+| Gemini | `GEMINI_API_KEY` | `gemini-3.8-flash` | [aistudio.google.com/apikey](https://aistudio.google.com/apikey) — free tier |
+| Groq | `GROQ_API_KEY` | `openai/gpt-oss-120b` | [console.groq.com/keys](https://console.groq.com/keys) — free tier |
+| Claude | `ANTHROPIC_API_KEY` | `claude-opus-5` | [console.anthropic.com](https://console.anthropic.com) |
+
+With several keys set, `ASSISTANT_PROVIDER` picks the one that answers;
+`ASSISTANT_MODEL` overrides its model (for example `gemini-3.5-flash-lite` or
+`openai/gpt-oss-20b`, both cheaper and faster than the defaults). The assistant answers only from that classroom, using read-only
 tools that run **as the person asking**, so it can never surface a draft, another
 classroom, or another student's work. It explains and hints; it does not write a
 student's submission or predict marks. Conversations are not stored: they live in
