@@ -3,6 +3,7 @@ import type { EmailOtpType } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
 import { NEXT_COOKIE } from "@/lib/auth/cookies";
 import { createClient } from "@/lib/supabase/server";
+import { safeInternalPath } from "@/lib/safe-redirect";
 
 /**
  * Email verification + password-recovery confirmation (AUTH-03/05).
@@ -14,7 +15,7 @@ import { createClient } from "@/lib/supabase/server";
  *
  * `next` normally comes from the redirect URL embedded in the custom email
  * template, with the short-lived sign-up cookie as a fallback for older
- * templates. Path-only to prevent open redirects.
+ * templates. Resolved through safeInternalPath, so it can only stay on our origin.
  */
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
@@ -23,7 +24,7 @@ export async function GET(request: NextRequest) {
   const code = searchParams.get("code");
 
   const store = await cookies();
-  const next = sanitizeNext(searchParams.get("next") ?? store.get(NEXT_COOKIE)?.value ?? null);
+  const next = safeInternalPath(searchParams.get("next") ?? store.get(NEXT_COOKIE)?.value ?? null);
 
   const supabase = await createClient();
   let ok = false;
@@ -44,8 +45,3 @@ export async function GET(request: NextRequest) {
   return NextResponse.redirect(new URL("/login?error=verify", request.url));
 }
 
-/** Only allow internal, path-relative redirects (open-redirect protection). */
-function sanitizeNext(next: string | null): string {
-  if (!next || !next.startsWith("/") || next.startsWith("//")) return "/";
-  return next;
-}

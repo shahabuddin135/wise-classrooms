@@ -3,6 +3,7 @@
 import { cookies } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 import { publicEnv } from "@/lib/env";
+import { safeInternalPath } from "@/lib/safe-redirect";
 import { AppError, actionGuard, type ActionResult } from "@/lib/errors";
 import {
   parseInput,
@@ -33,8 +34,7 @@ const RESEND_MAX_PER_IP = 20; // per hour
 const RESEND_MAX_PER_EMAIL = 4; // per hour — don't let one inbox get spammed
 
 function confirmationRedirect(next?: string): { url: string; next: string } {
-  const safeNext =
-    next && next.startsWith("/") && !next.startsWith("//") ? next : "/";
+  const safeNext = safeInternalPath(next);
 
   // Always include a query string. The custom Supabase email template appends
   // token_hash + type with `&`, producing a device-independent confirmation

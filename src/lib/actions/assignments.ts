@@ -1,7 +1,8 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
-import { AppError, actionGuard, type ActionResult } from "@/lib/errors";
+import { AppError, type ActionResult } from "@/lib/errors";
+import { portalAction, throwWriteError } from "./portal-action";
 import {
   parseInput,
   assignmentCreateSchema,
@@ -15,16 +16,13 @@ async function assertAdmin(portalId: string) {
   await requireRole(portalId, ["admin", "owner"]);
   return requireUser();
 }
-function serverError(): never {
-  throw new AppError("SERVER_ERROR", "Could not save the change.");
-}
 
 /** ASGN-03 — Create an assignment. */
 export async function createAssignmentAction(
   portalId: string,
   input: unknown
 ): Promise<ActionResult<{ id: string }>> {
-  return actionGuard(async () => {
+  return portalAction(portalId, async () => {
     const user = await assertAdmin(portalId);
     const data = parseInput(assignmentCreateSchema, input);
     const supabase = await createClient();
@@ -38,7 +36,7 @@ export async function createAssignmentAction(
       })
       .select("id")
       .single();
-    if (error || !row) serverError();
+    if (error || !row) throwWriteError(error);
     if (data.status === "published") {
       await notifyPortalMembers(portalId, user.id, "new_assignment", {
         title: data.title,
@@ -55,7 +53,7 @@ export async function updateAssignmentAction(
   id: string,
   input: unknown
 ): Promise<ActionResult> {
-  return actionGuard(async () => {
+  return portalAction(portalId, async () => {
     const user = await assertAdmin(portalId);
     const data = parseInput(assignmentUpdateSchema, input);
     const supabase = await createClient();
@@ -64,7 +62,7 @@ export async function updateAssignmentAction(
       .update({ ...data, updated_by: user.id })
       .eq("id", id)
       .eq("portal_id", portalId);
-    if (error) serverError();
+    if (error) throwWriteError(error);
     const { data: a } = await supabase
       .from("assignments")
       .select("status, title")
@@ -86,7 +84,7 @@ export async function setAssignmentPublishAction(
   id: string,
   publish: boolean
 ): Promise<ActionResult> {
-  return actionGuard(async () => {
+  return portalAction(portalId, async () => {
     const user = await assertAdmin(portalId);
     const supabase = await createClient();
     const { error } = await supabase
@@ -98,7 +96,7 @@ export async function setAssignmentPublishAction(
       })
       .eq("id", id)
       .eq("portal_id", portalId);
-    if (error) serverError();
+    if (error) throwWriteError(error);
 
     if (publish) {
       const { data: a } = await supabase
@@ -120,7 +118,7 @@ export async function setAssignmentStatusAction(
   id: string,
   status: "published" | "closed" | "archived"
 ): Promise<ActionResult> {
-  return actionGuard(async () => {
+  return portalAction(portalId, async () => {
     const user = await assertAdmin(portalId);
     const supabase = await createClient();
     const { error } = await supabase
@@ -128,7 +126,7 @@ export async function setAssignmentStatusAction(
       .update({ status, updated_by: user.id })
       .eq("id", id)
       .eq("portal_id", portalId);
-    if (error) serverError();
+    if (error) throwWriteError(error);
   });
 }
 
@@ -138,7 +136,7 @@ export async function addAttachmentAction(
   assignmentId: string,
   input: unknown
 ): Promise<ActionResult> {
-  return actionGuard(async () => {
+  return portalAction(portalId, async () => {
     await assertAdmin(portalId);
     const data = parseInput(attachmentCreateSchema, input);
     const supabase = await createClient();
@@ -148,7 +146,7 @@ export async function addAttachmentAction(
       title: data.title ?? null,
       url_or_storage_path: (data.type === "link" ? data.url : data.storage_path)!,
     });
-    if (error) serverError();
+    if (error) throwWriteError(error);
   });
 }
 
@@ -157,14 +155,14 @@ export async function removeAttachmentAction(
   portalId: string,
   attachmentId: string
 ): Promise<ActionResult> {
-  return actionGuard(async () => {
+  return portalAction(portalId, async () => {
     await assertAdmin(portalId);
     const supabase = await createClient();
     const { error } = await supabase
       .from("assignment_attachments")
       .delete()
       .eq("id", attachmentId);
-    if (error) serverError();
+    if (error) throwWriteError(error);
   });
 }
 
@@ -173,7 +171,7 @@ export async function deleteAssignmentAction(
   portalId: string,
   id: string
 ): Promise<ActionResult> {
-  return actionGuard(async () => {
+  return portalAction(portalId, async () => {
     await assertAdmin(portalId);
     const supabase = await createClient();
     const { error } = await supabase
@@ -181,6 +179,6 @@ export async function deleteAssignmentAction(
       .delete()
       .eq("id", id)
       .eq("portal_id", portalId);
-    if (error) serverError();
+    if (error) throwWriteError(error);
   });
 }

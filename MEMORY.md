@@ -17,7 +17,9 @@ D16 class-code format · D17 Early Bird offset · D18 structure reconciliation �
 **D19 class schedule as one table** · **D20 derived roadmap phases** ·
 **D21 ntfy push (extends D14)** · **D22 multi-provider embeds (extends D13)** ·
 D23 notification routing · **D24 push reverted to in-app only** ·
-**D25 dashboard design system** · **D26 settings split + gated deletion**.
+**D25 dashboard design system** · **D26 settings split + gated deletion** ·
+**D27 Release 2 scope unlock** · **D28 classes as content containers** ·
+**D29 R2 dependency order**.
 
 ## ASSUMPTIONS
 
@@ -199,6 +201,66 @@ content:
       decision: "Account settings live at /settings/{profile,appearance,account} behind a section rail, not stacked on /me. Account deletion requires four separate intentions: navigating to the account page, expanding the section, typing your own email exactly, and passing the recent-reauth check."
       by: "{OWNER}"
       rationale: "Deletion was a red button one scroll below the class list, guarded only by a native confirm() — the dialog people dismiss reflexively. Deletion is the single irreversible action in the app and should cost more than a mis-tap; everything else stays fast. /me is now only the class dashboard."
+
+    - id: D27
+      date: 2026-09-15
+      decision: "SCOPE UNLOCK for Release 2 (P8–P14, plan/release_2_roadmap.md): class containers, speed + caching, secure md/docx/pdf submissions, a recurrence-aware scheduler + calendar, search with suggestions/history, a course catalogue, and a course assistant with a self-updating knowledge index. Supersedes the D19/D20 scheduler UI, which is removed; the class_sessions table and its data are kept and built upon."
+      by: "{OWNER}"
+      rationale: "Owner's brief. Content had grown past what a single flat feed can hold, and the first scheduler did not hold up in use. The assistant does not grade or mark work, so the CONTEXT 'AI grading' non-goal is respected; P14 guardrails make that explicit."
+
+    - id: D28
+      date: 2026-09-15
+      decision: "A class (class_sessions row) is the optional parent of assignments, resources and media via nullable class_session_id. NULL means portal-wide. The FK is composite on (portal_id, class_session_id) with ON DELETE SET NULL (class_session_id). Announcements stay portal-wide. Existing list queries gain an optional ClassScope (undefined = all, null = portal-wide, id = one class) instead of a parallel set of class queries."
+      by: "{DEV_LEAD}"
+      rationale: "The composite FK makes cross-portal attachment impossible in Postgres itself, satisfying the hard rule that one portal's content is never reachable through another's IDs without trusting app code. SET NULL on the one column means deleting a class can never delete student-facing work (a bare SET NULL would try to null portal_id and fail). Nullable + default-unscoped means every pre-R2 row and caller keeps working unchanged. Verified by applying 0001–0021 to a real Postgres."
+
+    - id: D29
+      date: 2026-09-15
+      decision: "R2 is built in dependency order: P8 class model → P9 cache + optimistic UI → (P10 submissions | P11 scheduler | P12 search) → P13 catalogue → P14 assistant. Task files for a phase are written when that phase starts, not in advance."
+      by: "{DEV_LEAD}"
+      rationale: "The UI lag has a specific root cause — one useTransition per board so a single click disables every row, zero optimistic state, full router.refresh() after each mutation, and Next.js dispatching a client's server actions serially. The fix's cache tags must be keyed on portal AND class, so fixing it before P8 would mean rebuilding it. Search defines the index the assistant chunks from, and the catalogue supplies the structure it explains. Writing tasks per phase at start keeps them from describing work an earlier phase has since changed."
+
+    - id: D30
+      date: 2026-09-16
+      decision: "AMENDS D25. The Supabase-style density, hairline borders and type scale stay; the green accent is reverted to the original Wise Portals Google blue (#1a73e8). UI primitives are shadcn/ui (Radix) vendored into src/components/ui on Tailwind v4 and the shadcn token contract; icons are Hugeicons (free, MIT) behind a single adapter, src/components/icons.tsx. Section artwork images are removed. The portal is a sidebar shell with breadcrumbs and one page per section and per class (/p/[slug]/classes/[classId]); account pages share the same shell."
+      by: "{OWNER}"
+      rationale: "The owner asked for the dashboard's structure, not its colours, and for a less childish look. Vendored primitives are committed source that can be reviewed and never change on an npm update. One icon adapter means no page depends on an icon package."
+
+    - id: D31
+      date: 2026-09-16
+      decision: "AMENDS D29. Caching is request-level dedupe (React cache()) + path revalidation inside each mutation (portalAction → revalidatePath('/p/{slug}', 'layout')) + a short client router cache (staleTimes dynamic 30s), NOT a tagged server data cache. Dates render with an explicit locale and IANA zone: the class's zone on the server, the viewer's after mount."
+      by: "{DEV_LEAD}"
+      rationale: "Every read runs as the signed-in user under RLS; a shared data cache would either be per-user (little gain) or serve one user's rows to another, and cookies() cannot run inside unstable_cache. Revalidating inside the action returns the fresh page in the action's own response, removing the second round-trip router.refresh() cost. Explicit locale + zone is the only way server and client HTML agree (React #418)."
+
+    - id: D32
+      date: 2026-09-16
+      decision: "Co-teacher invite tokens are owner-only at the database (0022 invites_select), matching the owner-only rule for creating them. Every response carries frame-ancestors 'none' / X-Frame-Options DENY, nosniff, a strict referrer policy and HSTS. Any user-typed link that can be rendered as a link must pass the shared http(s)-only schema. Notification routes are resolved when read, not stored at send time."
+      by: "{DEV_LEAD}"
+      rationale: "A token is all it takes to join as a co-teacher, so readable = creatable. Settings and account deletion must not be frameable. z.string().url() accepts javascript: URLs. Stored routes went dead the moment sections became pages."
+
+    - id: D33
+      date: 2026-09-16
+      decision: "Submission files are limited to kinds with a byte-level inspector (src/lib/files/kinds.ts): pdf, docx, md, txt, png, jpg, jpeg, webp. Each file is inspected from the STORED object at submit and deleted if refused; the database refuses any other extension even when an assignment's list is empty. Only images open inline; every other file is signed as an attachment download. User Markdown renders only through SafeMarkdown (no raw HTML, http(s)/mailto links only, no remote images)."
+      by: "{DEV_LEAD}"
+      rationale: "Students struggled with formats, but every accepted format is an attack surface: DOCX is a ZIP (bombs, traversal, macros, embedded OLE), PDF can carry JavaScript and launch actions, Markdown can carry HTML and tracking images. Inspecting the declared sizes of a ZIP's central directory refuses a bomb without expanding it. Attachment-only serving contains whatever a byte scan cannot see (compressed PDF object streams)."
+
+    - id: D34
+      date: 2026-09-16
+      decision: "REPLACES the D19/D20 scheduler. Recurring classes are class_series rows (RRULE subset + IANA zone) whose occurrences are real class_sessions. Editing a series changes only future, scheduled, never-hand-edited classes; a class with work attached is never deleted by a series edit. Moving a class requires a reason and keeps moved_from. A moved class is a normal class at its new time (it can be next, live and joined). Calendars lay out days in the viewer's zone; class times are entered in the classroom's zone."
+      by: "{DEV_LEAD}"
+      rationale: "Content attaches to classes (D28), so occurrences must be rows, and a rule edit must never silently delete a class students have work in. Fixing the wall-clock time in a named zone is the only way a weekly class survives a DST change. The earlier model made 'rescheduled' a dead end — a moved class vanished from the countdown."
+
+    - id: D35
+      date: 2026-09-16
+      decision: "Search reads a trigger-maintained search_documents table whose RLS mirrors each source table's own visibility, queried through a SECURITY INVOKER function. Index writers are SECURITY DEFINER with EXECUTE revoked from anon and authenticated explicitly. The browser searches through a GET route handler (abortable, parallel), never a server action. Search history lives only in the viewer's localStorage."
+      by: "{DEV_LEAD}"
+      rationale: "One index keeps search fast and gives P14 its source rows, but an index is a copy of the content and must never be a side door: mirroring RLS row-for-row, invoker security for reads and private writers for maintenance keep it exactly as visible as the pages. Supabase grants new functions to API roles directly, so revoking from PUBLIC alone is not enough. Server actions run serially and can't be cancelled, which would make type-ahead lag behind the typing."
+
+    - id: D36
+      date: 2026-09-16
+      decision: "The course assistant calls Claude through the official Anthropic SDK (claude-opus-5 by default, adaptive thinking, server-side refusal fallbacks) and streams the reply in the Vercel AI SDK's UI message protocol, so the browser uses useChat with AI Elements components vendored onto our tokens. Its knowledge is live, RLS-scoped tool calls over the classroom's own tables and the search index — not an embedding copy. Chat history from the browser is reduced to plain user/assistant text before it reaches the model, and answers render only through SafeMarkdown."
+      by: "{OWNER} (Vercel AI SDK + AI Elements) and {DEV_LEAD} (Claude via the Anthropic SDK)"
+      rationale: "The owner asked for the Vercel agent SDK and its UI; Claude's own SDK is what the Claude API guidance requires and gives direct access to adaptive thinking, refusal fallbacks and cache placement. Streaming in the AI SDK protocol satisfies both. Tool-based retrieval over live data has no index to fall behind the classroom, needs no embeddings provider, and keeps every answer inside what the asker may already read. Anything the client sends can be forged, so only text survives the trip to the model."
 
   resolved_open_questions:
     - "OQ1 (structure doc absent) — RESOLVED: slc_universal_structure.md provided; layout reconciled per D18."

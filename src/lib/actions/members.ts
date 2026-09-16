@@ -1,8 +1,10 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { AppError, actionGuard, type ActionResult } from "@/lib/errors";
+import { portalAction } from "./portal-action";
 import {
   parseInput,
   joinPortalSchema,
@@ -70,13 +72,16 @@ export async function joinPortalAction(
         title: `${profile?.display_name ?? "A new student"} joined the class`,
       });
     }
+    // The visitor view of this class and the classroom list are both stale now.
+    revalidatePath(`/p/${data.slug}`, "layout");
+    revalidatePath("/me");
     return { slug: data.slug };
   });
 }
 
 /** MEMBER-08 — Leave a portal (owner must transfer first). */
 export async function leavePortalAction(portalId: string): Promise<ActionResult> {
-  return actionGuard(async () => {
+  return portalAction(portalId, async () => {
     const role = await requireMembership(portalId);
     if (role === "owner") {
       throw new AppError("CONFLICT", "Transfer ownership before leaving this portal.");
@@ -97,13 +102,15 @@ export async function changeRoleAction(
   portalId: string,
   input: unknown
 ): Promise<ActionResult> {
-  return actionGuard(async () => {
+  return portalAction(portalId, async () => {
     await requireRole(portalId, ["owner"]);
     const actor = await requireUser();
     const data = parseInput(roleChangeSchema, input);
     const admin = createAdminClient();
 
     const target = await getMemberRole(portalId, data.user_id);
+    // Not a member: nothing to change, and no notification to a stranger.
+    if (!target) throw new AppError("NOT_FOUND", "That person isn't in this class.");
     if (target === "owner") {
       throw new AppError("CONFLICT", "You can't change the owner's role.");
     }
@@ -130,11 +137,12 @@ export async function setMemberStatusAction(
   portalId: string,
   input: unknown
 ): Promise<ActionResult> {
-  return actionGuard(async () => {
+  return portalAction(portalId, async () => {
     const callerRole = await requireRole(portalId, ["admin", "owner"]);
     const data = parseInput(memberStatusSchema, input);
 
     const target = await getMemberRole(portalId, data.user_id);
+    if (!target) throw new AppError("NOT_FOUND", "That person isn't in this class.");
     if (target === "owner") throw new AppError("CONFLICT", "You can't suspend the owner.");
     if (target === "admin" && callerRole !== "owner") {
       throw new AppError("FORBIDDEN", "Only the owner can manage admins.");

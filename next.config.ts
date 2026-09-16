@@ -1,5 +1,23 @@
 import type { NextConfig } from "next";
 
+/**
+ * Headers for every response.
+ *
+ * The CSP here is deliberately narrow: it forbids framing (clickjacking — the
+ * settings and account-deletion pages must never load inside another site),
+ * plugins, <base> hijacking and off-site form posts. It does not restrict
+ * scripts, images or embeds, which would need nonces for the inline theme
+ * script and an allowlist for every media host a teacher can link.
+ */
+const SECURITY_HEADERS = [
+  { key: "Content-Security-Policy", value: "frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'" },
+  { key: "X-Frame-Options", value: "DENY" },
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=(), usb=()" },
+  { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
+];
+
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   images: {
@@ -12,10 +30,17 @@ const nextConfig: NextConfig = {
       { protocol: "https", hostname: "res.cloudinary.com" },
     ],
   },
+  async headers() {
+    return [{ source: "/:path*", headers: SECURITY_HEADERS }];
+  },
   experimental: {
     // Server Actions are enabled by default in Next 15; keep body size sane for uploads
     // (large files go through signed storage uploads, not server actions).
     serverActions: { bodySizeLimit: "2mb" },
+    // Keep visited pages in the client router cache briefly, so going back and
+    // forth between sections is instant instead of a server round-trip each
+    // time. Mutations revalidate their paths, which clears this cache too.
+    staleTimes: { dynamic: 30, static: 180 },
   },
 };
 

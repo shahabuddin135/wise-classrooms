@@ -177,6 +177,7 @@ export interface Database {
           default_meet_url: string | null;
           class_join_lead_minutes: number;
           class_timezone: string | null;
+          course_intro_md: string | null;
           deleted_at: string | null;
           created_at: string;
           updated_at: string;
@@ -199,6 +200,7 @@ export interface Database {
           default_meet_url?: string | null;
           class_join_lead_minutes?: number;
           class_timezone?: string | null;
+          course_intro_md?: string | null;
           deleted_at?: string | null;
           created_at?: string;
           updated_at?: string;
@@ -295,6 +297,7 @@ export interface Database {
           status: ContentStatus;
           sort_order: number;
           created_by: string;
+          class_session_id: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -312,8 +315,10 @@ export interface Database {
           status?: ContentStatus;
           sort_order?: number;
           created_by: string;
+          class_session_id?: string | null;
         };
         Update: {
+          class_session_id?: string | null;
           title?: string;
           description?: string | null;
           resource_type?: ResourceType;
@@ -341,6 +346,7 @@ export interface Database {
           status: ContentStatus;
           sort_order: number;
           created_by: string;
+          class_session_id: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -357,8 +363,10 @@ export interface Database {
           status?: ContentStatus;
           sort_order?: number;
           created_by: string;
+          class_session_id?: string | null;
         };
         Update: {
+          class_session_id?: string | null;
           title?: string;
           caption?: string | null;
           media_type?: MediaType;
@@ -388,6 +396,7 @@ export interface Database {
           early_deadline_at: string | null;
           status: AssignmentStatus;
           created_by: string;
+          class_session_id: string | null;
           updated_by: string | null;
           published_at: string | null;
           due_reminded_at: string | null;
@@ -410,11 +419,13 @@ export interface Database {
           early_deadline_at?: string | null;
           status?: AssignmentStatus;
           created_by: string;
+          class_session_id?: string | null;
           updated_by?: string | null;
           published_at?: string | null;
           due_reminded_at?: string | null;
         };
         Update: {
+          class_session_id?: string | null;
           title?: string;
           summary?: string | null;
           instructions?: string | null;
@@ -720,6 +731,10 @@ export interface Database {
           updated_by: string | null;
           created_at: string;
           updated_at: string;
+          series_id: string | null;
+          series_slot: string | null;
+          detached: boolean;
+          module_id: string | null;
         };
         Insert: {
           id?: string;
@@ -738,13 +753,92 @@ export interface Database {
           live_notified_at?: string | null;
           created_by: string;
           updated_by?: string | null;
+          series_id?: string | null;
+          series_slot?: string | null;
+          detached?: boolean;
+          module_id?: string | null;
         };
         Update: Partial<Omit<Database["public"]["Tables"]["class_sessions"]["Insert"], "portal_id" | "created_by">>;
+        Relationships: [];
+      };
+      course_modules: {
+        Row: {
+          id: string;
+          portal_id: string;
+          position: number;
+          title: string;
+          summary: string | null;
+          body_md: string;
+          outcomes: string[];
+          is_published: boolean;
+          created_by: string;
+          updated_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          portal_id: string;
+          position?: number;
+          title: string;
+          summary?: string | null;
+          body_md?: string;
+          outcomes?: string[];
+          is_published?: boolean;
+          created_by: string;
+          updated_by?: string | null;
+        };
+        Update: Partial<Omit<Database["public"]["Tables"]["course_modules"]["Insert"], "portal_id" | "created_by">>;
+        Relationships: [];
+      };
+      class_series: {
+        Row: {
+          id: string;
+          portal_id: string;
+          title_prefix: string;
+          rrule: string;
+          start_date: string;
+          start_time: string;
+          duration_minutes: number;
+          timezone: string;
+          meet_url: string | null;
+          created_by: string;
+          updated_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          portal_id: string;
+          title_prefix?: string;
+          rrule: string;
+          start_date: string;
+          start_time: string;
+          duration_minutes?: number;
+          timezone: string;
+          meet_url?: string | null;
+          created_by: string;
+          updated_by?: string | null;
+        };
+        Update: Partial<Omit<Database["public"]["Tables"]["class_series"]["Insert"], "portal_id" | "created_by">>;
         Relationships: [];
       };
     };
     Views: { [_ in never]: never };
     Functions: {
+      search_portal: {
+        Args: { p_portal: string; p_query: string; p_limit?: number };
+        Returns: {
+          kind: "class" | "assignment" | "announcement" | "resource" | "media";
+          source_id: string;
+          class_session_id: string | null;
+          title: string;
+          snippet: string | null;
+          url_path: string;
+          starts_at: string | null;
+          rank: number;
+        }[];
+      };
       is_portal_member: {
         Args: { p_portal: string };
         Returns: boolean;

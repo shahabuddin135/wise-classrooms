@@ -25,6 +25,7 @@ content:
     - { phase: 5, name: "Gamification", dir: "phases/phase-5/", tasks: 8, estimate: 360 }
     - { phase: 6, name: "Admin, Audit & Notifications", dir: "phases/phase-6/", tasks: 5, estimate: 180 }
     - { phase: 7, name: "Hardening", dir: "phases/phase-7/", tasks: 7, estimate: 465 }
+    - { phase: 8, name: "Cleanup + Class Containers (R2)", dir: "phases/phase-8/", tasks: 6, estimate: 420 }
 
   all_tasks:
     # Phase 0 — Foundations
@@ -87,5 +88,29 @@ content:
     - { id: BE-P7-05, status: done, file: "phases/phase-7/BE-P7-05_seed_demo.md", title: "Seed script: AI Summer Camp — Batch 4 demo portal" }
     - { id: BE-P7-06, status: done, file: "phases/phase-7/BE-P7-06_docs_readme.md", title: "README + setup/migrations/seed/deploy/RLS/file docs" }
     - { id: BE-P7-07, status: done, file: "phases/phase-7/BE-P7-07_e2e_backend.md", title: "E2E backend happy path test" }
+    # Phase 8 - Cleanup + Class Containers (Release 2; roadmap in plan/release_2_roadmap.md)
+    # P9-P14 get task files when each phase starts, so no task describes work a later phase has since changed.
+    - { id: BE-P8-01, status: done, file: "phases/phase-8/BE-P8-01_remove_broken_scheduler.md", title: "Remove scheduler panel, weekly generator, schedule actions; keep class_sessions data + countdown" }
+    - { id: BE-P8-02, status: done, file: "phases/phase-8/BE-P8-02_class_content_migration.md", title: "0021: class_session_id + composite same-portal FK + SET NULL (col) on delete" }
+    - { id: BE-P8-03, status: done, file: "phases/phase-8/BE-P8-03_class_scoped_reads_actions.md", title: "ClassScope on list queries + getClassWithContent + setContentClassAction" }
+    - { id: BE-P8-04, status: done, file: "phases/phase-8/BE-P8-04_integrity_verification.md", title: "Apply 0001-0021 in Postgres; prove cross-portal rejection + detach-on-delete" }
+    - { id: BE-P8-05, status: done, file: "phases/phase-8/BE-P8-05_audit_security_fixes.md", title: "Audit fixes S1-S4: submission file-key binding (+0022), open redirect, poke-count leak, dead unauthenticated action" }
+    - { id: BE-P8-06, status: done, file: "phases/phase-8/BE-P8-06_audit_performance_fixes.md", title: "Audit fixes P1-P2: request-cached identity/portal/profile; heartbeat off the server-action queue" }
+    # Phase 9 - Speed, caching, class pages
+    - { id: BE-P9-01, status: done, file: "phases/phase-9/BE-P9-01_ui_foundation.md", title: "Tailwind v4 + shadcn/ui on the blue theme; Hugeicons adapter; section art removed; zone-explicit dates" }
+    - { id: BE-P9-02, status: done, file: "phases/phase-9/BE-P9-02_shell_and_pages.md", title: "Sidebar shell + breadcrumbs; page per section and per class; account shell; inline admin editing" }
+    - { id: BE-P9-03, status: done, file: "phases/phase-9/BE-P9-03_caching_and_optimistic_ui.md", title: "Revalidate inside actions; router cache; optimistic rows; parallel review writes" }
+    - { id: BE-P9-04, status: done, file: "phases/phase-9/BE-P9-04_audit_round_two.md", title: "Audit S5-S9: owner-only co-teacher tokens (0022), security headers, http-only links, notification routes, member guards" }
+    - { id: BE-P9-05, status: done, file: "phases/phase-9/BE-P9-05_tours_and_visual_qa.md", title: "Role-aware guided tours; browser QA as teacher/student/visitor, light/dark/mobile" }
+    # Phase 10 - Secure submission formats
+    - { id: BE-P10-01, status: done, file: "phases/phase-10/BE-P10-01_secure_submission_formats.md", title: "pdf/docx/md/txt/images verified from stored bytes (zip-bomb, macro, script, traversal defences); attachment-only serving; safe Markdown preview" }
+    # Phase 11 - Smart scheduler + calendar
+    - { id: BE-P11-01, status: done, file: "phases/phase-11/BE-P11-01_scheduler_calendar_live.md", title: "0023 class_series + DST-correct recurrence, safe series edits, move/cancel with history, viewer-zone calendar, Realtime updates" }
+    # Phase 12 - Search
+    - { id: BE-P12-01, status: done, file: "phases/phase-12/BE-P12-01_search.md", title: "0024 search_documents (triggers, FTS + trigram, RLS mirror, private writer) + GET /api/search + Ctrl K palette with preview, cache, history" }
+    # Phase 13 - Course catalogue
+    - { id: BE-P13-01, status: done, file: "phases/phase-13/BE-P13-01_course_catalogue.md", title: "0025 course_modules + class links + module search; Markdown outline importer; Course page with teacher editing (content pending from owner)" }
+    # Phase 14 - Course assistant
+    - { id: BE-P14-01, status: done, file: "phases/phase-14/BE-P14-01_course_assistant.md", title: "Claude (Anthropic SDK) + AI SDK UI protocol + AI Elements panel; RLS-scoped live-data tools; untrusted-history stripping; needs the owner's API key" }
 @end
 ```

@@ -19,6 +19,7 @@ read_order:
   - plan/phase_5_gamification.phase_5
   - plan/phase_6_admin_audit.phase_6
   - plan/phase_7_hardening.phase_7
+  - plan/release_2_roadmap.release_2_roadmap
 failure_if_skipped: false
 
 content:
@@ -47,6 +48,9 @@ content:
     - id: P7
       file: "plan/phase_7_hardening.md"
       summary: "Rate limiting, security review, seed data, tests, docs."
-  sequencing: "P0 first. P1→P2 gate everything else (identity + tenancy). P3/P4 depend on P2. P5 depends on P4. P6 spans P2-P5. P7 last."
+    - id: P8-P14
+      file: "plan/release_2_roadmap.md"
+      summary: "Release 2: class containers, speed + caching, secure submissions, smart scheduler, search, catalogue, course assistant."
+  sequencing: "P0 first. P1→P2 gate everything else (identity + tenancy). P3/P4 depend on P2. P5 depends on P4. P6 spans P2-P5. P7 closes R1. R2: P8 -> P9, then P10/P11/P12 in parallel, P12 -> P13 -> P14 (graph in release_2_roadmap.md)."
 @end
 ```

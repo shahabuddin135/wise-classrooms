@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Download, X, Share, Plus } from "lucide-react";
+import { Download, X, Share, Plus } from "@/components/icons";
 
 /**
  * "Add Wise Classrooms to your phone."

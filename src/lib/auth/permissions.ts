@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { cookies } from "next/headers";
 import type { User } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
@@ -8,14 +9,23 @@ import type { MemberRole } from "@/lib/supabase/database.types";
 export const REAUTH_COOKIE = "wp_reauth_at";
 export const REAUTH_WINDOW_MINUTES = 10;
 
-/** Current authenticated user, or null. Derived from the session cookie only. */
-export async function getUser(): Promise<User | null> {
+/**
+ * Current authenticated user, or null.
+ *
+ * `supabase.auth.getUser()` is a network round-trip to the Auth server — it
+ * re-validates the token rather than trusting the cookie, which is what makes it
+ * safe to authorize with. A single portal page used to call it ~8 times (layout,
+ * header, page, sections, each data helper), paying that round-trip every time.
+ * React's `cache` shares one result across everything rendered for a request,
+ * and a new request always starts fresh, so no identity leaks between requests.
+ */
+export const getUser = cache(async (): Promise<User | null> => {
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
   return user;
-}
+});
 
 /** Require an authenticated user (401 otherwise). */
 export async function requireUser(): Promise<User> {

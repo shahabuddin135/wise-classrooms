@@ -1,6 +1,7 @@
 "use server";
 
 import { randomBytes } from "crypto";
+import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -9,6 +10,7 @@ import { AppError, actionGuard, type ActionResult } from "@/lib/errors";
 import { parseInput, uuid } from "@/lib/validation";
 import { requireRole, requireVerified } from "@/lib/auth/permissions";
 import { rateLimitByUser } from "@/lib/rate-limit";
+import { portalAction } from "./portal-action";
 
 const createInviteSchema = z.object({
   role: z.enum(["student", "admin"]),
@@ -21,7 +23,7 @@ export async function createInviteAction(
   portalId: string,
   input: unknown
 ): Promise<ActionResult<{ token: string; url: string }>> {
-  return actionGuard(async () => {
+  return portalAction(portalId, async () => {
     const data = parseInput(createInviteSchema, input);
     const callerRole = await requireRole(portalId, ["admin", "owner"]);
     if (data.role === "admin" && callerRole !== "owner") {
@@ -72,6 +74,8 @@ export async function redeemInviteAction(
       if (/INVALID/.test(m)) throw new AppError("NOT_FOUND", "This invite link is not valid.");
       throw new AppError("SERVER_ERROR", "Could not join with this link.");
     }
+    revalidatePath(`/p/${slug as string}`, "layout");
+    revalidatePath("/me");
     return { slug: slug as string };
   });
 }
@@ -81,15 +85,14 @@ export async function revokeInviteAction(
   portalId: string,
   inviteId: unknown
 ): Promise<ActionResult> {
-  return actionGuard(async () => {
-    await requireRole(portalId, ["admin", "owner"]);
+  return portalAction(portalId, async () => {
+    const callerRole = await requireRole(portalId, ["admin", "owner"]);
     const id = parseInput(uuid, inviteId);
     const admin = createAdminClient();
-    const { error } = await admin
-      .from("portal_invites")
-      .delete()
-      .eq("id", id)
-      .eq("portal_id", portalId);
+    let del = admin.from("portal_invites").delete().eq("id", id).eq("portal_id", portalId);
+    // Co-teacher links belong to the owner, like creating them does.
+    if (callerRole !== "owner") del = del.eq("role", "student");
+    const { error } = await del;
     if (error) throw new AppError("SERVER_ERROR", "Could not revoke the invite.");
   });
 }

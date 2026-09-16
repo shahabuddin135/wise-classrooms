@@ -1,8 +1,8 @@
 import Link from "next/link";
-import { LayoutGrid } from "lucide-react";
+import { LayoutGrid } from "@/components/icons";
 import { getUser } from "@/lib/auth/permissions";
 import { isSuperAdmin } from "@/lib/auth/superadmin";
-import { createClient } from "@/lib/supabase/server";
+import { getMyProfile } from "@/lib/data/profile";
 import { getNotificationFeed } from "@/lib/data/notifications";
 import { AppBar } from "./app-bar";
 import { AccountMenu } from "./account-menu";
@@ -21,19 +21,10 @@ export async function TopBar({
   brandHref?: string;
   wide?: boolean;
 }) {
-  const user = await getUser();
-  let displayName = user?.email?.split("@")[0] ?? "";
-  let avatarPath: string | null = null;
-  if (user) {
-    const supabase = await createClient();
-    const { data } = await supabase
-      .from("profiles")
-      .select("display_name, avatar_url")
-      .eq("id", user.id)
-      .maybeSingle<{ display_name: string; avatar_url: string | null }>();
-    if (data?.display_name) displayName = data.display_name;
-    avatarPath = data?.avatar_url ?? null;
-  }
+  // Both reads are request-cached and independent, so run them together.
+  const [user, profile] = await Promise.all([getUser(), getMyProfile()]);
+  const displayName = profile?.displayName ?? "";
+  const avatarPath = profile?.avatarPath ?? null;
 
   const feed = user ? await getNotificationFeed() : null;
 

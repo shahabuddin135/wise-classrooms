@@ -1,8 +1,10 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { AppError, actionGuard, type ActionResult } from "@/lib/errors";
+import { portalAction } from "./portal-action";
 import {
   parseInput,
   createPortalSchema,
@@ -10,7 +12,6 @@ import {
   updatePortalSettingsSchema,
   transferOwnershipSchema,
   purgePortalSchema,
-  slug as slugSchema,
 } from "@/lib/validation";
 import {
   requireVerified,
@@ -64,24 +65,8 @@ export async function createPortalAction(
       entityId: portal.id,
       metadata: { visibility: data.visibility, join_mode: data.join_mode },
     });
+    revalidatePath("/me");
     return { slug: portal.slug, classCode };
-  });
-}
-
-/** PORTAL-02 — Slug availability (does a portal with this slug already exist?). */
-export async function checkSlugAction(
-  slug: unknown
-): Promise<ActionResult<{ available: boolean }>> {
-  return actionGuard(async () => {
-    const value = parseInput(slugSchema, slug);
-    // Use the admin client: slug uniqueness is global and not exposed via RLS.
-    const admin = createAdminClient();
-    const { data } = await admin
-      .from("portals")
-      .select("id")
-      .eq("slug", value)
-      .maybeSingle();
-    return { available: !data };
   });
 }
 
@@ -90,7 +75,7 @@ export async function updatePresentationAction(
   portalId: string,
   input: unknown
 ): Promise<ActionResult> {
-  return actionGuard(async () => {
+  return portalAction(portalId, async () => {
     await requireRole(portalId, ["admin", "owner"]);
     const data = parseInput(updatePortalPresentationSchema, input);
     const admin = createAdminClient();
@@ -104,7 +89,7 @@ export async function updateSettingsAction(
   portalId: string,
   input: unknown
 ): Promise<ActionResult> {
-  return actionGuard(async () => {
+  return portalAction(portalId, async () => {
     await requireRole(portalId, ["owner"]);
     const user = await requireUser();
     const data = parseInput(updatePortalSettingsSchema, input);
@@ -126,7 +111,7 @@ export async function updateSettingsAction(
 export async function regenerateCodeAction(
   portalId: string
 ): Promise<ActionResult<{ classCode: string }>> {
-  return actionGuard(async () => {
+  return portalAction(portalId, async () => {
     await requireRole(portalId, ["admin", "owner"]);
     const classCode = generateClassCode();
     const admin = createAdminClient();
@@ -144,7 +129,7 @@ export async function transferOwnershipAction(
   portalId: string,
   input: unknown
 ): Promise<ActionResult> {
-  return actionGuard(async () => {
+  return portalAction(portalId, async () => {
     await requireRole(portalId, ["owner"]);
     const user = await requireUser();
     await requireRecentReauth();
@@ -173,7 +158,7 @@ export async function transferOwnershipAction(
 
 /** PORTAL-08 — Soft-delete (owner). */
 export async function softDeletePortalAction(portalId: string): Promise<ActionResult> {
-  return actionGuard(async () => {
+  return portalAction(portalId, async () => {
     await requireRole(portalId, ["owner"]);
     const user = await requireUser();
     const admin = createAdminClient();
@@ -188,7 +173,7 @@ export async function softDeletePortalAction(portalId: string): Promise<ActionRe
 
 /** PORTAL-09 — Restore a soft-deleted portal (owner). */
 export async function restorePortalAction(portalId: string): Promise<ActionResult> {
-  return actionGuard(async () => {
+  return portalAction(portalId, async () => {
     await requireRole(portalId, ["owner"]);
     const user = await requireUser();
     const admin = createAdminClient();
@@ -230,6 +215,8 @@ export async function purgePortalAction(
 
     const { error } = await admin.from("portals").delete().eq("id", portalId);
     if (error) throw new AppError("SERVER_ERROR", "Could not purge the portal.");
+    revalidatePath(`/p/${portal.slug}`, "layout");
+    revalidatePath("/me");
   });
 }
 
