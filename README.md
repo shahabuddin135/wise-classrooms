@@ -63,6 +63,34 @@ hasn't been applied yet — it says what's missing instead of erroring:
 | `0024_search` | The search index behind Ctrl-K search (before it, search falls back to title matches) |
 | `0025_course_catalogue` | The Course page: modules, outcomes and the Markdown outline importer |
 | `0026_course_lessons_quizzes` | Lessons students can read ahead, and quizzes that award XP once passed |
+| `0027_email_notifications` | Email for the notifications that can't wait, with per-type opt-outs and unsubscribe links |
+
+## Email notifications (optional)
+
+The bell in the header is the primary channel and always works. On top of it,
+the app can email the handful of events that are useless if you find out three
+days late: new work, a changed deadline, a cancelled class, a teacher asking for
+changes, an invitation. XP, badges, levels and pokes stay in the bell, so the
+inbox does not become noise people learn to ignore.
+
+To switch it on:
+
+1. Apply `0027_email_notifications`.
+2. Create an API key at [resend.com](https://resend.com/api-keys) and verify the
+   domain you want to send from.
+3. Set `RESEND_API_KEY` and `EMAIL_FROM` (see `.env.example`). Both are
+   server-only. With either missing, nothing is sent and the app carries on with
+   in-app notifications alone, so local development needs no mail setup.
+4. Make sure `NEXT_PUBLIC_SITE_URL` is your real domain: it is what the links in
+   the emails point at.
+
+What an email may contain is deliberately narrow. It carries the title of the
+thing that changed, one fixed sentence about what happened, and a link. Never
+feedback text, marks, or another student's name — the same rule the bell
+follows, because an email sits in an inbox forever and gets forwarded.
+
+Everyone can choose per type at **Settings → Notifications**, and every email
+carries an unsubscribe link (plus the one-click header mail clients use).
 
 ## Seed demo data (optional)
 

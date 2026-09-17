@@ -209,10 +209,10 @@ export function SearchPalette({ portalId, slug, portalName }: { portalId: string
         open={open}
         onOpenChange={(o) => (o ? setOpen(true) : close())}
       >
-        <DialogContent showCloseButton={false} className="top-[12vh] translate-y-0 gap-0 overflow-hidden p-0 sm:max-w-3xl">
+        <DialogContent showCloseButton={false} className="top-[10vh] max-h-[80vh] translate-y-0 gap-0 overflow-hidden p-0 sm:max-w-[min(56rem,100vw-4rem)]">
           <DialogTitle className="sr-only">Search {portalName}</DialogTitle>
           <DialogDescription className="sr-only">Find classes, assignments, announcements, resources and media.</DialogDescription>
-          <CommandPrimitive shouldFilter={false} loop value={selected} onValueChange={setSelected} className="flex flex-col">
+          <CommandPrimitive shouldFilter={false} loop value={selected} onValueChange={setSelected} className="flex min-w-0 flex-col overflow-hidden">
             <div className="flex items-center gap-2 border-b px-3">
               <Search className="size-4 shrink-0 text-muted-foreground" aria-hidden />
               <CommandPrimitive.Input
@@ -226,7 +226,7 @@ export function SearchPalette({ portalId, slug, portalName }: { portalId: string
               <kbd className="rounded border bg-muted px-1.5 font-mono text-[11px] text-muted-foreground">Esc</kbd>
             </div>
 
-            <div className="flex max-h-[60vh] min-h-64">
+            <div className="flex min-h-64 flex-1 overflow-hidden">
               <CommandPrimitive.List className="scroll-slim min-w-0 flex-1 overflow-y-auto p-2 md:max-w-[55%] md:border-r [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:text-[11px] [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-wide [&_[cmdk-group-heading]]:text-muted-foreground">
                 {!query.trim() ? (
                   <>
@@ -331,7 +331,7 @@ export function SearchPalette({ portalId, slug, portalName }: { portalId: string
               </CommandPrimitive.List>
 
               {/* Preview of the highlighted result (larger screens). */}
-              <aside className="hidden min-w-0 flex-1 overflow-y-auto p-4 md:block" aria-live="polite">
+              <aside className="scroll-slim hidden min-w-0 flex-1 overflow-y-auto p-4 break-words md:block" aria-live="polite">
                 {query.trim() && preview ? (
                   <div className={cn("space-y-3", KIND[preview.kind]?.tone)}>
                     {KIND[preview.kind] ? (

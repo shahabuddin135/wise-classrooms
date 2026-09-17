@@ -688,6 +688,36 @@ export interface Database {
         Update: { read_at?: string | null };
         Relationships: [];
       };
+      // 0027_email_notifications
+      email_prefs: {
+        Row: {
+          user_id: string;
+          enabled: boolean;
+          muted_types: NotificationType[];
+          // A credential. Only the email delivery path (service role, after the
+          // response) ever selects it; what keeps it out of a browser is the
+          // revoke in 0027, which denies the whole table to anon and
+          // authenticated, not this type.
+          unsub_token: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: { user_id: string; unsub_token: string; enabled?: boolean; muted_types?: NotificationType[] };
+        Update: { enabled?: boolean; muted_types?: NotificationType[] };
+        Relationships: [];
+      };
+      notification_emails: {
+        Row: {
+          notification_id: string;
+          status: "pending" | "sent" | "failed";
+          provider_id: string | null;
+          error: string | null;
+          created_at: string;
+        };
+        Insert: { notification_id: string; status?: "pending" | "sent" | "failed" };
+        Update: { status?: "pending" | "sent" | "failed"; provider_id?: string | null; error?: string | null };
+        Relationships: [];
+      };
       portal_invites: {
         Row: {
           id: string;
@@ -1069,6 +1099,26 @@ export interface Database {
       redeem_invite: {
         Args: { p_token: string };
         Returns: string;
+      };
+      // 0027_email_notifications — service role only, never called from a browser.
+      email_recipients: {
+        Args: { p_notifications: string[] };
+        Returns: {
+          notification_id: string;
+          user_id: string;
+          email: string;
+          display_name: string | null;
+          portal_id: string;
+          portal_name: string;
+          portal_slug: string;
+          type: NotificationType;
+          payload: Json;
+          unsub_token: string;
+        }[];
+      };
+      email_unsubscribe: {
+        Args: { p_token: string; p_type?: NotificationType | null };
+        Returns: boolean;
       };
       invite_info: {
         Args: { p_token: string };
