@@ -24,8 +24,8 @@ export function CategoryFilter({
       className={cn(
         "shrink-0 rounded-full border px-3 py-1 text-[13px] transition-colors",
         on
-          ? "border-primary bg-primary-soft font-medium text-primary"
-          : "bg-card text-muted-foreground hover:bg-accent hover:text-foreground"
+          ? "border-tone-fill bg-tone-fill font-semibold text-tone-on-fill"
+          : "bg-card text-muted-foreground hover:border-tone-line hover:bg-tone-soft hover:text-tone"
       )}
     >
       {label}

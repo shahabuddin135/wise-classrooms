@@ -29,6 +29,7 @@ export default async function AssignmentsPage({ params, searchParams }: Props) {
     <>
       <PageHeader
         crumbs={ctx.crumbs([{ label: "Assignments" }])}
+        section="assignments"
         title="Assignments"
         description={ctx.isAdmin ? "Set work, track submissions and review." : "Your work, soonest deadline first."}
         actions={ctx.isAdmin ? <NewContentButton kind="assignment" portalId={ctx.portal.id} classes={classes} /> : null}

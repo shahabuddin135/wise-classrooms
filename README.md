@@ -62,6 +62,7 @@ hasn't been applied yet — it says what's missing instead of erroring:
 | `0023_class_series` | Repeating classes, and live schedule updates over Supabase Realtime |
 | `0024_search` | The search index behind Ctrl-K search (before it, search falls back to title matches) |
 | `0025_course_catalogue` | The Course page: modules, outcomes and the Markdown outline importer |
+| `0026_course_lessons_quizzes` | Lessons students can read ahead, and quizzes that award XP once passed |
 
 ## Seed demo data (optional)
 
@@ -119,6 +120,29 @@ classroom, or another student's work. It explains and hints; it does not write a
 student's submission or predict marks. Conversations are not stored: they live in
 the browser tab. Usage is rate limited per person (20 questions per 10 minutes,
 150 per day) — raise or lower that in `src/app/api/assistant/route.ts`.
+
+## The curriculum
+
+`content/curriculum/*.md` holds the course itself: one file per module, with a
+session per `#` heading, a `## Your turn` practice task, a short `## Urdu` recap
+and a `## Quiz` whose answers are marked with `- [x]`.
+
+Edit the Markdown, then rebuild the data the app imports:
+
+```bash
+node scripts/build-curriculum.mjs          # writes src/lib/course/curriculum.data.ts
+node scripts/build-curriculum.mjs --check  # parse and report, write nothing
+```
+
+A teacher loads it into a classroom from **Course → Load curriculum**. Running it
+again updates what is there by title rather than duplicating it, so quiz history
+survives an edit. Each module's `# Project` becomes a draft assignment for the
+teacher to date and publish.
+
+Quizzes are marked in the database. `quiz_questions_for_student()` returns the
+options with the answer key removed and `submit_quiz()` marks the attempt and
+awards the XP, so a student who reads every byte the browser receives still
+cannot see which option is correct.
 
 ## How roles & RLS work
 

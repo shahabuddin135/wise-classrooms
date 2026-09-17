@@ -2,23 +2,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import {
-  BookOpen,
-  CalendarClock,
-  ChevronDown,
-  ClipboardList,
-  FolderOpen,
-  Home,
-  LayoutGrid,
-  Megaphone,
-  Film,
-  Settings2,
-  Star,
-  Trophy,
-  Users,
-  Plus,
-  type AppIcon,
-} from "@/components/icons";
+import { BookOpen, ChevronDown, LayoutGrid, Star, Plus } from "@/components/icons";
+import { SECTION_ICON } from "@/components/ui/tone";
+import { NAV_TONE_CLASSES, SECTION_TONE } from "@/lib/ui/tones";
 import {
   Sidebar,
   SidebarContent,
@@ -50,19 +36,6 @@ import {
 } from "@/lib/portal-nav";
 import { cn } from "@/lib/utils";
 
-const ICONS: Record<PortalSectionKey, AppIcon> = {
-  overview: Home,
-  course: BookOpen,
-  classes: CalendarClock,
-  assignments: ClipboardList,
-  announcements: Megaphone,
-  resources: FolderOpen,
-  media: Film,
-  leaderboard: Trophy,
-  members: Users,
-  settings: Settings2,
-};
-
 export type SidebarPortal = {
   slug: string;
   name: string;
@@ -75,7 +48,7 @@ export function PortalMark({ portal, className }: { portal: SidebarPortal; class
     <span
       aria-hidden
       className={cn(
-        "flex shrink-0 items-center justify-center overflow-hidden rounded-md bg-primary-soft text-primary",
+        "flex shrink-0 items-center justify-center overflow-hidden rounded-md bg-tone-soft text-tone ring-1 ring-tone-line/60",
         className
       )}
     >
@@ -184,11 +157,16 @@ export function PortalSidebar({
             <SidebarGroupContent>
               <SidebarMenu>
                 {group.items.map((item) => {
-                  const Icon = ICONS[item.key];
+                  const Icon = SECTION_ICON[item.key];
                   const isActive = item.key === active;
                   return (
-                    <SidebarMenuItem key={item.key}>
-                      <SidebarMenuButton asChild isActive={isActive} tooltip={item.label}>
+                    <SidebarMenuItem key={item.key} className={SECTION_TONE[item.key]}>
+                      <SidebarMenuButton
+                        asChild
+                        isActive={isActive}
+                        tooltip={item.label}
+                        className={NAV_TONE_CLASSES}
+                      >
                         <Link
                           href={portalHref(portal.slug, item.segment)}
                           onClick={onNavigate}
@@ -214,11 +192,14 @@ export function PortalSidebar({
             href={portalHref(portal.slug, "leaderboard")}
             onClick={onNavigate}
             data-tour="sidebar-progress"
-            className="group/progress block rounded-md border bg-card p-2.5 transition-colors hover:bg-sidebar-accent group-data-[collapsible=icon]:hidden"
+            className={cn(
+              SECTION_TONE.leaderboard,
+              "group/progress block rounded-md border border-tone-line bg-tone-soft/60 p-2.5 transition-colors hover:bg-tone-soft group-data-[collapsible=icon]:hidden"
+            )}
           >
             <span className="flex items-center justify-between text-[12px]">
-              <span className="inline-flex items-center gap-1.5 font-medium">
-                <Star className="size-3.5 text-g-yellow" aria-hidden /> Level {progress.level}
+              <span className="inline-flex items-center gap-1.5 font-semibold text-tone">
+                <Star className="size-3.5" aria-hidden /> Level {progress.level}
               </span>
               <span className="tabular text-muted-foreground">{progress.totalXp} XP</span>
             </span>
@@ -230,7 +211,7 @@ export function PortalSidebar({
               aria-valuemin={0}
               aria-valuemax={100}
             >
-              <span className="block h-full rounded-full bg-primary" style={{ width: `${progress.pct}%` }} />
+              <span className="block h-full rounded-full bg-tone-fill" style={{ width: `${progress.pct}%` }} />
             </span>
           </Link>
         </SidebarFooter>

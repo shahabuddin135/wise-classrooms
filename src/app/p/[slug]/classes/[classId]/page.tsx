@@ -9,6 +9,8 @@ import { MediaGrid, ResourceGrid } from "@/components/content/library-grid";
 import { NewContentMenu } from "@/components/content/content-sheet";
 import { ClassRowMenu } from "@/components/schedule/schedule-manager";
 import { portalContext } from "../../portal-context";
+import { CalendarClock, ClipboardList, Film, FolderOpen } from "@/components/icons";
+import { KIND_TONE } from "@/lib/ui/tones";
 
 type Props = { params: Promise<{ slug: string; classId: string }> };
 
@@ -52,6 +54,9 @@ export default async function ClassPage({ params }: Props) {
         crumbs={ctx.crumbs([{ label: "Classes", href: portalHref(slug, "classes") }, { label: session.title }])}
         title={session.title}
         description={session.topic}
+        icon={CalendarClock}
+        tone={KIND_TONE.class}
+        eyebrow="Class"
         actions={
           ctx.isAdmin ? (
             <>
@@ -88,7 +93,13 @@ export default async function ClassPage({ params }: Props) {
         ) : null}
 
         {assignments.length > 0 ? (
-          <Panel title="Assignments" description="Work for this class" bodyClassName="p-0 [&>ul]:rounded-none [&>ul]:border-0">
+          <Panel
+            title="Assignments"
+            description="Work for this class"
+            tone={KIND_TONE.assignment}
+            icon={ClipboardList}
+            bodyClassName="p-0 [&>ul]:rounded-none [&>ul]:border-0"
+          >
             <AssignmentList
               portalId={ctx.portal.id}
               slug={slug}
@@ -102,13 +113,13 @@ export default async function ClassPage({ params }: Props) {
         ) : null}
 
         {media.length > 0 ? (
-          <Panel title="Recordings & media">
+          <Panel title="Recordings & media" tone={KIND_TONE.media} icon={Film}>
             <MediaGrid portalId={ctx.portal.id} slug={slug} items={media} isAdmin={ctx.isAdmin} classes={classes} />
           </Panel>
         ) : null}
 
         {resources.length > 0 ? (
-          <Panel title="Resources">
+          <Panel title="Resources" tone={KIND_TONE.resource} icon={FolderOpen}>
             <ResourceGrid portalId={ctx.portal.id} slug={slug} items={resources} isAdmin={ctx.isAdmin} classes={classes} />
           </Panel>
         ) : null}

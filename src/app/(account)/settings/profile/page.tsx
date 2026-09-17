@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getUser } from "@/lib/auth/permissions";
 import { ProfileCard } from "@/app/(account)/me/profile-card";
 import { PageHeader } from "@/components/shell/page-header";
+import { User } from "@/components/icons";
 
 export const metadata: Metadata = { title: "Profile · Settings" };
 
@@ -20,7 +21,13 @@ export default async function ProfileSettingsPage() {
 
   return (
     <>
-      <PageHeader crumbs={[{ label: "Settings" }, { label: "Profile" }]} title="Profile" description="How you appear in your classes." />
+      <PageHeader
+        crumbs={[{ label: "Settings" }, { label: "Profile" }]}
+        title="Profile"
+        description="How you appear in your classes."
+        icon={User}
+        tone="tone-230"
+      />
       <ProfileCard
         userId={user.id}
         displayName={profile?.display_name ?? user.email?.split("@")[0] ?? "You"}

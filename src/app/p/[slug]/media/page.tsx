@@ -34,6 +34,7 @@ export default async function MediaPage({ params, searchParams }: Props) {
     <>
       <PageHeader
         crumbs={ctx.crumbs([{ label: "Media" }])}
+        section="media"
         title="Media"
         description="Class recordings, videos and images — newest first."
         actions={ctx.isAdmin ? <NewContentButton kind="media" portalId={ctx.portal.id} classes={classes} /> : null}

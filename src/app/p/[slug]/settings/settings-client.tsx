@@ -2,7 +2,8 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, Download, Trash2, Undo } from "@/components/icons";
+import { AlertTriangle, Award, Clock, Download, ImageIcon, Settings2, ShieldCheck, Star, Trash2, Undo } from "@/components/icons";
+import { ToneIcon } from "@/components/ui/tone";
 import { Button } from "@/components/ui/button";
 import { Input, Textarea, Select } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -126,7 +127,7 @@ export function SettingsClient({
         </div>
       ) : null}
 
-      <Panel title="General" description="How the class appears to everyone">
+      <Panel title="General" description="How the class appears to everyone" tone="tone-259" icon={Settings2}>
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -159,7 +160,7 @@ export function SettingsClient({
         </form>
       </Panel>
 
-      <Panel title="Images" description="Saved as soon as they upload">
+      <Panel title="Images" description="Saved as soon as they upload" tone="tone-320" icon={ImageIcon}>
         <div className="divide-y">
           <Field label="Class picture" hint="Square, shown beside the name. Up to 2 MB.">
             <ImageUpload
@@ -185,7 +186,7 @@ export function SettingsClient({
       </Panel>
 
       {isOwner ? (
-        <Panel title="Access & privacy" description="Who can find, open and join the class">
+        <Panel title="Access & privacy" description="Who can find, open and join the class" tone="tone-165" icon={ShieldCheck}>
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -238,7 +239,7 @@ export function SettingsClient({
         </Panel>
       ) : null}
 
-      <Panel title="New badge" description="Unlocked automatically by its rule, or awarded by hand">
+      <Panel title="New badge" description="Unlocked automatically by its rule, or awarded by hand" tone="tone-85" icon={Award}>
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -302,7 +303,7 @@ export function SettingsClient({
 
       {isOwner ? (
         <>
-          <Panel title="XP correction" description="Every correction is recorded with its reason">
+          <Panel title="XP correction" description="Every correction is recorded with its reason" tone="tone-85" icon={Star}>
             <form
               onSubmit={(e) => {
                 e.preventDefault();
@@ -352,6 +353,8 @@ export function SettingsClient({
           <Panel
             title="Activity"
             description="Recent changes to the class"
+            tone="tone-259 tone-quiet"
+            icon={Clock}
             bodyClassName="p-0"
             actions={
               <Button
@@ -396,9 +399,10 @@ export function SettingsClient({
             )}
           </Panel>
 
-          <section className="overflow-hidden rounded-lg border border-danger/40 bg-card">
-            <header className="border-b border-danger/30 px-4 py-3">
-              <h2 className="text-sm font-semibold text-danger">Danger zone</h2>
+          <section className="tone-29 overflow-hidden rounded-lg border border-t-[3px] border-danger/40 border-t-tone-fill bg-card">
+            <header className="flex items-center gap-2.5 border-b border-danger/30 bg-tone-soft/60 px-4 py-3">
+              <ToneIcon icon={AlertTriangle} tone="tone-29" size="sm" />
+              <h2 className="text-sm font-semibold text-tone">Danger zone</h2>
             </header>
             <div className="divide-y divide-danger/20">
               <div className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center">

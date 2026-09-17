@@ -10,6 +10,7 @@ import { AppTopbar } from "@/components/shell/app-topbar";
 import { ScheduleLive } from "@/components/schedule/schedule-live";
 import { SearchPalette } from "@/components/search/search-palette";
 import { AssistantPanel } from "@/components/assistant/assistant-panel";
+import { SectionTone } from "@/components/shell/section-tone";
 
 type Props = { children: React.ReactNode; params: Promise<{ slug: string }> };
 
@@ -83,7 +84,7 @@ export default async function PortalLayout({ children, params }: Props) {
         {/* Members get live schedule changes; visitors see them on their next visit. */}
         {activeMember || isAdmin ? <ScheduleLive portalId={portal.id} /> : null}
         <main id="portal-main" className="mx-auto w-full max-w-6xl flex-1 px-4 py-5 sm:px-6 sm:py-7">
-          {children}
+          <SectionTone slug={portal.slug}>{children}</SectionTone>
         </main>
       </SidebarInset>
     </SidebarProvider>

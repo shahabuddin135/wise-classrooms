@@ -3,7 +3,6 @@
 import { useState } from "react";
 import {
   AlertTriangle,
-  ExternalLink,
   Eye,
   EyeOff,
   Info,
@@ -36,12 +35,18 @@ import { ContentSheet, RowMenu } from "./content-sheet";
 import { AnnouncementForm } from "./content-forms";
 import { EmptyState } from "@/components/shell/page-header";
 import { cn } from "@/lib/utils";
+import { ToneBadge, ToneIcon } from "@/components/ui/tone";
+import { KIND_TONE } from "@/lib/ui/tones";
 
-/** Importance carries an icon and a word, never colour alone. */
+/**
+ * Importance carries an icon and a word, never colour alone. The tone also
+ * colours the card's left edge, so an urgent notice is found by scanning the
+ * edge of the list rather than reading every title.
+ */
 const IMPORTANCE = {
   normal: null,
-  important: { label: "Important", Icon: Info, className: "bg-info/10 text-info" },
-  urgent: { label: "Urgent", Icon: AlertTriangle, className: "bg-warning/10 text-warning" },
+  important: { label: "Important", Icon: Info, tone: "tone-259" },
+  urgent: { label: "Urgent", Icon: AlertTriangle, tone: "tone-29" },
 } as const;
 
 function AnnouncementBody({ text }: { text: string }) {
@@ -84,6 +89,7 @@ export function AnnouncementList({
     return (
       <EmptyState
         icon={<Megaphone />}
+        tone={KIND_TONE.announcement}
         title="No announcements yet"
         description={isAdmin ? "Post updates, reminders and notices here. Everyone is notified when you publish." : "Updates from your teachers will appear here."}
       />
@@ -100,30 +106,43 @@ export function AnnouncementList({
             <li
               key={a.id}
               className={cn(
+                importance?.tone ?? KIND_TONE.announcement,
+                "border-l-[3px] border-l-tone-fill",
                 compact ? "px-4 py-3" : "rounded-lg border bg-card p-4",
+                !compact && a.importance === "urgent" && "bg-tone-soft/50",
                 a.status !== "published" && "border-dashed",
                 pending && "opacity-60"
               )}
             >
               <div className="flex items-start justify-between gap-3">
+                {!compact ? (
+                  <ToneIcon
+                    icon={importance?.Icon ?? Megaphone}
+                    tone={importance?.tone ?? KIND_TONE.announcement}
+                    size="md"
+                    className="mt-0.5 hidden sm:inline-flex"
+                  />
+                ) : null}
                 <div className="min-w-0 flex-1">
                   <div className="mb-1 flex flex-wrap items-center gap-1.5">
                     {a.is_pinned ? (
-                      <span className="inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground">
-                        <Pin className="size-3" aria-hidden /> Pinned
-                      </span>
+                      <ToneBadge tone={KIND_TONE.announcement} icon={Pin}>
+                        Pinned
+                      </ToneBadge>
                     ) : null}
                     {importance ? (
-                      <span className={cn("inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-semibold", importance.className)}>
-                        <importance.Icon className="size-3" aria-hidden /> {importance.label}
-                      </span>
+                      <ToneBadge tone={importance.tone} icon={importance.Icon} solid={a.importance === "urgent"}>
+                        {importance.label}
+                      </ToneBadge>
                     ) : null}
                     {a.status !== "published" ? (
-                      <span className="rounded bg-muted px-1.5 py-0.5 text-[11px] font-semibold text-muted-foreground">Draft</span>
+                      <ToneBadge tone="tone-70" className="border border-dashed border-tone-line">
+                        Draft
+                      </ToneBadge>
                     ) : null}
                     <RelativeTime iso={a.created_at} className="text-[11px] text-muted-foreground" />
                   </div>
-                  <h3 className="font-semibold leading-snug">{a.title}</h3>
+                  <h3 className={cn("font-semibold leading-snug", !compact && "text-[15px]")}>{a.title}</h3>
                   {compact ? (
                     <p className="mt-0.5 line-clamp-2 text-[13px] text-muted-foreground">{a.body}</p>
                   ) : (
@@ -132,8 +151,11 @@ export function AnnouncementList({
                     </div>
                   )}
                   {a.related_link && !compact ? (
-                    <SafeExternalLink href={a.related_link} className="mt-2.5 inline-flex items-center gap-1.5 text-[13px] font-medium">
-                      Related link <ExternalLink className="size-3.5" aria-hidden />
+                    <SafeExternalLink
+                      href={a.related_link}
+                      className="mt-2.5 inline-flex items-center gap-1.5 rounded-md bg-tone-soft px-2.5 py-1 text-[13px] font-medium text-tone hover:underline"
+                    >
+                      Related link
                     </SafeExternalLink>
                   ) : null}
                 </div>

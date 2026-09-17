@@ -15,7 +15,6 @@ import {
 } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
 import { DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import {
   AlertDialog,
@@ -39,6 +38,9 @@ import type { PortalMember } from "@/lib/data/portals";
 import type { InviteRow } from "@/lib/data/invites";
 import type { ActionResult } from "@/lib/errors";
 import { cn } from "@/lib/utils";
+import { StatTile, ToneBadge } from "@/components/ui/tone";
+import { SECTION_TONE, personTone } from "@/lib/ui/tones";
+import { Radio, UserCog } from "@/components/icons";
 
 async function copy(text: string, what = "Copied") {
   try {
@@ -57,6 +59,9 @@ type Confirm =
   | null;
 
 const ROLE_RANK = { owner: 0, admin: 1, student: 2 } as const;
+
+/** Teachers share indigo, students sky, so a roster reads as two groups at a glance. */
+const ROLE_TONE = { owner: "tone-285", admin: "tone-285", student: SECTION_TONE.members } as const;
 
 export function MembersPanel({
   portalId,
@@ -120,17 +125,23 @@ export function MembersPanel({
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Stat label="Students" value={counts.students} />
-        <Stat label="Active now" value={activeIds.length} tone="success" />
-        <Stat label="Teachers" value={counts.teachers} />
-        <Stat label="Invite links" value={invites.length} />
+        <StatTile label="Students" value={counts.students} icon={GraduationCap} tone={ROLE_TONE.student} />
+        <StatTile label="Active now" value={activeIds.length} icon={Radio} tone="tone-150" />
+        <StatTile label="Teachers" value={counts.teachers} icon={UserCog} tone={ROLE_TONE.admin} />
+        <StatTile label="Invite links" value={invites.length} icon={Link2} tone="tone-70" />
       </div>
 
-      <Panel title="Invite people" description="Share the class link and code, or a direct invite link" id="tour-invite">
+      <Panel
+        title="Invite people"
+        description="Share the class link and code, or a direct invite link"
+        id="tour-invite"
+        tone={SECTION_TONE.members}
+        icon={UserPlus}
+      >
         <div className="space-y-4">
           <div className="grid gap-3 sm:grid-cols-2">
-            <div className="rounded-md border p-3">
-              <p className="text-[12px] font-medium text-muted-foreground">Class link</p>
+            <div className="rounded-md border border-tone-line bg-tone-soft/40 p-3">
+              <p className="text-[12px] font-semibold uppercase tracking-wide text-tone">Class link</p>
               <div className="mt-1.5 flex items-center gap-2">
                 <code className="min-w-0 flex-1 truncate text-[13px]">/p/{slug}</code>
                 <Button
@@ -142,14 +153,14 @@ export function MembersPanel({
                 </Button>
               </div>
             </div>
-            <div className="rounded-md border p-3">
-              <p className="text-[12px] font-medium text-muted-foreground">Class code</p>
+            <div className="rounded-md border border-tone-line bg-tone-soft/40 p-3">
+              <p className="text-[12px] font-semibold uppercase tracking-wide text-tone">Class code</p>
               <div className="mt-1.5 flex items-center gap-2">
                 {code ? (
                   <button
                     type="button"
                     onClick={() => copy(code, "Code copied")}
-                    className="min-w-0 flex-1 text-left font-mono text-[15px] font-semibold tracking-widest text-primary"
+                    className="min-w-0 flex-1 text-left font-mono text-[15px] font-semibold tracking-widest text-tone"
                     title="Copy code"
                   >
                     {code}
@@ -181,9 +192,9 @@ export function MembersPanel({
             <ul className="divide-y rounded-md border">
               {invites.map((inv) => (
                 <li key={inv.id} className="flex items-center gap-2 px-3 py-2 text-[13px]">
-                  <Badge variant={inv.role === "admin" ? "default" : "secondary"}>
+                  <ToneBadge tone={inv.role === "admin" ? ROLE_TONE.admin : ROLE_TONE.student} icon={inv.role === "admin" ? UserCog : GraduationCap}>
                     {inv.role === "admin" ? "Co-teacher" : "Student"}
-                  </Badge>
+                  </ToneBadge>
                   <span className="min-w-0 flex-1 truncate text-[12px] text-muted-foreground">
                     Used {inv.uses}
                     {inv.max_uses ? ` of ${inv.max_uses}` : ""}
@@ -216,6 +227,8 @@ export function MembersPanel({
       <Panel
         title="Members"
         description="Email addresses are never shown"
+        tone={SECTION_TONE.members}
+        icon={Users}
         bodyClassName="p-0"
         actions={
           <div className="relative hidden sm:block">
@@ -248,7 +261,7 @@ export function MembersPanel({
                 onClick={() => setFilter(id)}
                 className={cn(
                   "inline-flex items-center gap-1 rounded px-2 py-0.5 text-[12px] font-medium transition-colors",
-                  filter === id ? "bg-card text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground"
+                  filter === id ? "bg-card text-tone shadow-xs" : "text-muted-foreground hover:text-foreground"
                 )}
               >
                 {label}
@@ -280,8 +293,8 @@ export function MembersPanel({
                   <span className="relative shrink-0">
                     <span
                       className={cn(
-                        "flex size-8 items-center justify-center overflow-hidden rounded-full text-[12px] font-semibold",
-                        isTeacher ? "bg-primary-soft text-primary" : "bg-muted text-muted-foreground"
+                        isTeacher ? ROLE_TONE.admin : personTone(m.user_id),
+                        "flex size-8 items-center justify-center overflow-hidden rounded-full bg-tone-soft text-[12px] font-bold text-tone ring-1 ring-tone-line"
                       )}
                       aria-hidden
                     >
@@ -305,13 +318,18 @@ export function MembersPanel({
                     </p>
                   </div>
                   {m.status !== "active" ? (
-                    <Badge variant="outline" className="capitalize text-warning">
+                    <ToneBadge tone="tone-29" className="capitalize">
                       {m.status}
-                    </Badge>
+                    </ToneBadge>
                   ) : null}
-                  <Badge variant={isTeacher ? "default" : "secondary"} className="hidden capitalize sm:inline-flex">
-                    {m.role === "admin" ? "Co-teacher" : m.role}
-                  </Badge>
+                  <ToneBadge
+                    tone={ROLE_TONE[m.role]}
+                    solid={m.role === "owner"}
+                    icon={m.role === "student" ? GraduationCap : UserCog}
+                    className="hidden sm:inline-flex"
+                  >
+                    {m.role === "admin" ? "Co-teacher" : m.role === "owner" ? "Owner" : "Student"}
+                  </ToneBadge>
                   {canManage ? (
                     <RowMenu label={`Manage ${m.display_name}`} disabled={pending}>
                       {isOwner ? (
@@ -404,14 +422,3 @@ export function MembersPanel({
   );
 }
 
-function Stat({ label, value, tone }: { label: string; value: number; tone?: "success" }) {
-  return (
-    <div className="rounded-lg border bg-card px-3 py-2.5">
-      <p className="flex items-center gap-1.5 text-[12px] text-muted-foreground">
-        {tone === "success" ? <span className="size-1.5 rounded-full bg-success" aria-hidden /> : null}
-        {label}
-      </p>
-      <p className="tabular mt-0.5 text-lg font-semibold">{value}</p>
-    </div>
-  );
-}

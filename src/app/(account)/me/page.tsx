@@ -7,7 +7,10 @@ import { listMyPortals } from "@/lib/data/portals";
 import { publicAssetUrl } from "@/lib/storage-url";
 import { portalHref } from "@/lib/portal-nav";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { ToneBadge } from "@/components/ui/tone";
+import { personTone } from "@/lib/ui/tones";
+import { cn } from "@/lib/utils";
+import { UserCog } from "@/components/icons";
 import { PageHeader, Panel, EmptyState } from "@/components/shell/page-header";
 import { PortalMark } from "@/components/shell/portal-sidebar";
 import { JoinClass } from "./join-class";
@@ -28,6 +31,8 @@ export default async function ClassroomsPage() {
     <>
       <PageHeader
         crumbs={[]}
+        icon={GraduationCap}
+        tone="tone-259"
         title="Classrooms"
         description="Every class you teach or take."
         actions={
@@ -41,17 +46,26 @@ export default async function ClassroomsPage() {
 
       <div className="grid gap-4 lg:grid-cols-3">
         <div className="min-w-0 lg:col-span-2">
-          <Panel title={`${mine.length} classroom${mine.length === 1 ? "" : "s"}`} bodyClassName="p-0">
+          <Panel
+            title={`${mine.length} classroom${mine.length === 1 ? "" : "s"}`}
+            tone="tone-259"
+            icon={GraduationCap}
+            bodyClassName="p-0"
+          >
             {mine.length === 0 ? (
               <EmptyState
                 icon={<GraduationCap />}
+                tone="tone-259"
                 title="No classrooms yet"
                 description="Open the link your teacher shared to join a class, or create your own."
               />
             ) : (
               <ul className="divide-y">
                 {mine.map(({ portal, role }) => (
-                  <li key={portal.id} className="relative transition-colors hover:bg-accent/60">
+                  <li
+                    key={portal.id}
+                    className={cn(personTone(portal.slug), "relative border-l-[3px] border-l-tone-fill transition-colors hover:bg-tone-soft/50")}
+                  >
                     <div className="flex items-center gap-3 px-4 py-3">
                       <PortalMark
                         portal={{
@@ -60,12 +74,12 @@ export default async function ClassroomsPage() {
                           iconUrl: portal.icon_path ? publicAssetUrl(portal.icon_path) : null,
                           emoji: portal.icon,
                         }}
-                        className="size-9"
+                        className="size-10 text-base"
                       />
                       <div className="min-w-0 flex-1">
                         <Link
                           href={portalHref(portal.slug)}
-                          className="font-medium outline-none after:absolute after:inset-0 focus-visible:underline"
+                          className="font-semibold outline-none after:absolute after:inset-0 hover:text-tone focus-visible:underline"
                         >
                           {portal.name}
                         </Link>
@@ -74,10 +88,14 @@ export default async function ClassroomsPage() {
                           <span className="truncate">{portal.description || `/p/${portal.slug}`}</span>
                         </p>
                       </div>
-                      <Badge variant={role === "student" ? "secondary" : "outline"} className="capitalize">
-                        {role}
-                      </Badge>
-                      <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+                      <ToneBadge
+                        tone={role === "student" ? "tone-230" : "tone-285"}
+                        icon={role === "student" ? GraduationCap : UserCog}
+                        solid={role === "owner"}
+                      >
+                        {role === "admin" ? "Co-teacher" : role === "owner" ? "Owner" : "Student"}
+                      </ToneBadge>
+                      <ChevronRight className="size-4 shrink-0 text-tone" aria-hidden />
                     </div>
                   </li>
                 ))}

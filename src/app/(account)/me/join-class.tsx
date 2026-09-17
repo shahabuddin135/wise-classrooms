@@ -6,6 +6,7 @@ import { ArrowRight } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Panel } from "@/components/shell/page-header";
+import { UserPlus } from "@/components/icons";
 
 /** Enter a class link or short URL to open the portal and join. */
 export function JoinClass() {
@@ -30,7 +31,7 @@ export function JoinClass() {
   }
 
   return (
-    <Panel title="Join a class" description="Paste the link your teacher shared">
+    <Panel title="Join a class" description="Paste the link your teacher shared" tone="tone-150" icon={UserPlus}>
       <form onSubmit={go} className="flex gap-2">
         <Input
           value={value}

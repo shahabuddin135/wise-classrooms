@@ -34,6 +34,7 @@ export default async function ResourcesPage({ params, searchParams }: Props) {
     <>
       <PageHeader
         crumbs={ctx.crumbs([{ label: "Resources" }])}
+        section="resources"
         title="Resources"
         description="Links, documents and tools for the class."
         actions={ctx.isAdmin ? <NewContentButton kind="resource" portalId={ctx.portal.id} classes={classes} /> : null}

@@ -26,18 +26,19 @@ import {
 } from "@/components/ui/sidebar";
 import { PortalMark, type SidebarPortal } from "@/components/shell/portal-sidebar";
 import { portalHref } from "@/lib/portal-nav";
+import { NAV_TONE_CLASSES, personTone } from "@/lib/ui/tones";
 
-type NavItem = { href: string; label: string; Icon: AppIcon; exact?: boolean };
+type NavItem = { href: string; label: string; Icon: AppIcon; tone: string; exact?: boolean };
 
 const WORKSPACE: NavItem[] = [
-  { href: "/me", label: "Classrooms", Icon: LayoutGrid, exact: true },
-  { href: "/portals/new", label: "Create a classroom", Icon: Plus, exact: true },
+  { href: "/me", label: "Classrooms", Icon: LayoutGrid, tone: "tone-259", exact: true },
+  { href: "/portals/new", label: "Create a classroom", Icon: Plus, tone: "tone-150", exact: true },
 ];
 
 const ACCOUNT: NavItem[] = [
-  { href: "/settings/profile", label: "Profile", Icon: User },
-  { href: "/settings/appearance", label: "Appearance", Icon: Palette },
-  { href: "/settings/account", label: "Account & security", Icon: ShieldCheck },
+  { href: "/settings/profile", label: "Profile", Icon: User, tone: "tone-230" },
+  { href: "/settings/appearance", label: "Appearance", Icon: Palette, tone: "tone-320" },
+  { href: "/settings/account", label: "Account & security", Icon: ShieldCheck, tone: "tone-165" },
 ];
 
 /**
@@ -59,8 +60,8 @@ export function AccountSidebar({ myPortals, isDeveloper }: { myPortals: SidebarP
       <SidebarGroupContent>
         <SidebarMenu>
           {items.map((item) => (
-            <SidebarMenuItem key={item.href}>
-              <SidebarMenuButton asChild isActive={isActive(item)} tooltip={item.label}>
+            <SidebarMenuItem key={item.href} className={item.tone}>
+              <SidebarMenuButton asChild isActive={isActive(item)} tooltip={item.label} className={NAV_TONE_CLASSES}>
                 <Link href={item.href} onClick={onNavigate} aria-current={isActive(item) ? "page" : undefined}>
                   <item.Icon aria-hidden />
                   <span>{item.label}</span>
@@ -102,8 +103,8 @@ export function AccountSidebar({ myPortals, isDeveloper }: { myPortals: SidebarP
             <SidebarGroupContent>
               <SidebarMenu>
                 {myPortals.map((p) => (
-                  <SidebarMenuItem key={p.slug}>
-                    <SidebarMenuButton asChild tooltip={p.name}>
+                  <SidebarMenuItem key={p.slug} className={personTone(p.slug)}>
+                    <SidebarMenuButton asChild tooltip={p.name} className="hover:bg-tone-soft/60">
                       <Link href={portalHref(p.slug)} onClick={onNavigate}>
                         <PortalMark portal={p} className="size-5 rounded" />
                         <span>{p.name}</span>
@@ -118,7 +119,7 @@ export function AccountSidebar({ myPortals, isDeveloper }: { myPortals: SidebarP
 
         {group("Account", ACCOUNT)}
 
-        {isDeveloper ? group("Platform", [{ href: "/developer", label: "Developer console", Icon: Terminal }]) : null}
+        {isDeveloper ? group("Platform", [{ href: "/developer", label: "Developer console", Icon: Terminal, tone: "tone-285" }]) : null}
       </SidebarContent>
       <SidebarRail />
     </Sidebar>

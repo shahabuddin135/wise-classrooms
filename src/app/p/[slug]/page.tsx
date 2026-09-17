@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, Eye, Inbox, Star, Users, ClipboardList, Award } from "@/components/icons";
+import { ArrowRight, Eye, Inbox, Star, Users, ClipboardList, Award, Megaphone, Film, Trophy } from "@/components/icons";
+import { ToneIcon } from "@/components/ui/tone";
+import { KIND_TONE, SECTION_TONE } from "@/lib/ui/tones";
+import { cn } from "@/lib/utils";
 import { getPortalBySlug } from "@/lib/data/portals";
 import { getProgress, getUserBadges } from "@/lib/data/gamification";
 import { getPortalPokeBoard } from "@/lib/data/pokes";
@@ -36,7 +39,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 function ViewAll({ href, label = "View all" }: { href: string; label?: string }) {
   return (
-    <Button asChild variant="ghost" size="xs" className="text-muted-foreground">
+    <Button asChild variant="ghost" size="xs" className="font-medium text-tone hover:bg-tone-soft hover:text-tone">
       <Link href={href}>
         {label} <ArrowRight aria-hidden />
       </Link>
@@ -98,6 +101,7 @@ export default async function PortalOverviewPage({ params }: Props) {
 
       <PageHeader
         crumbs={ctx.crumbs()}
+        section="overview"
         title={portal.name}
         description={portal.description}
         actions={
@@ -143,6 +147,8 @@ export default async function PortalOverviewPage({ params }: Props) {
           <div data-tour="due-soon">
             <Panel
               title="Due soon"
+              tone={SECTION_TONE.assignments}
+              icon={ClipboardList}
               description={isAdmin ? "Upcoming deadlines across the class" : isStudent ? "Your work, soonest first" : "Upcoming deadlines"}
               actions={<ViewAll href={portalHref(slug, "assignments")} />}
               bodyClassName="p-0 [&>ul]:rounded-none [&>ul]:border-0"
@@ -162,6 +168,8 @@ export default async function PortalOverviewPage({ params }: Props) {
           {media.items.length > 0 || isAdmin ? (
             <Panel
               title="Latest media"
+              tone={SECTION_TONE.media}
+              icon={Film}
               description="Recordings, videos and images"
               actions={<ViewAll href={portalHref(slug, "media")} />}
             >
@@ -172,17 +180,29 @@ export default async function PortalOverviewPage({ params }: Props) {
 
         <div className="min-w-0 space-y-4">
           {progress ? (
-            <Panel title="Your progress" actions={<ViewAll href={portalHref(slug, "leaderboard")} label="Leaderboard" />}>
+            <Panel
+              title="Your progress"
+              tone={SECTION_TONE.leaderboard}
+              icon={Trophy}
+              actions={<ViewAll href={portalHref(slug, "leaderboard")} label="Leaderboard" />}
+            >
               <div data-tour="progress" className="space-y-3">
-                <div className="flex items-baseline justify-between">
-                  <span className="inline-flex items-center gap-1.5 text-lg font-semibold">
-                    <Star className="size-4.5 text-g-yellow" aria-hidden /> Level {progress.level.level}
+                <div className="flex items-center justify-between gap-3">
+                  <span className="inline-flex items-center gap-2.5">
+                    <ToneIcon icon={Star} tone={SECTION_TONE.leaderboard} size="lg" solid />
+                    <span>
+                      <span className="block text-[11px] font-semibold uppercase tracking-wider text-tone">Level</span>
+                      <span className="tabular block text-2xl font-bold leading-none">{progress.level.level}</span>
+                    </span>
                   </span>
-                  <span className="tabular text-sm text-muted-foreground">{progress.totalXp} XP</span>
+                  <span className="text-right">
+                    <span className="tabular block text-lg font-semibold text-tone">{progress.totalXp}</span>
+                    <span className="block text-[11px] text-muted-foreground">total XP</span>
+                  </span>
                 </div>
-                <div className="h-2 overflow-hidden rounded-full bg-muted">
+                <div className="h-2.5 overflow-hidden rounded-full bg-tone-soft ring-1 ring-tone-line/60 ring-inset">
                   <div
-                    className="h-full rounded-full bg-primary"
+                    className="h-full rounded-full bg-tone-fill"
                     style={{
                       width: `${Math.min(100, Math.round((progress.level.xpIntoLevel / Math.max(1, progress.level.nextThreshold - progress.level.currentThreshold)) * 100))}%`,
                     }}
@@ -191,8 +211,8 @@ export default async function PortalOverviewPage({ params }: Props) {
                 <p className="text-xs text-muted-foreground">
                   {progress.level.xpForNext} XP to level {progress.level.level + 1}
                 </p>
-                <p className="inline-flex items-center gap-1.5 text-[13px]">
-                  <Award className="size-4 text-muted-foreground" aria-hidden />
+                <p className="inline-flex items-center gap-1.5 text-[13px] font-medium">
+                  <Award className="size-4 text-tone" aria-hidden />
                   {badges.length} badge{badges.length === 1 ? "" : "s"} earned
                 </p>
               </div>
@@ -201,31 +221,50 @@ export default async function PortalOverviewPage({ params }: Props) {
 
           {adminStats ? (
             <Panel title="At a glance">
-              <dl className="grid grid-cols-2 gap-3">
-                <Link href={portalHref(slug, "assignments")} className="rounded-md border p-3 transition-colors hover:bg-accent">
-                  <dt className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                    <Inbox className="size-3.5" aria-hidden /> To review
-                  </dt>
-                  <dd className="tabular mt-1 text-xl font-semibold">{adminStats[0]}</dd>
-                </Link>
-                <Link href={portalHref(slug, "members")} className="rounded-md border p-3 transition-colors hover:bg-accent">
-                  <dt className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                    <Users className="size-3.5" aria-hidden /> Members
-                  </dt>
-                  <dd className="tabular mt-1 text-xl font-semibold">{adminStats[1]}</dd>
-                </Link>
-                <Link href={portalHref(slug, "assignments")} className="col-span-2 rounded-md border p-3 transition-colors hover:bg-accent">
-                  <dt className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                    <ClipboardList className="size-3.5" aria-hidden /> Assignments
-                  </dt>
-                  <dd className="tabular mt-1 text-xl font-semibold">{assignments.total}</dd>
-                </Link>
-              </dl>
+              <div className="grid grid-cols-2 gap-3">
+                {[
+                  {
+                    label: "To review",
+                    value: adminStats[0],
+                    icon: Inbox,
+                    tone: adminStats[0] > 0 ? "tone-25" : KIND_TONE.assignment,
+                    href: portalHref(slug, "assignments"),
+                    wide: false,
+                  },
+                  { label: "Members", value: adminStats[1], icon: Users, tone: KIND_TONE.member, href: portalHref(slug, "members"), wide: false },
+                  {
+                    label: "Assignments",
+                    value: assignments.total,
+                    icon: ClipboardList,
+                    tone: KIND_TONE.assignment,
+                    href: portalHref(slug, "assignments"),
+                    wide: true,
+                  },
+                ].map((stat) => (
+                  <Link
+                    key={stat.label}
+                    href={stat.href}
+                    className={cn(
+                      stat.tone,
+                      "group/stat flex items-center gap-3 rounded-md border border-tone-line/70 bg-tone-soft/40 p-3 transition-colors hover:bg-tone-soft",
+                      stat.wide && "col-span-2"
+                    )}
+                  >
+                    <ToneIcon icon={stat.icon} tone={stat.tone} size="md" />
+                    <span className="min-w-0">
+                      <span className="block truncate text-xs font-medium text-muted-foreground">{stat.label}</span>
+                      <span className="tabular block text-xl font-bold leading-tight text-tone">{stat.value}</span>
+                    </span>
+                  </Link>
+                ))}
+              </div>
             </Panel>
           ) : null}
 
           <Panel
             title="Announcements"
+            tone={SECTION_TONE.announcements}
+            icon={Megaphone}
             actions={<ViewAll href={portalHref(slug, "announcements")} />}
             bodyClassName="p-0"
           >

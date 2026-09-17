@@ -791,6 +791,119 @@ export interface Database {
         Update: Partial<Omit<Database["public"]["Tables"]["course_modules"]["Insert"], "portal_id" | "created_by">>;
         Relationships: [];
       };
+      course_lessons: {
+        Row: {
+          id: string;
+          portal_id: string;
+          module_id: string | null;
+          class_session_id: string | null;
+          position: number;
+          title: string;
+          summary: string | null;
+          body_md: string;
+          practice_md: string | null;
+          urdu_md: string | null;
+          estimated_minutes: number | null;
+          is_published: boolean;
+          created_by: string;
+          updated_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          portal_id: string;
+          module_id?: string | null;
+          class_session_id?: string | null;
+          position?: number;
+          title: string;
+          summary?: string | null;
+          body_md?: string;
+          practice_md?: string | null;
+          urdu_md?: string | null;
+          estimated_minutes?: number | null;
+          is_published?: boolean;
+          created_by: string;
+          updated_by?: string | null;
+        };
+        Update: Partial<Omit<Database["public"]["Tables"]["course_lessons"]["Insert"], "portal_id" | "created_by">>;
+        Relationships: [];
+      };
+      course_quizzes: {
+        Row: {
+          id: string;
+          portal_id: string;
+          lesson_id: string | null;
+          title: string;
+          intro: string | null;
+          xp_reward: number;
+          pass_percent: number;
+          is_published: boolean;
+          created_by: string;
+          updated_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          portal_id: string;
+          lesson_id?: string | null;
+          title: string;
+          intro?: string | null;
+          xp_reward?: number;
+          pass_percent?: number;
+          is_published?: boolean;
+          created_by: string;
+          updated_by?: string | null;
+        };
+        Update: Partial<Omit<Database["public"]["Tables"]["course_quizzes"]["Insert"], "portal_id" | "created_by">>;
+        Relationships: [];
+      };
+      course_quiz_questions: {
+        Row: {
+          id: string;
+          portal_id: string;
+          quiz_id: string;
+          position: number;
+          prompt: string;
+          hint: string | null;
+          explanation: string | null;
+          /** Holds the answer key: readable by teachers only. */
+          options: Json;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          portal_id: string;
+          quiz_id: string;
+          position?: number;
+          prompt: string;
+          hint?: string | null;
+          explanation?: string | null;
+          options: Json;
+        };
+        Update: Partial<Omit<Database["public"]["Tables"]["course_quiz_questions"]["Insert"], "portal_id">>;
+        Relationships: [];
+      };
+      course_quiz_attempts: {
+        Row: {
+          id: string;
+          portal_id: string;
+          quiz_id: string;
+          user_id: string;
+          score: number;
+          total: number;
+          passed: boolean;
+          xp_awarded: number;
+          answers: Json;
+          created_at: string;
+        };
+        /** Written by submit_quiz() only; there is no client insert policy. */
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
       class_series: {
         Row: {
           id: string;
@@ -826,10 +939,35 @@ export interface Database {
     };
     Views: { [_ in never]: never };
     Functions: {
+      quiz_questions_for_student: {
+        Args: { p_quiz: string };
+        Returns: {
+          id: string;
+          position: number;
+          prompt: string;
+          hint: string | null;
+          /** "multi" when more than one option is correct. */
+          kind: "single" | "multi";
+          /** Options with the answer key removed. */
+          options: { id: string; text: string }[];
+        }[];
+      };
+      submit_quiz: {
+        Args: { p_quiz: string; p_answers: Json };
+        Returns: {
+          attempt_id: string;
+          score: number;
+          total: number;
+          percent: number;
+          passed: boolean;
+          xp_awarded: number;
+          review: { question_id: string; correct: boolean; correct_option_ids: string[]; explanation: string | null }[];
+        };
+      };
       search_portal: {
         Args: { p_portal: string; p_query: string; p_limit?: number };
         Returns: {
-          kind: "class" | "assignment" | "announcement" | "resource" | "media";
+          kind: "class" | "assignment" | "announcement" | "resource" | "media" | "module" | "lesson";
           source_id: string;
           class_session_id: string | null;
           title: string;

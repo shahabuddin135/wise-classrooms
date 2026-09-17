@@ -3,7 +3,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getAssignmentDetail } from "@/lib/data/assignments";
 import { getClassWithContent } from "@/lib/data/schedule";
-import { CalendarClock, ClipboardList, MessageSquare, Paperclip, Sparkles } from "@/components/icons";
+import { CalendarClock, CheckCircle2, ClipboardList, Clock, FileText, MessageSquare, Paperclip, PencilLine, Send, Sparkles, XCircle } from "@/components/icons";
+import { ToneBadge } from "@/components/ui/tone";
+import { KIND_TONE } from "@/lib/ui/tones";
+import { cn } from "@/lib/utils";
 import { publicAssetUrl } from "@/lib/storage-url";
 import { portalHref } from "@/lib/portal-nav";
 import { Button } from "@/components/ui/button";
@@ -27,6 +30,26 @@ const DECISION_LABEL: Record<string, string> = {
   approve: "Approved",
   request_changes: "Changes requested",
   reject: "Not accepted",
+};
+
+/** Feedback wears the colour of the decision it carries. */
+const DECISION_TONE: Record<string, { tone: string; Icon: typeof CheckCircle2 }> = {
+  comment: { tone: "tone-259", Icon: MessageSquare },
+  approve: { tone: "tone-150", Icon: CheckCircle2 },
+  request_changes: { tone: "tone-70", Icon: PencilLine },
+  reject: { tone: "tone-29", Icon: XCircle },
+};
+
+/** Where the student is with this work, as the colour of the submit block. */
+const STAGE_TONE: Record<SubmissionDisplayStatus, string> = {
+  not_started: KIND_TONE.assignment,
+  submitted: "tone-259",
+  under_review: "tone-259",
+  needs_changes: "tone-70",
+  approved: "tone-150",
+  rejected: "tone-29",
+  late: "tone-29",
+  closed: "tone-259 tone-quiet",
 };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -67,6 +90,9 @@ export default async function AssignmentPage({ params }: Props) {
         crumbs={ctx.crumbs([{ label: "Assignments", href: portalHref(slug, "assignments") }, { label: assignment.title }])}
         title={assignment.title}
         description={assignment.summary}
+        icon={ClipboardList}
+        tone={KIND_TONE.assignment}
+        eyebrow={assignment.xp_reward > 0 ? `Assignment · ${assignment.xp_reward} XP` : "Assignment"}
         actions={
           isAdmin ? (
             <Button asChild size="sm">
@@ -81,13 +107,13 @@ export default async function AssignmentPage({ params }: Props) {
       <div className="grid gap-4 lg:grid-cols-3">
         <div className="min-w-0 space-y-4 lg:col-span-2">
           {assignment.instructions ? (
-            <Panel title="Instructions">
+            <Panel title="Instructions" tone={KIND_TONE.assignment} icon={FileText}>
               <p className="whitespace-pre-wrap text-[14px] leading-relaxed text-foreground/90">{assignment.instructions}</p>
             </Panel>
           ) : null}
 
           {attachments.length > 0 ? (
-            <Panel title="Attachments">
+            <Panel title="Attachments" tone={KIND_TONE.resource} icon={Paperclip}>
               <ul className="flex flex-wrap gap-2">
                 {attachments.map((att) => {
                   const href = att.type === "link" ? att.url_or_storage_path : publicAssetUrl(att.url_or_storage_path);
@@ -97,9 +123,9 @@ export default async function AssignmentPage({ params }: Props) {
                       {href ? (
                         <SafeExternalLink
                           href={href}
-                          className="inline-flex items-center gap-1.5 rounded-md border bg-card px-3 py-1.5 text-[13px] font-medium text-foreground no-underline hover:bg-accent hover:no-underline"
+                          className="inline-flex items-center gap-1.5 rounded-md border border-tone-line bg-tone-soft px-3 py-1.5 text-[13px] font-medium text-tone no-underline hover:underline"
                         >
-                          <Paperclip className="size-4 text-muted-foreground" aria-hidden />
+                          <Paperclip className="size-4" aria-hidden />
                           {label}
                         </SafeExternalLink>
                       ) : (
@@ -117,7 +143,7 @@ export default async function AssignmentPage({ params }: Props) {
 
           {/* Teachers review instead of submitting. */}
           {!isAdmin ? (
-            <Panel title={mySubmission ? "Your submission" : "Submit your work"}>
+            <Panel title={mySubmission ? "Your submission" : "Submit your work"} tone={STAGE_TONE[displayStatus]} icon={Send}>
               <div data-tour="submit">
                 {canSubmit ? (
                   <SubmitForm
@@ -143,28 +169,39 @@ export default async function AssignmentPage({ params }: Props) {
           ) : null}
 
           {mySubmission ? (
-            <Panel title="History" description="Every version you've submitted, and your teacher's feedback">
+            <Panel
+              title="History"
+              description="Every version you've submitted, and your teacher's feedback"
+              tone="tone-259 tone-quiet"
+              icon={Clock}
+            >
               <div className="space-y-4">
                 {mySubmission.feedback.length > 0 ? (
                   <ul className="space-y-2">
-                    {mySubmission.feedback.map((f) => (
-                      <li key={f.id} className="rounded-md border bg-muted/40 p-3 text-[14px]">
-                        <p className="inline-flex items-center gap-1.5 font-medium">
-                          <MessageSquare className="size-4 text-muted-foreground" aria-hidden />
+                    {mySubmission.feedback.map((f) => {
+                      const d = DECISION_TONE[f.decision] ?? DECISION_TONE.comment!;
+                      return (
+                      <li
+                        key={f.id}
+                        className={cn(d.tone, "rounded-md border border-l-[3px] border-tone-line border-l-tone-fill bg-tone-soft/60 p-3 text-[14px]")}
+                      >
+                        <p className="inline-flex items-center gap-1.5 font-semibold text-tone">
+                          <d.Icon className="size-4" aria-hidden />
                           {DECISION_LABEL[f.decision] ?? f.decision}
                         </p>
                         {f.message && f.message !== "(no note)" ? (
                           <p className="mt-1 whitespace-pre-wrap text-foreground/85">{f.message}</p>
                         ) : null}
                       </li>
-                    ))}
+                      );
+                    })}
                   </ul>
                 ) : null}
                 <ol className="space-y-2">
                   {mySubmission.versions.map((v) => (
                     <li key={v.id} className="rounded-md border p-3 text-[14px]">
                       <p className="flex flex-wrap items-baseline justify-between gap-2">
-                        <span className="font-medium">Version {v.version_number}</span>
+                        <ToneBadge tone="tone-259">Version {v.version_number}</ToneBadge>
                         <LocalTime iso={v.submitted_at} className="text-xs text-muted-foreground" />
                       </p>
                       {v.text_response ? <p className="mt-1.5 whitespace-pre-wrap">{v.text_response}</p> : null}
@@ -189,7 +226,7 @@ export default async function AssignmentPage({ params }: Props) {
         </div>
 
         <aside className="min-w-0 space-y-4">
-          <Panel title="Details">
+          <Panel title="Details" tone={KIND_TONE.assignment} icon={ClipboardList}>
             <dl className="space-y-3 text-[14px]">
               <div className="flex items-center justify-between gap-3">
                 <dt className="text-muted-foreground">Status</dt>
@@ -211,8 +248,10 @@ export default async function AssignmentPage({ params }: Props) {
               {assignment.xp_reward > 0 ? (
                 <div className="flex items-center justify-between gap-3">
                   <dt className="text-muted-foreground">Reward</dt>
-                  <dd className="inline-flex items-center gap-1 font-medium text-primary">
-                    <Sparkles className="size-4" aria-hidden /> +{assignment.xp_reward} XP
+                  <dd>
+                    <ToneBadge tone={KIND_TONE.xp} icon={Sparkles} solid>
+                      +{assignment.xp_reward} XP
+                    </ToneBadge>
                   </dd>
                 </div>
               ) : null}
@@ -222,9 +261,12 @@ export default async function AssignmentPage({ params }: Props) {
                   <dd className="min-w-0">
                     <Link
                       href={portalHref(slug, `classes/${cls.session.id}`)}
-                      className="inline-flex max-w-full items-center gap-1 font-medium hover:underline"
+                      className={cn(
+                        KIND_TONE.class,
+                        "inline-flex max-w-full items-center gap-1 rounded-full bg-tone-soft px-2 py-0.5 text-[13px] font-medium text-tone hover:underline"
+                      )}
                     >
-                      <CalendarClock className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+                      <CalendarClock className="size-3.5 shrink-0" aria-hidden />
                       <span className="truncate">{cls.session.title}</span>
                     </Link>
                   </dd>

@@ -6,6 +6,11 @@ import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
 import { pokeTeacherAction } from "@/lib/actions/pokes";
 import type { PokeTeacher } from "@/lib/data/pokes";
+import { ToneIcon } from "@/components/ui/tone";
+import { cn } from "@/lib/utils";
+
+/** A warm coral: a nudge, not an alarm. */
+const POKE_TONE = "tone-15";
 
 function initials(name: string): string {
   return name.trim().charAt(0).toUpperCase() || "?";
@@ -77,13 +82,19 @@ export function PokeBoard({
   const leader = board[0];
 
   return (
-    <section aria-labelledby="poke-heading" className="overflow-hidden rounded-lg border bg-card">
-      <header className="flex items-center justify-between gap-3 border-b px-4 py-3">
-        <div className="min-w-0">
+    <section
+      aria-labelledby="poke-heading"
+      className={cn(POKE_TONE, "overflow-hidden rounded-lg border border-t-[3px] border-t-tone-fill bg-card")}
+    >
+      <header className="flex items-center justify-between gap-3 border-b bg-tone-soft/50 px-4 py-3">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <ToneIcon icon={Hand} tone={POKE_TONE} size="sm" />
+          <div className="min-w-0">
           <h2 id="poke-heading" className="truncate text-sm font-semibold">
             Poke your teacher
           </h2>
           <p className="truncate text-xs text-muted-foreground">A friendly nudge when you need help</p>
+          </div>
         </div>
         {collapses ? (
           <button
@@ -101,7 +112,7 @@ export function PokeBoard({
           const isLeader = !!leader && leader.pokes > 0 && t.userId === leader.userId;
           return (
             <li key={t.userId} className="flex items-center gap-3 px-4 py-2.5">
-              <span className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary-soft text-[12px] font-semibold text-primary">
+              <span className="tone-285 flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-tone-soft text-[12px] font-bold text-tone ring-1 ring-tone-line">
                 {t.avatarUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={t.avatarUrl} alt="" className="size-full object-cover" />
@@ -112,7 +123,7 @@ export function PokeBoard({
               <div className="min-w-0 flex-1">
                 <p className="flex items-center gap-1.5 truncate text-[14px] font-medium">
                   <span className="truncate">{t.displayName}</span>
-                  {isLeader ? <Crown className="size-3.5 shrink-0 text-g-yellow" aria-label="Most poked" /> : null}
+                  {isLeader ? <Crown className="tone-85 size-3.5 shrink-0 text-tone" aria-label="Most poked" /> : null}
                 </p>
                 <p className="tabular text-[12px] text-muted-foreground">
                   {t.pokes} {t.pokes === 1 ? "poke" : "pokes"}
