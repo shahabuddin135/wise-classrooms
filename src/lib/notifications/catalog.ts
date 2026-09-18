@@ -238,6 +238,10 @@ export const NOTIFICATION_CATALOG: Record<NotificationType, NotificationDef> = {
     audience: "teacher",
     route: section("members"),
   },
+  // Nothing creates these any more (see pokes.ts). The definition stays so the
+  // ones already sitting in teachers' bells keep their label and still open the
+  // leaderboard, instead of degrading to a generic "Notification" that goes
+  // nowhere useful.
   poked: {
     label: "A student poked you",
     group: "people",

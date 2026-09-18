@@ -4,8 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { AppError, actionGuard, type ActionResult } from "@/lib/errors";
 import { parseInput, uuid } from "@/lib/validation";
 import { requireVerified } from "@/lib/auth/permissions";
-import { enforceRateLimit, rateLimitByUser } from "@/lib/rate-limit";
-import { notify } from "@/lib/notify";
+import { rateLimitByUser } from "@/lib/rate-limit";
 
 /** Poke a teacher of a portal. Returns the teacher's new poke total there. */
 export async function pokeTeacherAction(
@@ -30,15 +29,9 @@ export async function pokeTeacherAction(
       if (/NOT_TEACHER/.test(m)) throw new AppError("NOT_FOUND", "That person isn't a teacher here.");
       throw new AppError("SERVER_ERROR", "Could not poke right now. Try again.");
     }
-    // Notify the teacher, but at most once an hour per student — a poke is
-    // meant to be a friendly nudge, not a way to bury someone's phone.
-    try {
-      await enforceRateLimit(`poke_notify:${user.id}:${t}`, 1, 3600);
-      await notify(p, t, "poked", { title: "A student poked you" });
-    } catch {
-      /* already nudged recently — the poke itself still counted */
-    }
-
+    // A poke deliberately sends no notification. It is a light-hearted counter
+    // on the board, and the teacher sees their own total there; turning it into
+    // a bell entry made the bell less worth reading. Removed on request.
     return { pokes: typeof data === "number" ? data : Number(data ?? 0) };
   });
 }
