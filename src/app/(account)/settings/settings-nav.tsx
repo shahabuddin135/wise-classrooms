@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 const SECTIONS = [
   { href: "/settings/profile", label: "Profile" },
   { href: "/settings/appearance", label: "Appearance" },
+  { href: "/settings/notifications", label: "Notifications" },
   { href: "/settings/account", label: "Account" },
 ];
 

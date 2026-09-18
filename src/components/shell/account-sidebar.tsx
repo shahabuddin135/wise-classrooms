@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  Bell,
   LayoutGrid,
   Palette,
   Plus,
@@ -38,6 +39,7 @@ const WORKSPACE: NavItem[] = [
 const ACCOUNT: NavItem[] = [
   { href: "/settings/profile", label: "Profile", Icon: User, tone: "tone-230" },
   { href: "/settings/appearance", label: "Appearance", Icon: Palette, tone: "tone-320" },
+  { href: "/settings/notifications", label: "Notifications", Icon: Bell, tone: "tone-50" },
   { href: "/settings/account", label: "Account & security", Icon: ShieldCheck, tone: "tone-165" },
 ];
 
