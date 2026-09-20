@@ -71,8 +71,14 @@ export function navItem(key: PortalSectionKey): PortalNavItem {
   throw new Error(`Unknown portal section: ${key}`);
 }
 
-/** Which section a pathname belongs to, for highlighting the sidebar. */
-export function activeSection(pathname: string, slug: string): PortalSectionKey {
+/**
+ * Which section a pathname belongs to, for highlighting the sidebar.
+ *
+ * `null` for a classroom page that is deliberately not in the rail, such as
+ * the course agent: no item should light up when you are somewhere the rail
+ * cannot take you, and pretending it is the overview would just be wrong.
+ */
+export function activeSection(pathname: string, slug: string): PortalSectionKey | null {
   const base = `/p/${slug}`;
   if (pathname === base || pathname === `${base}/`) return "overview";
   const rest = pathname.slice(base.length + 1);
@@ -84,7 +90,7 @@ export function activeSection(pathname: string, slug: string): PortalSectionKey 
       if (item.segment && item.segment === first) return item.key;
     }
   }
-  return "overview";
+  return null;
 }
 
 export type PortalAccess = { isAdmin: boolean; isOwner: boolean; leaderboardVisible: boolean };

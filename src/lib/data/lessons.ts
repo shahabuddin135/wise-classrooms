@@ -1,6 +1,8 @@
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { getUser } from "@/lib/auth/permissions";
+import { shuffleQuizOptions } from "@/lib/course/shuffle";
 
 /**
  * Lessons and quizzes (0026).
@@ -13,7 +15,9 @@ import { createAdminClient } from "@/lib/supabase/admin";
  *
  * Quiz questions are the exception. They are never read from the table, because
  * the table holds the answer key. They come from quiz_questions_for_student(),
- * which returns the options without it.
+ * which returns the options without it. Their options are then reordered per
+ * viewer (see lib/course/shuffle), because the course is written answer-first
+ * and a student should not be able to pass it by always picking A.
  */
 
 export type Lesson = {
@@ -185,6 +189,11 @@ export async function getLesson(portalId: string, lessonId: string, ghost = fals
       questions = qs ?? [];
       attempts = as ?? [];
     }
+
+    // Stored answer-first, shown in this person's own order. Marking is by
+    // option id, so the order changes what they read and nothing else.
+    const viewer = await getUser();
+    questions = shuffleQuizOptions(questions, viewer?.id ?? "anonymous");
   }
 
   return {

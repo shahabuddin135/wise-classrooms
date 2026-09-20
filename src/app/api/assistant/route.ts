@@ -103,13 +103,19 @@ export async function POST(request: NextRequest) {
   const stream = createUIMessageStream({
     onError: friendlyError,
     execute: async ({ writer }) => {
-      const counts = new Map<string, number | null>();
+      const found = new Map<string, { count: number | null; name: string | null }>();
       const result = streamText({
         model: assistantModel(provider),
         system,
         messages: history.messages as ModelMessage[],
-        tools: assistantTools(ctx, (id, count) => counts.set(id, count)),
+        tools: assistantTools(ctx, (id, outcome) => found.set(id, outcome)),
         stopWhen: stepCountIs(MAX_STEPS),
+        // On the last step there is nowhere left to go, so take the tools away
+        // and make the model write. Without this, a model that spends its whole
+        // budget looking things up ends the turn with tool results and no
+        // answer, and the person is told it couldn't finish while the thing it
+        // needed is sitting in the results.
+        prepareStep: ({ stepNumber }) => (stepNumber >= MAX_STEPS - 1 ? { toolChoice: "none" } : {}),
         providerOptions: providerOptions(provider),
         abortSignal: request.signal,
       });
@@ -147,8 +153,10 @@ export async function POST(request: NextRequest) {
             });
             break;
           case "tool-result": {
-            const count = counts.get(part.toolCallId) ?? null;
-            writer.write({ type: "tool-output-available", toolCallId: part.toolCallId, output: { count }, dynamic: true });
+            // The rows themselves never reach the browser. How many there were,
+            // and the name of the one thing opened, are enough to show work.
+            const outcome = found.get(part.toolCallId) ?? { count: null, name: null };
+            writer.write({ type: "tool-output-available", toolCallId: part.toolCallId, output: outcome, dynamic: true });
             break;
           }
           case "tool-error":

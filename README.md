@@ -131,8 +131,10 @@ pnpm e2e:smoke   # live backend happy-path against your Supabase (creates + clea
 ## Course assistant (optional)
 
 Set one provider key and the **Ask** button appears in a classroom's top bar for
-its members. The prompt, the tools and everything students see are the same
-whoever answers — the provider is a setting, not a rewrite.
+its members. It opens the agent's own page at `/p/{slug}/agent`, which is where
+the conversation happens: full width on a laptop, full screen on a phone. The
+prompt, the tools and everything students see are the same whoever answers — the
+provider is a setting, not a rewrite.
 
 | Provider | Key | Default model | Get a key |
 |---|---|---|---|
@@ -145,9 +147,18 @@ With several keys set, `ASSISTANT_PROVIDER` picks the one that answers;
 `openai/gpt-oss-20b`, both cheaper and faster than the defaults). The assistant answers only from that classroom, using read-only
 tools that run **as the person asking**, so it can never surface a draft, another
 classroom, or another student's work. It explains and hints; it does not write a
-student's submission or predict marks. Conversations are not stored: they live in
-the browser tab. Usage is rate limited per person (20 questions per 10 minutes,
+student's submission or predict marks. Conversations are not stored on the
+server: they live in the tab's `sessionStorage`, so moving around the classroom
+and coming back keeps the thread, and closing the tab ends it. Usage is rate
+limited per person (20 questions per 10 minutes,
 150 per day) — raise or lower that in `src/app/api/assistant/route.ts`.
+
+One question gets at most 6 model steps, and the last of them runs with the
+tools taken away so the turn always ends in an answer rather than in a pile of
+lookups. Opening single items (`get_class`, `get_assignment`) is capped at 3 per
+question in `src/lib/assistant/tools.ts`: the list tools already return every
+item's title, date and link, so walking a 24-class term one class at a time is
+only ever a model going in circles.
 
 ## The curriculum
 
@@ -171,6 +182,13 @@ Quizzes are marked in the database. `quiz_questions_for_student()` returns the
 options with the answer key removed and `submit_quiz()` marks the attempt and
 awards the XP, so a student who reads every byte the browser receives still
 cannot see which option is correct.
+
+Write the right answer wherever it reads best — first is fine, and that is how
+nearly every question in the course is written. Options are reordered per
+student before they reach the screen (`src/lib/course/shuffle.ts`), so the answer
+is not "A" for everyone, and two students comparing notes are not comparing the
+same letters. The order is seeded, not random, so it holds still across a
+refresh, and marking is by option id, which reordering does not touch.
 
 ## How roles & RLS work
 

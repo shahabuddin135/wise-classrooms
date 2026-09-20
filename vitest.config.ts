@@ -6,6 +6,13 @@ export default defineConfig({
   test: {
     environment: "node",
     include: ["src/**/*.test.{ts,tsx}"],
+    // Modules that reach a Supabase client validate their env when they load,
+    // so a test that only imports one for its pure parts still needs these to
+    // exist. They are placeholders: nothing in the suite makes a request.
+    env: {
+      NEXT_PUBLIC_SUPABASE_URL: "http://localhost:54321",
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: "test-anon-key",
+    },
   },
   resolve: {
     alias: {
