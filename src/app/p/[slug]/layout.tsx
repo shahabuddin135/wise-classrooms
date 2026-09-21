@@ -9,7 +9,9 @@ import { PortalSidebar, type SidebarPortal } from "@/components/shell/portal-sid
 import { AppTopbar } from "@/components/shell/app-topbar";
 import { ScheduleLive } from "@/components/schedule/schedule-live";
 import { SearchPalette } from "@/components/search/search-palette";
-import { AssistantPanel } from "@/components/assistant/assistant-panel";
+import Link from "next/link";
+import { Assistant } from "@/components/icons";
+import { Button } from "@/components/ui/button";
 import { SectionTone } from "@/components/shell/section-tone";
 
 type Props = { children: React.ReactNode; params: Promise<{ slug: string }> };
@@ -74,9 +76,21 @@ export default async function PortalLayout({ children, params }: Props) {
           center={
             <div className="flex min-w-0 items-center gap-1.5">
               <SearchPalette portalId={portal.id} slug={slug} portalName={portal.name} />
-              {/* The assistant is for members, and only once an API key is configured. */}
+              {/* The agent is for members, and only once an API key is configured.
+                  It has a page of its own, so this is a link, not a panel. */}
               {assistantEnabled && (activeMember || isAdmin) ? (
-                <AssistantPanel portalId={portal.id} portalName={portal.name} isTeacher={isAdmin} />
+                <Button
+                  asChild
+                  variant="ghost"
+                  size="sm"
+                  className="tone-300 shrink-0 gap-1.5 bg-tone-soft font-semibold text-tone hover:bg-tone-soft hover:text-tone hover:ring-1 hover:ring-tone-line"
+                >
+                  <Link href={`/p/${slug}/agent`} data-tour="assistant">
+                    <Assistant aria-hidden />
+                    <span className="hidden md:inline">Ask</span>
+                    <span className="sr-only md:hidden">Ask the course agent</span>
+                  </Link>
+                </Button>
               ) : null}
             </div>
           }

@@ -28,8 +28,8 @@ const STUDENT_STEPS: DriveStep[] = [
   {
     element: '[data-tour="assistant"]',
     popover: {
-      title: "Ask the course assistant",
-      description: "It answers from this classroom — what's due, when a class is, what a module covers — and helps you understand the material. It won't do your assignments for you.",
+      title: "Ask the course agent",
+      description: "Opens a page where you can ask about this classroom — what's due, when a class is, what a module covers — and get help understanding the material. It won't do your assignments for you.",
     },
   },
   {
@@ -90,8 +90,8 @@ const TEACHER_STEPS: DriveStep[] = [
   {
     element: '[data-tour="assistant"]',
     popover: {
-      title: "The course assistant",
-      description: "Students can ask it about the course; it only ever sees what they can see. Ask it to summarise the outline or draft an announcement for you to review.",
+      title: "The course agent",
+      description: "Opens the agent's own page. Students can ask it about the course; it only ever sees what they can see. Ask it to summarise the outline or draft an announcement for you to review.",
     },
   },
   {

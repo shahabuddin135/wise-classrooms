@@ -17,5 +17,8 @@ import { SECTION_TONE } from "@/lib/ui/tones";
  */
 export function SectionTone({ slug, children }: { slug: string; children: React.ReactNode }) {
   const pathname = usePathname();
-  return <div className={`contents ${SECTION_TONE[activeSection(pathname, slug)]}`}>{children}</div>;
+  // A page outside the rail (the agent) has no section of its own; it sets the
+  // tone it wants. Overview's blue is the calm default underneath.
+  const section = activeSection(pathname, slug) ?? "overview";
+  return <div className={`contents ${SECTION_TONE[section]}`}>{children}</div>;
 }

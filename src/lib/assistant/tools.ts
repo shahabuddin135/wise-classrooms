@@ -56,6 +56,11 @@ type ToolDef = {
   run: (input: unknown, ctx: ToolContext) => Promise<unknown>;
   /** A short, human label for the UI while it runs. */
   label: (input: Record<string, unknown>) => string;
+  /**
+   * Opens one item rather than listing many. These are the ones a model will
+   * happily call on every row of a list it just read, so they share a budget.
+   */
+  detail?: true;
 };
 
 const when = (iso: string | null | undefined, ctx: ToolContext) => (iso ? formatInZone(iso, ctx.timeZone, "full") : null);
@@ -147,7 +152,8 @@ const TOOLS: ToolDef[] = [
   {
     definition: {
       name: "get_class",
-      description: "One class in detail: its date, topic, meeting status, and the assignments, resources and recordings attached to it.",
+      description:
+        "One class in detail: its date, topic, meeting status, and the assignments, resources and recordings attached to it. For one class the person asked about. To say anything about several classes, use list_classes, which already returns every class's title, topic, date, status and link; do not call this once per class to survey them.",
       input_schema: {
         type: "object",
         properties: { class_id: { type: "string", description: "The class id, taken from a link like /p/…/classes/{id}." } },
@@ -156,6 +162,7 @@ const TOOLS: ToolDef[] = [
       },
     },
     label: () => "Opened a class",
+    detail: true,
     run: async (input, ctx) => {
       const { class_id } = z.object({ class_id: uuid }).parse(input);
       const supabase = await createClient();
@@ -206,7 +213,7 @@ const TOOLS: ToolDef[] = [
     definition: {
       name: "get_assignment",
       description:
-        "One assignment in full: instructions, due date, what can be submitted (text, link, which file types), and for a student their own latest submission status and teacher feedback.",
+        "One assignment in full: instructions, due date, what can be submitted (text, link, which file types), and for a student their own latest submission status and teacher feedback. For one assignment the person asked about. To say anything about several, use list_assignments, which already returns each one's title, due date and status.",
       input_schema: {
         type: "object",
         properties: { assignment_id: { type: "string", description: "The assignment id, taken from a link like /p/…/a/{id}." } },
@@ -215,6 +222,7 @@ const TOOLS: ToolDef[] = [
       },
     },
     label: () => "Opened an assignment",
+    detail: true,
     run: async (input, ctx) => {
       const { assignment_id } = z.object({ assignment_id: uuid }).parse(input);
       const detail = await getAssignmentDetail(ctx.portalId, assignment_id);
@@ -279,21 +287,47 @@ const TOOLS: ToolDef[] = [
 export const TOOL_NAMES: string[] = TOOLS.map((t) => t.definition.name);
 
 /**
+ * How many single-item lookups one question may make.
+ *
+ * Three covers every honest case: the class you asked about, the assignment
+ * attached to it, and one more. Past that the model is walking a list it has
+ * already been given, which costs the person a wait and an answer that never
+ * arrives, so it is told to stop rather than served.
+ */
+const DETAIL_BUDGET = 3;
+
+/**
  * The tools as the AI SDK takes them, bound to one person's request.
  *
  * `onResult` reports how many rows a lookup found. That count is all the
  * browser is told about a tool's result — enough for "12 found" under the
  * status line, without shipping the whole lookup to the client and back.
+ *
+ * The budget lives here rather than in the prompt because a prompt is a
+ * request. A model that decides to open all 24 classes of a term does it in
+ * one step, in parallel, before anything between steps could intervene; the
+ * only place left to say no is inside the tool itself.
  */
-export function assistantTools(ctx: ToolContext, onResult?: (toolCallId: string, count: number | null) => void): ToolSet {
+export function assistantTools(
+  ctx: ToolContext,
+  onResult?: (toolCallId: string, found: { count: number | null; name: string | null }) => void
+): ToolSet {
   const set: ToolSet = {};
+  let detailsUsed = 0;
   for (const t of TOOLS) {
     set[t.definition.name] = tool({
       description: t.definition.description,
       inputSchema: jsonSchema(t.definition.input_schema),
       execute: async (input: unknown, options: { toolCallId: string }) => {
+        if (t.detail && ++detailsUsed > DETAIL_BUDGET) {
+          onResult?.(options.toolCallId, { count: null, name: null });
+          return JSON.stringify({
+            skipped: true,
+            note: "You have opened enough single items for one question. Answer now from the lists you already have, and say what you could not check.",
+          });
+        }
         const result = await runTool(t.definition.name, input, ctx);
-        onResult?.(options.toolCallId, result.count);
+        onResult?.(options.toolCallId, { count: result.count, name: result.name });
         if (result.isError) throw new Error(result.content);
         return result.content;
       },
@@ -307,15 +341,34 @@ export function toolLabel(name: string, input: unknown): string {
   return tool ? tool.label((input ?? {}) as Record<string, unknown>) : "Looked something up";
 }
 
+/**
+ * What a finished lookup found, in the few words the browser is allowed:
+ * how many rows, or the title of the one thing that was opened. "Opened a
+ * class" four times over reads like a stutter; naming each one reads like work.
+ */
+export type ToolOutcome = { content: string; isError: boolean; count: number | null; name: string | null };
+
+/** The title of a single-item result, if it has one. Never a list, never an id. */
+function titleOf(result: unknown): string | null {
+  if (!result || typeof result !== "object" || Array.isArray(result)) return null;
+  const title = (result as { title?: unknown }).title;
+  return typeof title === "string" && title.trim() ? title.trim().slice(0, 80) : null;
+}
+
 /** Run a tool the model asked for. Unknown tools and bad input come back as errors, never thrown. */
-export async function runTool(name: string, input: unknown, ctx: ToolContext): Promise<{ content: string; isError: boolean; count: number | null }> {
+export async function runTool(name: string, input: unknown, ctx: ToolContext): Promise<ToolOutcome> {
   const tool = TOOLS.find((t) => t.definition.name === name);
-  if (!tool) return { content: `Unknown tool: ${name}`, isError: true, count: null };
+  if (!tool) return { content: `Unknown tool: ${name}`, isError: true, count: null, name: null };
   try {
     const result = await tool.run(input, ctx);
-    return { content: JSON.stringify(result), isError: false, count: Array.isArray(result) ? result.length : null };
+    return {
+      content: JSON.stringify(result),
+      isError: false,
+      count: Array.isArray(result) ? result.length : null,
+      name: titleOf(result),
+    };
   } catch (err) {
     const message = err instanceof z.ZodError ? "The tool input was invalid (check the id format)." : "The lookup failed.";
-    return { content: message, isError: true, count: null };
+    return { content: message, isError: true, count: null, name: null };
   }
 }

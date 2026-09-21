@@ -15,6 +15,13 @@ describe("portal navigation", () => {
     expect(activeSection("/p/voyagers/members", "voyagers")).toBe("members");
   });
 
+  it("highlights nothing on a page the rail does not link to", () => {
+    // The course agent is reached from the top bar, not the sidebar, so no
+    // sidebar item should look current while you are on it.
+    expect(activeSection("/p/voyagers/agent", "voyagers")).toBeNull();
+    expect(activeSection("/p/voyagers/something-new", "voyagers")).toBeNull();
+  });
+
   it("hides management from students", () => {
     const keys = visibleNav({ isAdmin: false, isOwner: false, leaderboardVisible: true }).flatMap((g) => g.items.map((i) => i.key));
     expect(keys).not.toContain("members");
