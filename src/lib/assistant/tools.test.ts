@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { assistantTools, type ToolContext } from "./tools";
+import { assistantTools, stableJson, type ToolContext } from "./tools";
 
 /**
  * The failure this guards against: a student typed "hi", the model called
@@ -11,13 +11,13 @@ import { assistantTools, type ToolContext } from "./tools";
  * between steps can intervene and the refusal has to live in the tool.
  */
 
-const ctx: ToolContext = { portalId: "p", slug: "voyagers", role: "student", timeZone: "UTC" };
+const ctx: ToolContext = { portalId: "p", slug: "voyagers", role: "student", timeZone: "UTC", userId: "user-1" };
 
 /** A shape we can call without a database. Invalid input fails in the parser. */
 type Callable = { execute?: (input: unknown, options: { toolCallId: string }) => Promise<unknown> };
 
 const call = (set: ReturnType<typeof assistantTools>, name: string, n: number) =>
-  (set[name] as Callable).execute!({ class_id: "not-a-uuid", assignment_id: "not-a-uuid" }, { toolCallId: `c${n}` });
+  (set[name] as Callable).execute!({ class_id: `not-a-uuid-${n}`, assignment_id: `not-a-uuid-${n}` }, { toolCallId: `c${n}` });
 
 /** Did this call come back as "stop looking" rather than as a lookup? */
 async function skipped(promise: Promise<unknown>): Promise<boolean> {
@@ -59,6 +59,24 @@ describe("single-item lookups are budgeted", () => {
     for (let i = 0; i < 8; i++) {
       expect(await skipped(call(set, "list_classes", i))).toBe(false);
     }
+  });
+
+  it("answers an identical repeat with same_as_before, without using the budget", async () => {
+    const set = assistantTools(ctx);
+    const exec = (input: unknown, id: string) => (set.get_class as Callable).execute!(input, { toolCallId: id });
+    await skipped(exec({ class_id: "not-a-uuid-a" }, "1"));
+    // The same call again: nothing is looked up a second time.
+    const repeat = await exec({ class_id: "not-a-uuid-a" }, "2");
+    expect(JSON.parse(repeat as string)).toEqual({ same_as_before: true });
+    // So two more different classes still fit in the budget of three...
+    expect(await skipped(exec({ class_id: "not-a-uuid-b" }, "3"))).toBe(false);
+    expect(await skipped(exec({ class_id: "not-a-uuid-c" }, "4"))).toBe(false);
+    // ...and only the fourth distinct one is refused.
+    expect(await skipped(exec({ class_id: "not-a-uuid-d" }, "5"))).toBe(true);
+  });
+
+  it("treats key order as the same call", () => {
+    expect(stableJson({ b: 1, a: [2, { d: 3, c: 4 }] })).toBe(stableJson({ a: [2, { c: 4, d: 3 }], b: 1 }));
   });
 
   it("tells the browser a skipped lookup found nothing", async () => {

@@ -27,7 +27,7 @@ import {
 } from "@/lib/class-schedule";
 import { LocalTime } from "@/components/ui/local-time";
 import { ToneIcon } from "@/components/ui/tone";
-import { KIND_TONE } from "@/lib/ui/tones";
+import { TONE } from "@/lib/ui/tones";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -193,25 +193,22 @@ function FocusCard({
   const target = live ? end : start;
   const parts = countdownParts(target, now);
   const urgency = urgencyOf(start, now);
-  // Calm countdowns wear the class colour; the urgent ones keep their warning.
+  // Calm countdowns wear the card's role; the urgent ones keep their warning.
   const tone = live ? "text-tone" : urgency === "near" || urgency === "later" ? "text-tone" : URGENCY_CLASS[urgency].text;
 
   const label = cancelled
-    ? { text: "Cancelled", className: "bg-tone-soft text-tone", Icon: CalendarX2, tone: "tone-29 tone-quiet" }
+    ? { text: "Cancelled", className: "bg-tone-soft text-tone", Icon: CalendarX2, tone: "tone-neutral" }
     : live
-      ? { text: "Live now", className: "bg-tone-fill text-tone-on-fill", Icon: Radio, tone: "tone-29" }
+      ? { text: "Live now", className: "bg-tone-fill text-tone-on-fill", Icon: Radio, tone: "tone-danger" }
       : ended
-        ? { text: "Held", className: "bg-tone-soft text-tone", Icon: CheckCircle2, tone: "tone-150" }
-        : { text: pinned ? "Upcoming" : "Next class", className: "bg-tone-fill text-tone-on-fill", Icon: CalendarClock, tone: KIND_TONE.class };
+        ? { text: "Held", className: "bg-tone-soft text-tone", Icon: CheckCircle2, tone: "tone-neutral" }
+        : { text: pinned ? "Upcoming" : "Next class", className: "bg-tone-fill text-tone-on-fill", Icon: CalendarClock, tone: TONE.brand };
 
+  // The page's one focal point keeps a stripe along its top; no gradient.
   return (
     <section
       aria-label={live ? "Class in progress" : "Class countdown"}
-      className={cn(
-        label.tone,
-        "overflow-hidden rounded-lg border border-t-[3px] border-t-tone-fill bg-card",
-        !cancelled && !ended && "bg-linear-to-br from-tone-soft/70 via-card to-card"
-      )}
+      className={cn(label.tone, "overflow-hidden rounded-lg border border-t-[3px] border-t-tone-fill bg-card")}
     >
       <div
         className={cn(

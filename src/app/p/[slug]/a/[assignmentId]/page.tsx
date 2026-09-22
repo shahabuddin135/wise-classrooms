@@ -34,22 +34,22 @@ const DECISION_LABEL: Record<string, string> = {
 
 /** Feedback wears the colour of the decision it carries. */
 const DECISION_TONE: Record<string, { tone: string; Icon: typeof CheckCircle2 }> = {
-  comment: { tone: "tone-259", Icon: MessageSquare },
-  approve: { tone: "tone-150", Icon: CheckCircle2 },
-  request_changes: { tone: "tone-70", Icon: PencilLine },
-  reject: { tone: "tone-29", Icon: XCircle },
+  comment: { tone: "tone-brand", Icon: MessageSquare },
+  approve: { tone: "tone-success", Icon: CheckCircle2 },
+  request_changes: { tone: "tone-warning", Icon: PencilLine },
+  reject: { tone: "tone-danger", Icon: XCircle },
 };
 
 /** Where the student is with this work, as the colour of the submit block. */
 const STAGE_TONE: Record<SubmissionDisplayStatus, string> = {
   not_started: KIND_TONE.assignment,
-  submitted: "tone-259",
-  under_review: "tone-259",
-  needs_changes: "tone-70",
-  approved: "tone-150",
-  rejected: "tone-29",
-  late: "tone-29",
-  closed: "tone-259 tone-quiet",
+  submitted: "tone-brand",
+  under_review: "tone-brand",
+  needs_changes: "tone-warning",
+  approved: "tone-success",
+  rejected: "tone-danger",
+  late: "tone-danger",
+  closed: "tone-neutral",
 };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -72,6 +72,8 @@ export default async function AssignmentPage({ params }: Props) {
   const serverNow = Date.now();
   const gate = submitGate(assignment, mySubmission?.submission ?? null, serverNow);
   const canSubmit = activeMember && gate.open;
+  // Versions come newest first; a new version starts from this one.
+  const latestVersion = mySubmission?.versions[0] ?? null;
 
   const cls = assignment.class_session_id
     ? await getClassWithContent(ctx.portal.id, assignment.class_session_id, ctx.isGhost)
@@ -153,6 +155,9 @@ export default async function AssignmentPage({ params }: Props) {
                     allowedExts={effectiveExts(assignment.submission_config.allowed_ext)}
                     maxFiles={assignment.submission_config.max_files}
                     maxBytes={assignment.submission_config.max_bytes}
+                    previousFiles={latestVersion ? (mySubmission?.filesByVersion[latestVersion.id] ?? []) : []}
+                    previousText={latestVersion?.text_response ?? null}
+                    previousUrl={latestVersion?.url_response ?? null}
                   />
                 ) : !activeMember ? (
                   <div className="text-[14px]">
@@ -172,7 +177,7 @@ export default async function AssignmentPage({ params }: Props) {
             <Panel
               title="History"
               description="Every version you've submitted, and your teacher's feedback"
-              tone="tone-259 tone-quiet"
+              tone="tone-neutral"
               icon={Clock}
             >
               <div className="space-y-4">
@@ -201,7 +206,7 @@ export default async function AssignmentPage({ params }: Props) {
                   {mySubmission.versions.map((v) => (
                     <li key={v.id} className="rounded-md border p-3 text-[14px]">
                       <p className="flex flex-wrap items-baseline justify-between gap-2">
-                        <ToneBadge tone="tone-259">Version {v.version_number}</ToneBadge>
+                        <ToneBadge tone="tone-neutral">Version {v.version_number}</ToneBadge>
                         <LocalTime iso={v.submitted_at} className="text-xs text-muted-foreground" />
                       </p>
                       {v.text_response ? <p className="mt-1.5 whitespace-pre-wrap">{v.text_response}</p> : null}

@@ -22,7 +22,7 @@ import { ClassCalendar } from "@/components/schedule/class-calendar";
 import { ClassRowMenu, ScheduleToolbar, SeriesList } from "@/components/schedule/schedule-manager";
 import { LocalTime } from "@/components/ui/local-time";
 import { ToneBadge } from "@/components/ui/tone";
-import { KIND_TONE } from "@/lib/ui/tones";
+import { KIND_TONE, TONE } from "@/lib/ui/tones";
 import { cn } from "@/lib/utils";
 import { portalContext } from "../portal-context";
 
@@ -39,11 +39,11 @@ type Props = {
  * term's worth of rows without reading any of them.
  */
 const PHASE: Record<SessionPhase, { label: string; tone: string; solid: boolean; Icon: AppIcon }> = {
-  live: { label: "Live now", tone: "tone-29", solid: true, Icon: Radio },
-  next: { label: "Up next", tone: KIND_TONE.class, solid: true, Icon: CalendarClock },
+  live: { label: "Live now", tone: "tone-danger", solid: true, Icon: Radio },
+  next: { label: "Up next", tone: TONE.brand, solid: true, Icon: CalendarClock },
   upcoming: { label: "Upcoming", tone: KIND_TONE.class, solid: false, Icon: CalendarClock },
-  done: { label: "Held", tone: "tone-150", solid: false, Icon: CheckCircle2 },
-  cancelled: { label: "Cancelled", tone: "tone-29 tone-quiet", solid: false, Icon: CalendarX2 },
+  done: { label: "Held", tone: "tone-neutral", solid: false, Icon: CheckCircle2 },
+  cancelled: { label: "Cancelled", tone: "tone-neutral", solid: false, Icon: CalendarX2 },
 };
 
 const VIEWS = [

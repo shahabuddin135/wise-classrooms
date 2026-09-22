@@ -1,5 +1,5 @@
 import "server-only";
-import { jsonSchema, tool, type JSONSchema7, type ToolSet } from "ai";
+import { jsonSchema, tool, type ToolSet } from "ai";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { searchPortal } from "@/lib/data/search";
@@ -9,8 +9,16 @@ import { getAssignmentDetail, listAssignments } from "@/lib/data/assignments";
 import { pageAnnouncements } from "@/lib/data/content";
 import { getProgress, getUserBadges } from "@/lib/data/gamification";
 import { annotateSchedule, wasMoved } from "@/lib/class-schedule";
-import { formatInZone } from "@/lib/datetime";
+import { capResult, compact, shortWhen } from "./compact";
 import { effectiveExts } from "@/lib/files/kinds";
+import { describeZodError, isTeacher, lenientSchema, visibleTo, withoutNulls, type ToolContext, type ToolDef } from "./tool-types";
+import { STUDY_READS } from "./reads/study";
+import { TEACHER_READS } from "./reads/teacher";
+import { PROPOSAL_TOOLS } from "./proposals/registry";
+import { newProposal, signProposal } from "./proposals/token";
+import { isRefusal, type ProposalCard } from "./proposals/types";
+
+export type { ToolContext } from "./tool-types";
 
 /**
  * What the course assistant can look up.
@@ -26,13 +34,6 @@ import { effectiveExts } from "@/lib/files/kinds";
  * something the assistant can find.
  */
 
-export type ToolContext = {
-  portalId: string;
-  slug: string;
-  role: "owner" | "admin" | "student";
-  timeZone: string;
-};
-
 const MAX_TEXT = 4000;
 const clip = (s: string | null | undefined, n = MAX_TEXT) => {
   const t = (s ?? "").trim();
@@ -40,41 +41,49 @@ const clip = (s: string | null | undefined, n = MAX_TEXT) => {
 };
 const uuid = z.string().uuid();
 
-/**
- * A tool as every provider understands it: a name, a description and a JSON
- * Schema for its input. Gemini, Groq and Claude each take this shape through
- * the AI SDK, so the classroom's tools are written once.
- */
-type ToolSpec = {
-  name: string;
-  description: string;
-  input_schema: JSONSchema7 & { type: "object"; additionalProperties: false };
-};
+/** Submissions handed in (anything past a draft), per assignment. One query for the whole list. */
+async function handedInCounts(ctx: ToolContext): Promise<Map<string, number>> {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("submissions")
+    .select("assignment_id")
+    .eq("portal_id", ctx.portalId)
+    .neq("status", "draft")
+    .limit(5000)
+    .returns<{ assignment_id: string }[]>();
+  const counts = new Map<string, number>();
+  for (const r of data ?? []) counts.set(r.assignment_id, (counts.get(r.assignment_id) ?? 0) + 1);
+  return counts;
+}
 
-type ToolDef = {
-  definition: ToolSpec;
-  run: (input: unknown, ctx: ToolContext) => Promise<unknown>;
-  /** A short, human label for the UI while it runs. */
-  label: (input: Record<string, unknown>) => string;
-  /**
-   * Opens one item rather than listing many. These are the ones a model will
-   * happily call on every row of a list it just read, so they share a budget.
-   */
-  detail?: true;
-};
-
-const when = (iso: string | null | undefined, ctx: ToolContext) => (iso ? formatInZone(iso, ctx.timeZone, "full") : null);
+/** Short dates ("Sat 12 Sep 20:00"); the zone is named once, in the context block. */
+const when = (iso: string | null | undefined, ctx: ToolContext) => shortWhen(iso, ctx.timeZone);
 const link = (ctx: ToolContext, path: string) => `/p/${ctx.slug}/${path}`;
 
-const TOOLS: ToolDef[] = [
+/** Assignments, resources and recordings attached to each class, by class id. */
+async function attachedCounts(ctx: ToolContext, ids: string[]): Promise<Map<string, number>> {
+  const counts = new Map<string, number>();
+  if (ids.length === 0) return counts;
+  const supabase = await createClient();
+  const tables = ["assignments", "resources", "media_items"] as const;
+  const results = await Promise.all(tables.map((t) => supabase.from(t).select("class_session_id").eq("portal_id", ctx.portalId).in("class_session_id", ids)));
+  for (const { data } of results) {
+    for (const r of (data ?? []) as { class_session_id: string | null }[]) {
+      if (r.class_session_id) counts.set(r.class_session_id, (counts.get(r.class_session_id) ?? 0) + 1);
+    }
+  }
+  return counts;
+}
+
+const CORE_READS: ToolDef[] = [
   {
     definition: {
       name: "search_course",
       description:
-        "Full-text search across this classroom's classes, assignments, announcements, resources, media and course outline modules. Use it to find material by topic or keyword before answering questions about course content. Returns titles, snippets and links.",
+        "Search this classroom's classes, assignments, announcements, resources, media and modules by topic or keyword. Returns titles, snippets and links.",
       input_schema: {
         type: "object",
-        properties: { query: { type: "string", description: "Words to search for, e.g. 'python dictionaries'." } },
+        properties: { query: { type: "string" } },
         required: ["query"],
         additionalProperties: false,
       },
@@ -106,6 +115,7 @@ const TOOLS: ToolDef[] = [
       return {
         introduction: clip(course.intro, 2000),
         modules: course.modules.map((m, i) => ({
+          ...(isTeacher(ctx) ? { id: m.id } : {}),
           number: i + 1,
           title: m.title,
           summary: m.summary,
@@ -137,7 +147,13 @@ const TOOLS: ToolDef[] = [
       let rows = annotateSchedule(toSessionViews(schedule.sessions, schedule.settings), now);
       if (which !== "all") rows = rows.filter((s) => (s.phase === "done" || (s.phase === "cancelled" && Date.parse(s.starts_at) < now)) === (which === "past"));
       if (which === "past") rows.reverse();
-      return rows.slice(0, 25).map((s) => ({
+      rows = rows.slice(0, 25);
+      const attached = isTeacher(ctx) ? await attachedCounts(ctx, rows.map((s) => s.id)) : null;
+      return rows.map((s) => ({
+        // A teacher also gets what a proposal needs: the id, whether the class
+        // is hidden or still follows its weekly series, and how much work hangs
+        // off it (moving or deleting a class moves or orphans that work).
+        ...(attached ? { id: s.id, hidden: !s.is_published, in_series: !!s.series_id && !s.detached, attached: attached.get(s.id) ?? 0 } : {}),
         number: s.index,
         title: s.title,
         topic: s.topic,
@@ -153,10 +169,10 @@ const TOOLS: ToolDef[] = [
     definition: {
       name: "get_class",
       description:
-        "One class in detail: its date, topic, meeting status, and the assignments, resources and recordings attached to it. For one class the person asked about. To say anything about several classes, use list_classes, which already returns every class's title, topic, date, status and link; do not call this once per class to survey them.",
+        "One class the person asked about, with the work, resources and recordings attached to it. Not for surveying: list_classes already has every class.",
       input_schema: {
         type: "object",
-        properties: { class_id: { type: "string", description: "The class id, taken from a link like /p/…/classes/{id}." } },
+        properties: { class_id: { type: "string", description: "From a link /p/…/classes/{id}" } },
         required: ["class_id"],
         additionalProperties: false,
       },
@@ -191,13 +207,24 @@ const TOOLS: ToolDef[] = [
     definition: {
       name: "list_assignments",
       description:
-        "Assignments in this classroom with due dates, rewards and — for a student — their own submission status (not started, submitted, needs changes, approved, rejected).",
-      input_schema: { type: "object", properties: {}, additionalProperties: false },
+        "Assignments with due dates, XP and, for a student, their own submission status. only_open keeps what a student still has to hand in or fix.",
+      input_schema: {
+        type: "object",
+        properties: { only_open: { type: "boolean", description: "Only work still to hand in or fix." } },
+        additionalProperties: false,
+      },
     },
-    label: () => "Checked assignments",
-    run: async (_input, ctx) => {
+    label: (i) => (i.only_open ? "Checked what's still to do" : "Checked assignments"),
+    run: async (input, ctx) => {
+      const { only_open } = z.object({ only_open: z.boolean().optional() }).parse(input ?? {});
       const items = await listAssignments(ctx.portalId);
-      return items.slice(0, 40).map(({ assignment: a, mySubmissionStatus }) => ({
+      // For a student, open means: still accepting work, and theirs isn't in
+      // (or came back for changes). For a teacher, open means published.
+      const open = items.filter(({ assignment: a, mySubmissionStatus: mine }) => isOpenFor(ctx.role, a.status, mine));
+      // A teacher also gets each id (to aim a proposal) and how many have handed in.
+      const handedIn = isTeacher(ctx) ? await handedInCounts(ctx) : new Map<string, number>();
+      return (only_open ? open : items).slice(0, 40).map(({ assignment: a, mySubmissionStatus }) => ({
+        ...(isTeacher(ctx) ? { id: a.id, handed_in: handedIn.get(a.id) ?? 0 } : {}),
         title: a.title,
         summary: a.summary,
         due: when(a.due_at, ctx),
@@ -213,10 +240,10 @@ const TOOLS: ToolDef[] = [
     definition: {
       name: "get_assignment",
       description:
-        "One assignment in full: instructions, due date, what can be submitted (text, link, which file types), and for a student their own latest submission status and teacher feedback. For one assignment the person asked about. To say anything about several, use list_assignments, which already returns each one's title, due date and status.",
+        "One assignment the person asked about: instructions, what can be handed in, and for a student their own status and feedback. Not for surveying: list_assignments already has every one.",
       input_schema: {
         type: "object",
-        properties: { assignment_id: { type: "string", description: "The assignment id, taken from a link like /p/…/a/{id}." } },
+        properties: { assignment_id: { type: "string", description: "From a link /p/…/a/{id}" } },
         required: ["assignment_id"],
         additionalProperties: false,
       },
@@ -239,6 +266,14 @@ const TOOLS: ToolDef[] = [
         resubmission_policy: a.resubmission_policy,
         can_submit: cfg.types,
         file_types: cfg.types.includes("file") ? effectiveExts(cfg.allowed_ext) : [],
+        ...(isTeacher(ctx)
+          ? {
+              id: a.id,
+              status: a.status,
+              attachments: detail.attachments.map((t) => ({ id: t.id, title: t.title, type: t.type })),
+              handed_in: (await handedInCounts(ctx)).get(a.id) ?? 0,
+            }
+          : {}),
         ...(ctx.role === "student" && detail.mySubmission
           ? {
               my_submission: detail.mySubmission.submission.status,
@@ -260,7 +295,14 @@ const TOOLS: ToolDef[] = [
     label: () => "Read announcements",
     run: async (_input, ctx) => {
       const page = await pageAnnouncements(ctx.portalId, { pageSize: 8 });
-      return page.items.map((n) => ({ title: n.title, body: clip(n.body, 800), importance: n.importance, pinned: n.is_pinned, posted: when(n.created_at, ctx) }));
+      return page.items.map((n) => ({
+        ...(isTeacher(ctx) ? { id: n.id, status: n.status } : {}),
+        title: n.title,
+        body: clip(n.body, 800),
+        importance: n.importance,
+        pinned: n.is_pinned,
+        posted: when(n.created_at, ctx),
+      }));
     },
   },
   {
@@ -283,6 +325,13 @@ const TOOLS: ToolDef[] = [
   },
 ];
 
+/**
+ * Every read tool, in a fixed order: the order is part of the cached prompt
+ * prefix, so it never changes between requests. Each role gets the subset it
+ * can use (visibleTo), and that subset is the same for everyone in the role.
+ */
+const TOOLS: ToolDef[] = [...CORE_READS, ...STUDY_READS, ...TEACHER_READS];
+
 /** The tool names, in a fixed order so a cached prompt prefix never changes. */
 export const TOOL_NAMES: string[] = TOOLS.map((t) => t.definition.name);
 
@@ -295,6 +344,9 @@ export const TOOL_NAMES: string[] = TOOLS.map((t) => t.definition.name);
  * arrives, so it is told to stop rather than served.
  */
 const DETAIL_BUDGET = 3;
+
+/** Cards one message may produce. More than this is a list to go through together, not one request. */
+const PROPOSAL_BUDGET = 5;
 
 /**
  * The tools as the AI SDK takes them, bound to one person's request.
@@ -310,15 +362,28 @@ const DETAIL_BUDGET = 3;
  */
 export function assistantTools(
   ctx: ToolContext,
-  onResult?: (toolCallId: string, found: { count: number | null; name: string | null }) => void
+  onResult?: (toolCallId: string, found: { count: number | null; name: string | null }) => void,
+  onProposal?: (card: ProposalCard) => void
 ): ToolSet {
   const set: ToolSet = {};
   let detailsUsed = 0;
+  let proposalsMade = 0;
+  const seen = new Set<string>();
   for (const t of TOOLS) {
+    if (!visibleTo(t, ctx)) continue;
     set[t.definition.name] = tool({
       description: t.definition.description,
-      inputSchema: jsonSchema(t.definition.input_schema),
+      inputSchema: jsonSchema(lenientSchema(t.definition.input_schema)),
       execute: async (input: unknown, options: { toolCallId: string }) => {
+        // The same lookup twice in one answer: the first result is still in the
+        // model's context, so sending it again only costs tokens. Checked before
+        // the budget, so a repeat never uses up a detail read.
+        const key = `${t.definition.name}:${stableJson(input)}`;
+        if (seen.has(key)) {
+          onResult?.(options.toolCallId, { count: null, name: null });
+          return JSON.stringify({ same_as_before: true });
+        }
+        seen.add(key);
         if (t.detail && ++detailsUsed > DETAIL_BUDGET) {
           onResult?.(options.toolCallId, { count: null, name: null });
           return JSON.stringify({
@@ -333,12 +398,102 @@ export function assistantTools(
       },
     });
   }
+
+  // Proposal tools exist only for teachers. A student's model is never told
+  // they exist, so there is nothing to talk it into calling.
+  if (!isTeacher(ctx)) return set;
+
+  for (const p of PROPOSAL_TOOLS) {
+    set[p.definition.name] = tool({
+      description: p.definition.description,
+      inputSchema: jsonSchema(lenientSchema(p.definition.input_schema)),
+      execute: async (input: unknown, options: { toolCallId: string }) => {
+        const key = `${p.definition.name}:${stableJson(input)}`;
+        if (seen.has(key)) {
+          onResult?.(options.toolCallId, { count: null, name: null });
+          return JSON.stringify({ same_as_before: true, note: "That card is already in the chat." });
+        }
+        seen.add(key);
+        if (++proposalsMade > PROPOSAL_BUDGET) {
+          onResult?.(options.toolCallId, { count: null, name: null });
+          return JSON.stringify({
+            skipped: true,
+            note: `That is ${PROPOSAL_BUDGET} changes for one message. Tell the teacher which ones you drafted and ask them to approve those before asking for more.`,
+          });
+        }
+
+        let prepared;
+        try {
+          prepared = await p.prepare(ctx, withoutNulls(input));
+        } catch {
+          onResult?.(options.toolCallId, { count: null, name: null });
+          return JSON.stringify({ refused: true, why: "That change could not be prepared just now." });
+        }
+        if (isRefusal(prepared)) {
+          onResult?.(options.toolCallId, { count: null, name: null });
+          return JSON.stringify(prepared);
+        }
+
+        // The full text rides on the card only; the token carries what will run.
+        const { details, ...signed } = prepared;
+        const payload = newProposal({ portal_id: ctx.portalId, slug: ctx.slug, user_id: ctx.userId, tool: p.definition.name, ...signed });
+        onProposal?.({
+          proposal_id: payload.id,
+          tool: payload.tool,
+          kind: p.kind,
+          op: payload.op,
+          title: payload.title,
+          summary: payload.summary,
+          warnings: payload.warnings,
+          notifies: payload.notifies,
+          expires_at: payload.expires_at,
+          token: signProposal(payload),
+          ...(details?.length ? { details } : {}),
+        });
+        onResult?.(options.toolCallId, { count: null, name: prepared.targets[0]?.title ?? null });
+        // The model gets the description, never the token: approving is the
+        // teacher's move, and nothing the model says can make it.
+        return JSON.stringify({
+          proposed: true,
+          proposal_id: payload.id,
+          summary: payload.summary,
+          warnings: payload.warnings,
+          note: "Nothing has changed yet. The teacher sees a card and approves or cancels it.",
+        });
+      },
+    });
+  }
   return set;
 }
 
+/**
+ * Still to do. For a student: accepting work, and theirs isn't in or came back
+ * for changes. For a teacher: published.
+ */
+export function isOpenFor(role: ToolContext["role"], status: string, mine: string | null | undefined): boolean {
+  if (status !== "published") return false;
+  if (role !== "student") return true;
+  return !mine || mine === "draft" || mine === "needs_changes";
+}
+
+/** JSON with object keys sorted, so {a,b} and {b,a} are the same call. */
+export function stableJson(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(stableJson).join(",")}]`;
+  if (value && typeof value === "object") {
+    const entries = Object.entries(value as Record<string, unknown>)
+      .filter(([, v]) => v !== undefined)
+      .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+    return `{${entries.map(([k, v]) => `${JSON.stringify(k)}:${stableJson(v)}`).join(",")}}`;
+  }
+  return JSON.stringify(value ?? null);
+}
+
 export function toolLabel(name: string, input: unknown): string {
-  const tool = TOOLS.find((t) => t.definition.name === name);
-  return tool ? tool.label((input ?? {}) as Record<string, unknown>) : "Looked something up";
+  const args = (input ?? {}) as Record<string, unknown>;
+  const read = TOOLS.find((t) => t.definition.name === name);
+  if (read) return read.label(args);
+  const proposal = PROPOSAL_TOOLS.find((t) => t.definition.name === name);
+  return proposal ? proposal.label(args) : "Looked something up";
 }
 
 /**
@@ -360,15 +515,15 @@ export async function runTool(name: string, input: unknown, ctx: ToolContext): P
   const tool = TOOLS.find((t) => t.definition.name === name);
   if (!tool) return { content: `Unknown tool: ${name}`, isError: true, count: null, name: null };
   try {
-    const result = await tool.run(input, ctx);
+    const result = await tool.run(withoutNulls(input), ctx);
     return {
-      content: JSON.stringify(result),
+      content: capResult(compact(result)).json,
       isError: false,
       count: Array.isArray(result) ? result.length : null,
       name: titleOf(result),
     };
   } catch (err) {
-    const message = err instanceof z.ZodError ? "The tool input was invalid (check the id format)." : "The lookup failed.";
+    const message = err instanceof z.ZodError ? `Invalid input: ${describeZodError(err)} Fix it and call again.` : "The lookup failed.";
     return { content: message, isError: true, count: null, name: null };
   }
 }

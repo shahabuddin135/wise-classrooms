@@ -12,6 +12,8 @@ export default defineConfig({
     env: {
       NEXT_PUBLIC_SUPABASE_URL: "http://localhost:54321",
       NEXT_PUBLIC_SUPABASE_ANON_KEY: "test-anon-key",
+      // Signs agent proposals in tests; the real one is derived at runtime.
+      AGENT_ACTIONS_SECRET: "test-only-agent-actions-secret",
     },
   },
   resolve: {

@@ -14,7 +14,7 @@ import { LessonEditor } from "@/components/course/lesson-editor";
 import { portalContext } from "../../portal-context";
 import { PenLine, Clock, Star } from "@/components/icons";
 import { ToneBadge, ToneIcon } from "@/components/ui/tone";
-import { KIND_TONE, worldTone } from "@/lib/ui/tones";
+import { KIND_TONE, TONE } from "@/lib/ui/tones";
 import { listLessons } from "@/lib/data/lessons";
 import { cn } from "@/lib/utils";
 
@@ -44,8 +44,7 @@ export default async function LessonPage({ params }: Props) {
   const [course, schedule] = await Promise.all([getCourse(ctx.portal.id, ctx.isGhost), getSchedule(ctx.portal.id, ctx.isGhost)]);
   const moduleIndex = course.modules.findIndex((m) => m.id === lesson.module_id);
   const courseModule = moduleIndex >= 0 ? course.modules[moduleIndex]! : null;
-  // The lesson wears its world's colour, the same one it has on the course page.
-  const tone = courseModule ? worldTone(moduleIndex + 1) : KIND_TONE.lesson;
+  const tone = TONE.brand;
   const { lessons } = await listLessons(ctx.portal.id, ctx.isGhost);
   const lessonNo = lessons.findIndex((l) => l.id === lesson.id) + 1;
   const worldName = courseModule?.title.replace(/^World\s*\d+\s*[·:-]\s*/i, "") ?? null;
@@ -87,12 +86,12 @@ export default async function LessonPage({ params }: Props) {
             </Link>
           ) : null}
           {quiz && quiz.xp_reward > 0 ? (
-            <ToneBadge tone={best?.passed ? "tone-150" : KIND_TONE.xp} icon={best?.passed ? CheckCircle2 : Star} solid={!!best?.passed}>
+            <ToneBadge tone={best?.passed ? "tone-success" : KIND_TONE.xp} icon={best?.passed ? CheckCircle2 : Star} solid={!!best?.passed}>
               {best?.passed ? "Quiz passed" : `Quiz worth ${quiz.xp_reward} XP`}
             </ToneBadge>
           ) : null}
           {!lesson.is_published ? (
-            <ToneBadge tone="tone-70" icon={EyeOff}>
+            <ToneBadge tone="tone-neutral" icon={EyeOff}>
               Hidden from students
             </ToneBadge>
           ) : null}
@@ -116,7 +115,7 @@ export default async function LessonPage({ params }: Props) {
         ) : null}
 
         {lesson.urdu_md ? (
-          <details className={cn(KIND_TONE.urdu, "group/urdu overflow-hidden rounded-lg border border-t-[3px] border-t-tone-fill bg-card")}>
+          <details className={cn(KIND_TONE.urdu, "group/urdu overflow-hidden rounded-lg border bg-card")}>
             <summary className="flex cursor-pointer list-none items-center justify-between gap-3 bg-tone-soft/50 px-4 py-3 text-[14px] font-semibold">
               <span className="inline-flex items-center gap-2.5">
                 <ToneIcon icon={MessageSquare} tone={KIND_TONE.urdu} size="sm" />

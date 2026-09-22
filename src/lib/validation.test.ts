@@ -20,6 +20,9 @@ describe("validation schemas", () => {
     const id = "00000000-0000-0000-0000-000000000000";
     expect(submitSchema.safeParse({ assignment_id: id }).success).toBe(false);
     expect(submitSchema.safeParse({ assignment_id: id, text: "done" }).success).toBe(true);
+    // A new version that only keeps files from the last one is still a response.
+    expect(submitSchema.safeParse({ assignment_id: id, keep_file_ids: [id] }).success).toBe(true);
+    expect(submitSchema.safeParse({ assignment_id: id, keep_file_ids: ["not-a-uuid"] }).success).toBe(false);
   });
 
   it("review requires a reason when bonus XP is given", () => {

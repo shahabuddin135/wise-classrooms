@@ -45,8 +45,8 @@ import { KIND_TONE } from "@/lib/ui/tones";
  */
 const IMPORTANCE = {
   normal: null,
-  important: { label: "Important", Icon: Info, tone: "tone-259" },
-  urgent: { label: "Urgent", Icon: AlertTriangle, tone: "tone-29" },
+  important: { label: "Important", Icon: Info, tone: "tone-brand" },
+  urgent: { label: "Urgent", Icon: AlertTriangle, tone: "tone-danger" },
 } as const;
 
 function AnnouncementBody({ text }: { text: string }) {
@@ -136,7 +136,7 @@ export function AnnouncementList({
                       </ToneBadge>
                     ) : null}
                     {a.status !== "published" ? (
-                      <ToneBadge tone="tone-70" className="border border-dashed border-tone-line">
+                      <ToneBadge tone="tone-neutral" className="border border-dashed border-tone-line">
                         Draft
                       </ToneBadge>
                     ) : null}

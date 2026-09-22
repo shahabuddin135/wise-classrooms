@@ -12,16 +12,17 @@ import { PromptInput, PromptInputFooter, PromptInputSubmit, PromptInputTextarea 
 import { Suggestion, Suggestions } from "@/components/ai-elements/suggestion";
 import { Tool } from "@/components/ai-elements/tool";
 import { Loader } from "@/components/ai-elements/loader";
+import { ProposalCard, type ProposalCardData } from "@/components/assistant/proposal-card";
 
 const STUDENT_SUGGESTIONS = [
-  "What's due this week?",
-  "When is my next class?",
-  "What did we cover in the last class?",
-  "What will this course teach me?",
+  "What should I work on next?",
+  "Explain my current lesson in simple words",
+  "What did my teacher say about my work?",
+  "Why did I miss questions on my last quiz?",
 ];
 const TEACHER_SUGGESTIONS = [
   "Which upcoming classes have no assignment yet?",
-  "Summarise the course outline",
+  "Create a draft assignment for the next class",
   "Draft an announcement reminding students about this week's deadline",
   "What's coming up in the next two weeks?",
 ];
@@ -35,6 +36,24 @@ const TOOL_LABELS: Record<string, string> = {
   get_assignment: "Opening an assignment",
   list_announcements: "Reading announcements",
   get_my_progress: "Checking your progress",
+  propose_assignment: "Drafting an assignment change",
+  propose_due_dates: "Drafting due-date changes",
+  propose_class: "Drafting a class change",
+  propose_classes_bulk: "Drafting changes to several classes",
+  get_assignment_stats: "Counting submissions",
+  list_class_series: "Checking the weekly schedules",
+  propose_series: "Drafting a series change",
+  propose_announcement: "Drafting an announcement",
+  propose_move_to_class: "Drafting a move into a class",
+  propose_resource: "Drafting a resource change",
+  propose_media: "Drafting a media change",
+  propose_course_module: "Drafting a course outline change",
+  propose_lesson: "Drafting a lesson change",
+  list_lessons: "Checking the lessons",
+  get_lesson: "Opening a lesson",
+  get_my_feedback: "Reading your feedback",
+  review_my_quiz: "Reviewing your quiz",
+  list_materials: "Checking class materials",
 };
 
 /** Roughly 200 KB of history is plenty; past that we keep the recent end of it. */
@@ -50,6 +69,16 @@ function toolDetail(output: unknown): string | undefined {
   if (typeof name === "string" && name) return name;
   if (typeof count === "number") return `${count} found`;
   return undefined;
+}
+
+function withoutTokens(m: UIMessage): UIMessage {
+  if (!m.parts.some((p) => p.type === "data-proposal")) return m;
+  return {
+    ...m,
+    parts: m.parts.map((p) =>
+      p.type === "data-proposal" ? ({ ...p, data: { ...(p as { data: ProposalCardData }).data, token: undefined } } as typeof p) : p
+    ),
+  };
 }
 
 function messageText(m: UIMessage): string {
@@ -92,7 +121,9 @@ function useStoredMessages(key: string, messages: UIMessage[], restore: (m: UIMe
     // throw away the conversation we were in the middle of reading.
     if (!restored.current || messages.length === 0) return;
     try {
-      let keep = messages;
+      // A card's token never goes into storage: a restored chat shows its old
+      // cards to read, not to approve.
+      let keep = messages.map(withoutTokens);
       let json = JSON.stringify(keep);
       while (json.length > STORE_LIMIT && keep.length > 2) {
         keep = keep.slice(2);
@@ -152,14 +183,14 @@ export function AgentChat({ portalId, portalName, isTeacher }: { portalId: strin
     <section
       aria-label="Course agent"
       className={[
-        "tone-300 flex flex-col overflow-hidden rounded-lg border border-t-[3px] border-t-tone-fill bg-card",
+        "tone-brand flex flex-col overflow-hidden rounded-lg border bg-card",
         // The top bar is 3rem and the page pads 2.5rem (3.5rem from sm up).
         // Filling exactly what is left keeps the composer on screen and the
         // transcript scrolling inside it, on a phone as much as on a laptop.
         "h-[calc(100svh-5.5rem)] min-h-[28rem] sm:h-[calc(100svh-6.5rem)]",
       ].join(" ")}
     >
-      <header className="flex shrink-0 items-center justify-between gap-2 border-b bg-linear-to-r from-tone-soft to-tone-soft/30 px-3 py-2.5 sm:px-4">
+      <header className="flex shrink-0 items-center justify-between gap-2 border-b px-3 py-2.5 sm:px-4">
         <div className="flex min-w-0 items-center gap-2.5">
           <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-tone-fill text-tone-on-fill">
             <Assistant className="size-4" aria-hidden />
@@ -217,6 +248,13 @@ export function AgentChat({ portalId, portalName, isTeacher }: { portalId: strin
                       {m.role === "assistant" ? <MessageResponse>{text}</MessageResponse> : <p className="whitespace-pre-wrap">{text}</p>}
                     </MessageContent>
                   ) : null}
+                  {m.role === "assistant"
+                    ? m.parts.map((part, i) =>
+                        part.type === "data-proposal" ? (
+                          <ProposalCard key={`${m.id}-p${i}`} card={(part as { data: ProposalCardData }).data} />
+                        ) : null
+                      )
+                    : null}
                   {m.role === "assistant" && text && !(last && busy) ? (
                     <MessageActions>
                       <MessageAction

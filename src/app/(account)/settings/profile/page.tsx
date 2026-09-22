@@ -26,7 +26,7 @@ export default async function ProfileSettingsPage() {
         title="Profile"
         description="How you appear in your classes."
         icon={User}
-        tone="tone-230"
+        tone="tone-brand"
       />
       <ProfileCard
         userId={user.id}

@@ -13,6 +13,10 @@ content:
     - "StatusPill: color + icon + text together (never color alone)."
     - "SafeExternalLink: warns 'leaves the portal'; rel=noopener; blocks open redirects."
     - "SanitizedMarkdown: renders restricted markdown; no raw HTML."
+  palette:
+    - "Six roles, no other colours (MEMORY D40): brand (where you are, what you can act on), neutral (everything else), success (done, approved, passed, online), warning (needs attention), danger (wrong, late, urgent, live, destructive), gold (XP, badges, top rank)."
+    - "Kinds of things are neutral and told apart by icon and label. Panels are plain cards; the sidebar's icons are grey and only the current item wears the brand."
+    - "Defined once: globals.css @utility tone-{role}, TONE in src/lib/ui/tones.ts; tones.test.ts fails on any tone class outside the six."
   states:
     - "Loading skeletons per section; empty-state guidance (portal, announcements, assignments, no leaderboard participants)."
     - "Error, not-found, unauthorized, server-error, offline/failed-request recovery with retry."

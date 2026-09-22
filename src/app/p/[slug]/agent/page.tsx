@@ -35,7 +35,7 @@ export default async function AgentPage({ params }: Props) {
         <Panel>
           <EmptyState
             icon={<Assistant />}
-            tone="tone-300"
+            tone="tone-brand"
             title={allowed ? "The course agent isn't set up yet" : "Join this classroom to use its agent"}
             description={
               allowed

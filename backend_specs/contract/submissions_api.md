@@ -24,10 +24,10 @@ content:
       method: "POST /api/portals/:id/assignments/:asgnId/resubmit"
       auth: "session + owning student"
       rate_limited: true
-      request: "{ text_response?, url_response?, file_upload_ids? }"
+      request: "{ text_response?, url_response?, file_upload_ids?, keep_file_ids? }"
       response: "201 { submission, version }"
-      errors: [409 resubmission_not_allowed]
-      notes: "Adds a new submission_version; prior versions + feedback preserved (D4)."
+      errors: [409 resubmission_not_allowed, "409 last version changed (a keep id is not in the current version)", "422 too many files (kept + new over max_files)"]
+      notes: "Adds a new submission_version; prior versions + feedback preserved (D4). keep_file_ids carries files of the caller's current version into the new one: own key, kind still allowed, object still stored; not inspected again and never deleted on refusal (MEMORY D41)."
 
     - id: SUB-03
       op: "Get my submission + history"

@@ -60,8 +60,8 @@ type Confirm =
 
 const ROLE_RANK = { owner: 0, admin: 1, student: 2 } as const;
 
-/** Teachers share indigo, students sky, so a roster reads as two groups at a glance. */
-const ROLE_TONE = { owner: "tone-285", admin: "tone-285", student: SECTION_TONE.members } as const;
+/** Teachers wear the brand, students are neutral, so a roster reads as two groups. */
+const ROLE_TONE = { owner: "tone-brand", admin: "tone-brand", student: "tone-neutral" } as const;
 
 export function MembersPanel({
   portalId,
@@ -126,9 +126,9 @@ export function MembersPanel({
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <StatTile label="Students" value={counts.students} icon={GraduationCap} tone={ROLE_TONE.student} />
-        <StatTile label="Active now" value={activeIds.length} icon={Radio} tone="tone-150" />
+        <StatTile label="Active now" value={activeIds.length} icon={Radio} tone="tone-success" />
         <StatTile label="Teachers" value={counts.teachers} icon={UserCog} tone={ROLE_TONE.admin} />
-        <StatTile label="Invite links" value={invites.length} icon={Link2} tone="tone-70" />
+        <StatTile label="Invite links" value={invites.length} icon={Link2} tone="tone-neutral" />
       </div>
 
       <Panel
@@ -318,7 +318,7 @@ export function MembersPanel({
                     </p>
                   </div>
                   {m.status !== "active" ? (
-                    <ToneBadge tone="tone-29" className="capitalize">
+                    <ToneBadge tone="tone-danger" className="capitalize">
                       {m.status}
                     </ToneBadge>
                   ) : null}

@@ -126,19 +126,17 @@ export function Panel({
   bodyClassName?: string;
   id?: string;
   /**
-   * Colours the panel's header and top edge, so a page with several panels
-   * reads as distinct blocks: work, materials, recordings.
+   * The role the panel's icon tile wears, and the tone for anything inside it
+   * that uses one. The panel itself stays a plain card: a page of panels in
+   * different colours reads as noise.
    */
   tone?: string;
   icon?: AppIcon;
 }) {
   return (
-    <section
-      id={id}
-      className={cn("overflow-hidden rounded-lg border bg-card", tone && [tone, "border-t-[3px] border-t-tone-fill"], className)}
-    >
+    <section id={id} className={cn("overflow-hidden rounded-lg border bg-card", tone, className)}>
       {title ? (
-        <header className={cn("flex items-center justify-between gap-3 border-b px-4 py-3", tone && "bg-tone-soft/50")}>
+        <header className="flex items-center justify-between gap-3 border-b px-4 py-3">
           <div className="flex min-w-0 items-center gap-2.5">
             {icon && tone ? <ToneIcon icon={icon} tone={tone} size="sm" /> : null}
             <div className="min-w-0">

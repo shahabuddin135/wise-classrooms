@@ -35,30 +35,25 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { RelativeTime } from "@/components/ui/local-time";
 import { cn } from "@/lib/utils";
 import { ToneBadge, ToneIcon } from "@/components/ui/tone";
-import { KIND_TONE } from "@/lib/ui/tones";
+import { TONE } from "@/lib/ui/tones";
 
 /** Labels come from the shared catalog; only the icon choice is a UI concern. */
 /**
- * A notification wears the colour of what it is about, the same colour that
- * thing has everywhere else: an orange row is about work, a teal one about a
- * class. Urgent class changes are red whatever their group.
+ * Unread is brand blue and read is grey. Only a status gets its own colour:
+ * an urgent class change is red, an approval green, changes requested amber,
+ * XP and badges gold. The icon says what the notification is about.
  */
-const TYPE_TONE: Partial<Record<NotificationType, string>> = {
-  new_announcement: KIND_TONE.announcement,
-  announcement_updated: KIND_TONE.announcement,
-  new_resource: KIND_TONE.resource,
-  new_media: KIND_TONE.media,
+const STATUS_TONE: Partial<Record<NotificationType, string>> = {
+  submission_approved: TONE.success,
+  changes_requested: TONE.warning,
+  submission_rejected: TONE.danger,
+  level_gained: TONE.gold,
+  badge_unlocked: TONE.gold,
 };
-const GROUP_TONE: Record<string, string> = {
-  classes: KIND_TONE.class,
-  work: KIND_TONE.assignment,
-  library: KIND_TONE.resource,
-  progress: KIND_TONE.xp,
-  people: KIND_TONE.member,
-};
-function toneFor(type: NotificationType, urgent: boolean): string {
-  if (urgent) return "tone-29";
-  return TYPE_TONE[type] ?? GROUP_TONE[notificationDef(type).group] ?? KIND_TONE.neutral;
+function toneFor(type: NotificationType, urgent: boolean, read: boolean): string {
+  if (read) return TONE.neutral;
+  if (urgent) return TONE.danger;
+  return STATUS_TONE[type] ?? TONE.brand;
 }
 
 const ICONS: Record<NotificationType, AppIcon> = {
@@ -169,14 +164,14 @@ export function NotificationBell({
         <div className="flex items-center justify-between border-b px-4 py-2.5">
           <p className="text-sm font-semibold">Notifications</p>
           {unreadCount > 0 ? (
-            <ToneBadge tone="tone-29" solid>
+            <ToneBadge tone="tone-danger" solid>
               {unreadCount} new
             </ToneBadge>
           ) : null}
         </div>
         {items.length === 0 ? (
           <div className="px-4 py-10 text-center">
-            <span className="tone-150 mx-auto flex size-10 items-center justify-center rounded-full bg-tone-soft text-tone">
+            <span className="tone-success mx-auto flex size-10 items-center justify-center rounded-full bg-tone-soft text-tone">
               <Bell className="size-5" aria-hidden />
             </span>
             <p className="mt-2 text-sm font-medium">You&apos;re all caught up</p>
@@ -187,7 +182,7 @@ export function NotificationBell({
             {items.map((n) => {
               const Icon = ICONS[n.type] ?? Bell;
               const urgent = URGENT.has(n.type);
-              const tone = toneFor(n.type, urgent);
+              const tone = toneFor(n.type, urgent, !!n.readAt);
               return (
                 <li key={n.id} className={tone}>
                   <Link
@@ -198,7 +193,7 @@ export function NotificationBell({
                       n.readAt ? "border-l-transparent" : "border-l-tone-fill bg-tone-soft/40"
                     )}
                   >
-                    <ToneIcon icon={Icon} tone={n.readAt ? `${tone} tone-quiet` : tone} size="sm" solid={!n.readAt && urgent} className="mt-0.5" />
+                    <ToneIcon icon={Icon} tone={tone} size="sm" solid={!n.readAt && urgent} className="mt-0.5" />
                     <span className="min-w-0 flex-1">
                       <span className={cn("block text-[13px]", n.readAt ? "font-medium" : "font-semibold text-tone")}>
                         {notificationDef(n.type).label}

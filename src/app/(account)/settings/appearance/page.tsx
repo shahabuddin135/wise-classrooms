@@ -13,9 +13,9 @@ export default function AppearanceSettingsPage() {
         title="Appearance"
         description="How Wise Classrooms looks on this device."
         icon={Palette}
-        tone="tone-320"
+        tone="tone-brand"
       />
-      <Panel title="Theme" description="A fixed theme, or follow your device" tone="tone-320" icon={Palette}>
+      <Panel title="Theme" description="A fixed theme, or follow your device" tone="tone-brand" icon={Palette}>
         <ThemeToggle />
         <p className="mt-3 text-[13px] text-muted-foreground">
           Saved in this browser only, so a shared classroom computer won&apos;t change anyone else&apos;s.

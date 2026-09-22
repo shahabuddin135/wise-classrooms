@@ -4,7 +4,7 @@ import { BookOpen, CalendarClock, CheckCircle2, Clock, EyeOff, FileText, Graduat
 import { getCourse } from "@/lib/data/course";
 import { listLessonQuizzes, listLessons, listMyQuizResults } from "@/lib/data/lessons";
 import { ToneBadge, ToneIcon } from "@/components/ui/tone";
-import { KIND_TONE, SECTION_TONE, worldTone } from "@/lib/ui/tones";
+import { KIND_TONE, SECTION_TONE, TONE, worldTone } from "@/lib/ui/tones";
 import { cn } from "@/lib/utils";
 import { portalHref } from "@/lib/portal-nav";
 import { PageHeader, Panel, EmptyState } from "@/components/shell/page-header";
@@ -102,7 +102,7 @@ export default async function CoursePage({ params }: Props) {
                 </p>
                 <div className="flex flex-wrap items-center gap-1.5">
                   {showProgress ? (
-                    <ToneBadge tone="tone-150" icon={CheckCircle2} solid={doneCount > 0}>
+                    <ToneBadge tone={doneCount > 0 ? TONE.success : TONE.neutral} icon={CheckCircle2} solid={doneCount > 0}>
                       {doneCount} of {lessons.length} passed
                     </ToneBadge>
                   ) : null}
@@ -140,8 +140,7 @@ export default async function CoursePage({ params }: Props) {
                     <a
                       href={`#module-${m.id}`}
                       className={cn(
-                        worldTone(i + 1),
-                        "inline-flex items-center gap-1.5 rounded-full border border-tone-line bg-tone-soft px-2.5 py-0.5 text-[12px] font-medium text-tone hover:bg-tone-fill hover:text-tone-on-fill"
+                        "inline-flex items-center gap-1.5 rounded-full border bg-card px-2.5 py-0.5 text-[12px] font-medium text-muted-foreground hover:border-tone-line hover:text-tone"
                       )}
                     >
                       <span className="tabular font-bold">{i + 1}</span>
@@ -175,9 +174,9 @@ export default async function CoursePage({ params }: Props) {
                 const complete = showProgress && own.length > 0 && done === own.length;
                 return (
                   <li key={m.id} id={`module-${m.id}`} className="scroll-mt-20">
-                    <section className={cn(worldTone(i + 1), "overflow-hidden rounded-lg border border-t-4 border-t-tone-fill bg-card")}>
-                      <header className="flex items-start gap-3 bg-linear-to-r from-tone-soft via-tone-soft/40 to-card px-4 py-3.5">
-                        <span className="tabular flex size-11 shrink-0 flex-col items-center justify-center rounded-lg bg-tone-fill text-tone-on-fill shadow-sm">
+                    <section className={cn(worldTone(i + 1), "overflow-hidden rounded-lg border bg-card")}>
+                      <header className="flex items-start gap-3 px-4 py-3.5">
+                        <span className="tabular flex size-11 shrink-0 flex-col items-center justify-center rounded-lg bg-tone-soft text-tone ring-1 ring-tone-line/70">
                           <span className="text-[9px] font-semibold uppercase leading-none tracking-wider opacity-80">World</span>
                           <span className="text-lg font-bold leading-none">{i + 1}</span>
                         </span>
@@ -193,16 +192,16 @@ export default async function CoursePage({ params }: Props) {
                           {m.summary ? <p className="mt-0.5 text-[14px] text-muted-foreground">{m.summary}</p> : null}
                           {own.length > 0 ? (
                             <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                              <ToneBadge tone={worldTone(i + 1)} icon={FileText}>
+                              <ToneBadge tone={KIND_TONE.lesson} icon={FileText}>
                                 {own.length} lesson{own.length === 1 ? "" : "s"}
                               </ToneBadge>
                               {own.some((l) => l.estimated_minutes) ? (
-                                <ToneBadge tone={worldTone(i + 1)} icon={Clock}>
+                                <ToneBadge tone={KIND_TONE.lesson} icon={Clock}>
                                   {own.reduce((n, l) => n + (l.estimated_minutes ?? 0), 0)} min
                                 </ToneBadge>
                               ) : null}
                               {showProgress ? (
-                                <ToneBadge tone="tone-150" icon={CheckCircle2} solid={complete}>
+                                <ToneBadge tone={done > 0 ? TONE.success : TONE.neutral} icon={CheckCircle2} solid={complete}>
                                   {complete ? "World complete" : `${done} of ${own.length} passed`}
                                 </ToneBadge>
                               ) : null}
@@ -242,7 +241,7 @@ export default async function CoursePage({ params }: Props) {
                                 <span
                                   className={cn(
                                     "tabular mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full text-[12px] font-bold",
-                                    passedIt ? "tone-150 bg-tone-fill text-tone-on-fill" : "bg-tone-soft text-tone ring-1 ring-tone-line"
+                                    passedIt ? "tone-success bg-tone-fill text-tone-on-fill" : "bg-tone-soft text-tone ring-1 ring-tone-line"
                                   )}
                                 >
                                   {passedIt ? <CheckCircle2 className="size-4" aria-label="Passed" /> : lessonNumber.get(l.id)}
@@ -260,7 +259,7 @@ export default async function CoursePage({ params }: Props) {
                                 </span>
                                 <span className="flex shrink-0 flex-col items-end gap-1">
                                   {quiz && quiz.xp_reward > 0 && (quiz.is_published || ctx.isAdmin) ? (
-                                    <ToneBadge tone={passedIt ? "tone-150" : KIND_TONE.xp} icon={passedIt ? CheckCircle2 : Star}>
+                                    <ToneBadge tone={passedIt ? "tone-success" : KIND_TONE.xp} icon={passedIt ? CheckCircle2 : Star}>
                                       {passedIt ? "Passed" : `${quiz.xp_reward} XP`}
                                     </ToneBadge>
                                   ) : null}

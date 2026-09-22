@@ -5,12 +5,15 @@ import { getUser } from "@/lib/auth/permissions";
 import { createClient } from "@/lib/supabase/server";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { AppError } from "@/lib/errors";
-import { formatInZone, isValidTimeZone } from "@/lib/datetime";
-import { ASSISTANT_SYSTEM, requestContext } from "@/lib/assistant/prompt";
+import { isValidTimeZone } from "@/lib/datetime";
+import { systemFor } from "@/lib/assistant/prompt";
+import { serverContextBlock, withServerContext } from "@/lib/assistant/context";
 import { assistantProvider } from "@/lib/assistant/config";
 import { assistantModel, providerOptions } from "@/lib/assistant/model";
 import { assistantTools, toolLabel, type ToolContext } from "@/lib/assistant/tools";
 import { toModelHistory } from "@/lib/assistant/history";
+import { friendlyError } from "@/lib/assistant/errors";
+import { recentDecisions } from "@/lib/assistant/proposals/registry";
 
 /**
  * POST /api/assistant — the course assistant.
@@ -43,19 +46,6 @@ const bodySchema = z.object({
     .min(1)
     .max(80),
 });
-
-type ApiError = { statusCode?: number; responseBody?: string; message?: string };
-
-function friendlyError(err: unknown): string {
-  const status = (err as ApiError)?.statusCode;
-  if (status === 429) return "The assistant is busy right now. Try again in a minute.";
-  if (status === 401 || status === 403) return "The assistant isn't configured correctly. Let your teacher know.";
-  if (status === 404) return "The assistant's model isn't available. Let your teacher know.";
-  if (err instanceof Error && /fetch failed|ENOTFOUND|ECONNREFUSED|timeout/i.test(err.message)) {
-    return "Couldn't reach the assistant. Check your connection and try again.";
-  }
-  return "Something went wrong while answering. Try again.";
-}
 
 export async function POST(request: NextRequest) {
   const provider = assistantProvider();
@@ -92,13 +82,14 @@ export async function POST(request: NextRequest) {
   }
 
   const timeZone = isValidTimeZone(portal.class_timezone) ? portal.class_timezone : "UTC";
-  const ctx: ToolContext = { portalId, slug: portal.slug, role: member.role, timeZone };
-  const system = `${ASSISTANT_SYSTEM}\n\n${requestContext({
-    classroom: portal.name,
-    role: member.role,
-    timeZone,
-    today: formatInZone(Date.now(), timeZone, "full"),
-  })}`;
+  const ctx: ToolContext = { portalId, slug: portal.slug, role: member.role, timeZone, userId: user.id };
+  // Same bytes for everyone in this role, so the provider caches it with the
+  // tools. What changes per request rides on the latest message instead,
+  // including what a teacher has decided on earlier cards (from the audit
+  // trail, never from the chat history the browser sent).
+  const system = systemFor(member.role);
+  const approvals = member.role === "student" ? [] : await recentDecisions(portalId, user.id);
+  const messages = withServerContext(history.messages, serverContextBlock({ classroom: portal.name, timeZone, now: Date.now(), approvals }));
 
   const stream = createUIMessageStream({
     onError: friendlyError,
@@ -107,8 +98,14 @@ export async function POST(request: NextRequest) {
       const result = streamText({
         model: assistantModel(provider),
         system,
-        messages: history.messages as ModelMessage[],
-        tools: assistantTools(ctx, (id, outcome) => found.set(id, outcome)),
+        messages: messages as ModelMessage[],
+        tools: assistantTools(
+          ctx,
+          (id, outcome) => found.set(id, outcome),
+          // A proposal becomes a card in the chat. The signed token rides only
+          // on this part, to the browser; the model is never given it.
+          (card) => writer.write({ type: "data-proposal", id: card.proposal_id, data: card })
+        ),
         stopWhen: stepCountIs(MAX_STEPS),
         // On the last step there is nowhere left to go, so take the tools away
         // and make the model write. Without this, a model that spends its whole
@@ -118,6 +115,15 @@ export async function POST(request: NextRequest) {
         prepareStep: ({ stepNumber }) => (stepNumber >= MAX_STEPS - 1 ? { toolChoice: "none" } : {}),
         providerOptions: providerOptions(provider),
         abortSignal: request.signal,
+        // One line per answer: what it cost, and how much of the prompt the
+        // provider served from its cache. The prefix is built to be cached
+        // (prompt.ts); this is where to see whether it is.
+        onFinish: ({ totalUsage, steps }) => {
+          const cached = totalUsage.inputTokenDetails?.cacheReadTokens ?? 0;
+          console.info(
+            `[assistant] ${member.role} steps=${steps.length} in=${totalUsage.inputTokens ?? "?"} cached=${cached} out=${totalUsage.outputTokens ?? "?"}`
+          );
+        },
       });
 
       let answered = false;

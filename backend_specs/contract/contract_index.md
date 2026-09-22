@@ -23,6 +23,12 @@ read_order:
   - contract/media_api.media_api
   - contract/gamification_api.gamification_api
   - contract/audit_api.audit_api
+  - contract/agent_tools_api.agent_tools_api
+  - contract/agent_tools_work.agent_tools_work
+  - contract/agent_tools_content.agent_tools_content
+  - contract/agent_tools_course.agent_tools_course
+  - contract/agent_tools_student.agent_tools_student
+  - contract/agent_tools_schedule.agent_tools_schedule
 failure_if_skipped: false
 
 content:
@@ -57,6 +63,24 @@ content:
     - file: "contract/audit_api.md"
       prefix: "AUDIT"
       summary: "audit log read, notifications list/read, account deletion."
+    - file: "contract/agent_tools_api.md"
+      prefix: "AGT"
+      summary: "P16 framework: propose_* conventions, approve/cancel route (AGT-00), tool index."
+    - file: "contract/agent_tools_work.md"
+      prefix: "AGT"
+      summary: "propose_assignment, propose_due_dates, propose_move_to_class, get_assignment_stats."
+    - file: "contract/agent_tools_content.md"
+      prefix: "AGT"
+      summary: "propose_announcement, propose_resource, propose_media (videos)."
+    - file: "contract/agent_tools_course.md"
+      prefix: "AGT"
+      summary: "propose_course_module, propose_lesson."
+    - file: "contract/agent_tools_student.md"
+      prefix: "STU"
+      summary: "Student study reads: lessons, open work, own feedback, own quiz review, materials."
+    - file: "contract/agent_tools_schedule.md"
+      prefix: "AGT"
+      summary: "propose_class, propose_classes_bulk, list_class_series, propose_series."
   conventions:
     auth: "Every mutation verifies Supabase session server-side; role derived from portal_members, never from the request body."
     validation: "Requests validated with shared Zod schemas; on failure return 422 VALIDATION_ERROR with field errors."
