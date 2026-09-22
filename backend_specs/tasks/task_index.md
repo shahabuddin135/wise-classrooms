@@ -13,8 +13,8 @@ depends_on: none
 failure_if_skipped: true
 
 content:
-  total_tasks: 52
-  total_estimate: 2445
+  total_tasks: 62
+  total_estimate: 4065
 
   phases:
     - { phase: 0, name: "Foundations", dir: "phases/phase-0/", tasks: 6, estimate: 300 }
@@ -26,6 +26,7 @@ content:
     - { phase: 6, name: "Admin, Audit & Notifications", dir: "phases/phase-6/", tasks: 5, estimate: 180 }
     - { phase: 7, name: "Hardening", dir: "phases/phase-7/", tasks: 7, estimate: 465 }
     - { phase: 8, name: "Cleanup + Class Containers (R2)", dir: "phases/phase-8/", tasks: 6, estimate: 420 }
+    - { phase: 16, name: "Agent classroom and study tools", dir: "phases/phase-16/", tasks: 11, estimate: 1680 }
 
   all_tasks:
     # Phase 0 — Foundations
@@ -104,6 +105,7 @@ content:
     - { id: BE-P9-05, status: done, file: "phases/phase-9/BE-P9-05_tours_and_visual_qa.md", title: "Role-aware guided tours; browser QA as teacher/student/visitor, light/dark/mobile" }
     # Phase 10 - Secure submission formats
     - { id: BE-P10-01, status: done, file: "phases/phase-10/BE-P10-01_secure_submission_formats.md", title: "pdf/docx/md/txt/images verified from stored bytes (zip-bomb, macro, script, traversal defences); attachment-only serving; safe Markdown preview" }
+    - { id: BE-P10-02, status: done, file: "phases/phase-10/BE-P10-02_resubmit_keeps_files.md", title: "keep_file_ids: a new version keeps checked files from the latest one (MEMORY D41)" }
     # Phase 11 - Smart scheduler + calendar
     - { id: BE-P11-01, status: done, file: "phases/phase-11/BE-P11-01_scheduler_calendar_live.md", title: "0023 class_series + DST-correct recurrence, safe series edits, move/cancel with history, viewer-zone calendar, Realtime updates" }
     # Phase 12 - Search
@@ -112,5 +114,17 @@ content:
     - { id: BE-P13-01, status: done, file: "phases/phase-13/BE-P13-01_course_catalogue.md", title: "0025 course_modules + class links + module search; Markdown outline importer; Course page with teacher editing (content pending from owner)" }
     # Phase 14 - Course assistant
     - { id: BE-P14-01, status: done, file: "phases/phase-14/BE-P14-01_course_assistant.md", title: "Claude (Anthropic SDK) + AI SDK UI protocol + AI Elements panel; RLS-scoped live-data tools; untrusted-history stripping; needs the owner's API key" }
+    # Phase 16 - Agent classroom and study tools (plan/phase_16_agent_tools.md). Approved by the owner (MEMORY D37, D38).
+    - { id: BE-P16-01, status: done, file: "phases/phase-16/BE-P16-01_context_and_budget.md", title: "Role prompts, server context block, compact results, repeat guard, history budget; budget + stability tests" }
+    - { id: BE-P16-02, status: done, file: "phases/phase-16/BE-P16-02_framework_and_create_assignment.md", title: "Signed single-use proposals, approve/cancel route, card, live harness; propose_assignment create end to end" }
+    - { id: BE-P16-03, status: done, file: "phases/phase-16/BE-P16-03_student_tools.md", title: "STU-01..06: lessons, open work, own feedback, own quiz review, materials" }
+    - { id: BE-P16-04, status: done, file: "phases/phase-16/BE-P16-04_assignment_tools.md", title: "propose_assignment rest, safe delete, bulk due dates, link attachments, stats" }
+    - { id: BE-P16-05, status: done, file: "phases/phase-16/BE-P16-05_class_tools.md", title: "propose_class ops + propose_classes_bulk" }
+    - { id: BE-P16-06, status: done, file: "phases/phase-16/BE-P16-06_series_tools.md", title: "list_class_series + propose_series with planner previews" }
+    - { id: BE-P16-07, status: done, file: "phases/phase-16/BE-P16-07_organise_and_announcements.md", title: "propose_move_to_class + propose_announcement" }
+    - { id: BE-P16-08, status: done, file: "phases/phase-16/BE-P16-08_resources_and_media.md", title: "propose_resource (links) + propose_media (videos, image links)" }
+    - { id: BE-P16-09, status: done, file: "phases/phase-16/BE-P16-09_course_and_lessons.md", title: "propose_course_module + propose_lesson" }
+    - { id: BE-P16-10, status: done, file: "phases/phase-16/BE-P16-10_security_pass_and_docs.md", title: "Student/cross-classroom/removed-teacher/injection/budget proofs; README" }
+    - { id: BE-P16-11, status: done, file: "phases/phase-16/BE-P16-11_card_details_and_class_counts.md", title: "Card full text (never signed), failed bulk rows kept, attached-work count on teachers' list_classes" }
 @end
 ```

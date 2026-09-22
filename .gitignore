@@ -4,6 +4,8 @@
 # Node / Next.js (for the eventual implementation)
 node_modules/
 .next/
+.next-e2e/
+.next-e2e-config-snapshot.json
 out/
 build/
 dist/

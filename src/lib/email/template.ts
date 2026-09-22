@@ -25,23 +25,26 @@ export type EmailKind =
   | "class"
   | "feedback"
   | "approved"
+  | "changes"
   | "rejected"
   | "people"
   | "neutral";
 
 /**
- * The app's tone colours written as hex. `oklch()` is not safe in email and
+ * The app's colour roles written as hex. `oklch()` is not safe in email and
  * neither is `currentColor`, so these are fixed values picked to match what the
- * same kind looks like inside the app.
+ * same thing looks like inside the app: brand blue, with green, amber and red
+ * only for an approval, a request for changes and a rejection.
  */
 const KIND_STYLE: Record<EmailKind, { accent: string; soft: string }> = {
-  assignment: { accent: "#b45309", soft: "#fff7ed" },
-  announcement: { accent: "#be123c", soft: "#fff1f2" },
-  class: { accent: "#0f766e", soft: "#f0fdfa" },
-  feedback: { accent: "#a16207", soft: "#fefce8" },
+  assignment: { accent: "#1a73e8", soft: "#eff6ff" },
+  announcement: { accent: "#1a73e8", soft: "#eff6ff" },
+  class: { accent: "#1a73e8", soft: "#eff6ff" },
+  feedback: { accent: "#1a73e8", soft: "#eff6ff" },
   approved: { accent: "#15803d", soft: "#f0fdf4" },
+  changes: { accent: "#b45309", soft: "#fffbeb" },
   rejected: { accent: "#b91c1c", soft: "#fef2f2" },
-  people: { accent: "#0369a1", soft: "#f0f9ff" },
+  people: { accent: "#1a73e8", soft: "#eff6ff" },
   neutral: { accent: "#1a73e8", soft: "#eff6ff" },
 };
 
@@ -55,7 +58,7 @@ const KIND_OF: Partial<Record<NotificationType, EmailKind>> = {
   class_rescheduled: "class",
   class_scheduled: "class",
   feedback_received: "feedback",
-  changes_requested: "rejected",
+  changes_requested: "changes",
   submission_rejected: "rejected",
   submission_approved: "approved",
   new_submission: "people",

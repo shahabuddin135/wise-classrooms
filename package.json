@@ -16,7 +16,8 @@
     "seed": "node --env-file=.env.local scripts/seed.mjs",
     "seed:classes": "node --env-file=.env.local scripts/seed-classes.mjs",
     "e2e:smoke": "node --env-file=.env.local scripts/e2e-smoke.mjs",
-    "db:types": "supabase gen types typescript --local > src/lib/supabase/database.types.ts"
+    "db:types": "supabase gen types typescript --local > src/lib/supabase/database.types.ts",
+    "e2e:agent": "node --env-file=.env.local scripts/e2e-agent.mjs"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "4.0.54",

@@ -227,7 +227,7 @@ export default async function PortalOverviewPage({ params }: Props) {
                     label: "To review",
                     value: adminStats[0],
                     icon: Inbox,
-                    tone: adminStats[0] > 0 ? "tone-25" : KIND_TONE.assignment,
+                    tone: adminStats[0] > 0 ? "tone-warning" : KIND_TONE.assignment,
                     href: portalHref(slug, "assignments"),
                     wide: false,
                   },

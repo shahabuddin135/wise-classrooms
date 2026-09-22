@@ -56,14 +56,14 @@ import { cn } from "@/lib/utils";
  * shade a little, so a repo and a document are told apart at a glance.
  */
 const RESOURCE_ICON: Record<string, { icon: AppIcon; tone: string }> = {
-  link: { icon: Link2, tone: "tone-150" },
-  website: { icon: Link2, tone: "tone-150" },
-  document: { icon: FileText, tone: "tone-175" },
-  pdf: { icon: FileText, tone: "tone-175" },
-  presentation: { icon: FileText, tone: "tone-175" },
-  repo: { icon: Terminal, tone: "tone-130" },
-  tool: { icon: Terminal, tone: "tone-130" },
-  download: { icon: Download, tone: "tone-160" },
+  link: { icon: Link2, tone: "tone-neutral" },
+  website: { icon: Link2, tone: "tone-neutral" },
+  document: { icon: FileText, tone: "tone-neutral" },
+  pdf: { icon: FileText, tone: "tone-neutral" },
+  presentation: { icon: FileText, tone: "tone-neutral" },
+  repo: { icon: Terminal, tone: "tone-neutral" },
+  tool: { icon: Terminal, tone: "tone-neutral" },
+  download: { icon: Download, tone: "tone-neutral" },
 };
 
 /** A class chip, teal wherever it appears. */
@@ -185,8 +185,8 @@ export function ResourceGrid({
               key={r.id}
               className={cn(
                 kind.tone,
-                "flex flex-col rounded-lg border border-t-[3px] border-t-tone-fill bg-card p-4 transition-colors hover:border-tone-line hover:bg-tone-soft/30",
-                r.is_featured && "ring-1 ring-g-yellow/50",
+                "flex flex-col rounded-lg border bg-card p-4 transition-colors hover:border-tone-line hover:bg-tone-soft/30",
+                r.is_featured && "ring-1 ring-primary/30",
                 r.status !== "published" && "border-dashed",
                 pending && "opacity-60"
               )}
@@ -203,7 +203,7 @@ export function ResourceGrid({
                     ) : null}
                     {r.category ? <ToneBadge tone={kind.tone}>{r.category}</ToneBadge> : null}
                     {r.status !== "published" ? (
-                      <ToneBadge tone="tone-70" className="border border-dashed border-tone-line">
+                      <ToneBadge tone="tone-neutral" className="border border-dashed border-tone-line">
                         Draft
                       </ToneBadge>
                     ) : null}
@@ -373,7 +373,7 @@ export function MediaGrid({
                 <div className="mt-auto flex flex-wrap items-center justify-between gap-x-3 gap-y-1 pt-2 text-[12px]">
                   <span className="flex min-w-0 items-center gap-2 text-muted-foreground">
                     {m.status !== "published" ? (
-                      <ToneBadge tone="tone-70" className="border border-dashed border-tone-line">
+                      <ToneBadge tone="tone-neutral" className="border border-dashed border-tone-line">
                         Draft
                       </ToneBadge>
                     ) : null}

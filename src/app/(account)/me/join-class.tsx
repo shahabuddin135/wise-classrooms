@@ -31,7 +31,7 @@ export function JoinClass() {
   }
 
   return (
-    <Panel title="Join a class" description="Paste the link your teacher shared" tone="tone-150" icon={UserPlus}>
+    <Panel title="Join a class" description="Paste the link your teacher shared" tone="tone-brand" icon={UserPlus}>
       <form onSubmit={go} className="flex gap-2">
         <Input
           value={value}

@@ -20,6 +20,10 @@ const SECURITY_HEADERS = [
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  // The agent's live checks run a second dev server beside yours, on its own
+  // port and build folder, so the two never write into each other's .next
+  // (scripts/e2e-agent.mjs --standin). Unset, this is the usual .next.
+  distDir: process.env.NEXT_DIST_DIR || ".next",
   images: {
     // Supabase Storage public assets + allowlisted embed thumbnails.
     // Host is read from env so no infrastructure URL is hard-coded (SECURITY redaction).

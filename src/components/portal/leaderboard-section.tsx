@@ -14,9 +14,9 @@ import { cn } from "@/lib/utils";
  * not tell those colours apart.
  */
 const PODIUM = [
-  { tone: "tone-85", row: "bg-tone-soft/70" },
-  { tone: "tone-250 tone-quiet", row: "bg-tone-soft/60" },
-  { tone: "tone-50", row: "bg-tone-soft/50" },
+  { tone: "tone-gold", row: "bg-tone-soft/70" },
+  { tone: "tone-neutral", row: "bg-tone-soft/60" },
+  { tone: "tone-neutral", row: "bg-tone-soft/50" },
 ] as const;
 
 /** Ranked XP table with an all-time / this-week switch. Renders flush inside a Panel. */
@@ -106,7 +106,7 @@ export function LeaderboardSection({
                   {isMe ? <span className="font-medium text-primary"> (you)</span> : null}
                 </span>
                 <span className="hidden sm:inline">
-                  <ToneBadge tone="tone-285">Level {row.level}</ToneBadge>
+                  <ToneBadge tone="tone-neutral">Level {row.level}</ToneBadge>
                 </span>
                 <span className={cn(SECTION_TONE.leaderboard, "tabular inline-flex w-24 items-center justify-end gap-1 font-bold text-tone")}>
                   <Star className="size-3.5" aria-hidden />

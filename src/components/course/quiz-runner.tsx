@@ -103,9 +103,9 @@ export function QuizRunner({
   return (
     <section
       aria-labelledby="quiz-title"
-      className={cn(KIND_TONE.quiz, "overflow-hidden rounded-lg border border-t-[3px] border-t-tone-fill bg-card")}
+      className={cn(KIND_TONE.quiz, "overflow-hidden rounded-lg border bg-card")}
     >
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b bg-linear-to-r from-tone-soft to-tone-soft/30 px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3">
         <div className="flex min-w-0 items-center gap-3">
           <ToneIcon icon={ListChecks} tone={KIND_TONE.quiz} size="lg" solid />
           <div className="min-w-0">
@@ -126,7 +126,7 @@ export function QuizRunner({
           </div>
         </div>
         {best?.passed && !result ? (
-          <ToneBadge tone="tone-150" icon={CheckCircle2} solid>
+          <ToneBadge tone="tone-success" icon={CheckCircle2} solid>
             Passed {best.score}/{best.total}
           </ToneBadge>
         ) : null}
@@ -153,8 +153,8 @@ export function QuizRunner({
                       "mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full text-[12px] font-bold",
                       review
                         ? review.correct
-                          ? "tone-150 bg-tone-fill text-tone-on-fill"
-                          : "tone-29 bg-tone-fill text-tone-on-fill"
+                          ? "tone-success bg-tone-fill text-tone-on-fill"
+                          : "tone-danger bg-tone-fill text-tone-on-fill"
                         : chosen.length > 0
                           ? "bg-tone-fill text-tone-on-fill"
                           : "bg-tone-soft text-tone ring-1 ring-tone-line"
@@ -236,7 +236,7 @@ export function QuizRunner({
 
         {result ? (
           <div
-            className={cn(result.passed ? "tone-150" : "tone-70", "rounded-lg border border-tone-line bg-tone-soft/70 p-4")}
+            className={cn(result.passed ? "tone-success" : "tone-warning", "rounded-lg border border-tone-line bg-tone-soft/70 p-4")}
             aria-live="polite"
           >
             <p className="flex flex-wrap items-center gap-2 text-[16px] font-bold text-tone">

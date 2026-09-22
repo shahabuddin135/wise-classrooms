@@ -29,7 +29,7 @@ const GROUPS: {
     id: "work",
     label: "Assignments",
     description: "Work you have been set",
-    tone: "tone-50",
+    tone: "tone-neutral",
     kind: "assignment",
     types: [
       { type: "new_assignment", label: "New work set", hint: "Your teacher adds an assignment to the class." },
@@ -41,7 +41,7 @@ const GROUPS: {
     id: "review",
     label: "Your work and feedback",
     description: "What happens after you hand in",
-    tone: "tone-85",
+    tone: "tone-neutral",
     kind: "quiz",
     types: [
       { type: "submission_approved", label: "Work approved", hint: "Your teacher accepted what you handed in." },
@@ -55,7 +55,7 @@ const GROUPS: {
     id: "classes",
     label: "Classes",
     description: "Your schedule",
-    tone: "tone-200",
+    tone: "tone-neutral",
     kind: "class",
     types: [
       { type: "class_scheduled", label: "A class was added", hint: "A new session appears on the timetable." },
@@ -67,7 +67,7 @@ const GROUPS: {
     id: "announcements",
     label: "Announcements",
     description: "Notices from your teacher",
-    tone: "tone-5",
+    tone: "tone-neutral",
     kind: "announcement",
     types: [
       { type: "new_announcement", label: "New announcement", hint: "Your teacher posts a notice to the whole class." },
@@ -78,7 +78,7 @@ const GROUPS: {
     id: "people",
     label: "Your classrooms",
     description: "Invitations and roles",
-    tone: "tone-230",
+    tone: "tone-neutral",
     kind: "member",
     types: [
       { type: "invited", label: "You were invited", hint: "Someone invited you to join a classroom." },
@@ -134,7 +134,7 @@ export function EmailPrefsForm({ initial }: { initial: EmailPrefs }) {
 
   return (
     <div className="space-y-4">
-      <div className="tone-200 flex items-start justify-between gap-4 rounded-lg border border-tone-line bg-tone-soft/60 p-4">
+      <div className="tone-brand flex items-start justify-between gap-4 rounded-lg border border-tone-line bg-tone-soft/60 p-4">
         <div className="min-w-0">
           <p className="text-[14px] font-semibold">Email me about my classrooms</p>
           <p className="mt-0.5 text-[13px] text-muted-foreground">

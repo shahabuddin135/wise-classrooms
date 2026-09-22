@@ -8,8 +8,6 @@ import { publicAssetUrl } from "@/lib/storage-url";
 import { portalHref } from "@/lib/portal-nav";
 import { Button } from "@/components/ui/button";
 import { ToneBadge } from "@/components/ui/tone";
-import { personTone } from "@/lib/ui/tones";
-import { cn } from "@/lib/utils";
 import { UserCog } from "@/components/icons";
 import { PageHeader, Panel, EmptyState } from "@/components/shell/page-header";
 import { PortalMark } from "@/components/shell/portal-sidebar";
@@ -32,7 +30,7 @@ export default async function ClassroomsPage() {
       <PageHeader
         crumbs={[]}
         icon={GraduationCap}
-        tone="tone-259"
+        tone="tone-brand"
         title="Classrooms"
         description="Every class you teach or take."
         actions={
@@ -48,14 +46,14 @@ export default async function ClassroomsPage() {
         <div className="min-w-0 lg:col-span-2">
           <Panel
             title={`${mine.length} classroom${mine.length === 1 ? "" : "s"}`}
-            tone="tone-259"
+            tone="tone-brand"
             icon={GraduationCap}
             bodyClassName="p-0"
           >
             {mine.length === 0 ? (
               <EmptyState
                 icon={<GraduationCap />}
-                tone="tone-259"
+                tone="tone-brand"
                 title="No classrooms yet"
                 description="Open the link your teacher shared to join a class, or create your own."
               />
@@ -64,7 +62,7 @@ export default async function ClassroomsPage() {
                 {mine.map(({ portal, role }) => (
                   <li
                     key={portal.id}
-                    className={cn(personTone(portal.slug), "relative border-l-[3px] border-l-tone-fill transition-colors hover:bg-tone-soft/50")}
+                    className="tone-brand relative transition-colors hover:bg-muted/60"
                   >
                     <div className="flex items-center gap-3 px-4 py-3">
                       <PortalMark
@@ -89,13 +87,13 @@ export default async function ClassroomsPage() {
                         </p>
                       </div>
                       <ToneBadge
-                        tone={role === "student" ? "tone-230" : "tone-285"}
+                        tone={role === "student" ? "tone-neutral" : "tone-brand"}
                         icon={role === "student" ? GraduationCap : UserCog}
                         solid={role === "owner"}
                       >
                         {role === "admin" ? "Co-teacher" : role === "owner" ? "Owner" : "Student"}
                       </ToneBadge>
-                      <ChevronRight className="size-4 shrink-0 text-tone" aria-hidden />
+                      <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />
                     </div>
                   </li>
                 ))}

@@ -33,7 +33,11 @@ export const assignmentCreateSchema = z.object({
   /** The class this belongs to; null = portal-wide. The DB rejects another portal's class. */
   class_session_id: uuid.nullable().optional(),
 });
-export const assignmentUpdateSchema = assignmentCreateSchema.partial();
+/** An update may also clear a date: null means "no due date" (the column is nullable). */
+export const assignmentUpdateSchema = assignmentCreateSchema.partial().extend({
+  due_at: z.string().datetime().nullable().optional(),
+  early_deadline_at: z.string().datetime().nullable().optional(),
+});
 
 export const attachmentCreateSchema = z
   .object({
@@ -78,8 +82,10 @@ export const submitSchema = z
       )
       .max(10)
       .optional(),
+    /** Files from the student's latest version to carry into this one. */
+    keep_file_ids: z.array(uuid).max(10).optional(),
   })
-  .refine((v) => !!v.text || !!v.url || (v.files?.length ?? 0) > 0, {
+  .refine((v) => !!v.text || !!v.url || (v.files?.length ?? 0) > 0 || (v.keep_file_ids?.length ?? 0) > 0, {
     message: "Add a response before submitting.",
     path: ["text"],
   });

@@ -90,18 +90,18 @@
   --sidebar-ring: hsl(214 82% 51%);
 
   /*
-   * Tones: one hue per kind of thing, so a colour means the same thing on every
-   * page. Assignments are orange in the sidebar, in a list, in search and in a
-   * notification. `tone-{hue}` on an element sets the hue for everything inside
-   * it; the lightness and chroma below turn that hue into a text colour, a soft
-   * surface, a hairline and a solid fill.
+   * Tones are roles, not hues: brand, neutral, success, warning, danger and
+   * gold (see the tone-* utilities below and src/lib/ui/tones.ts). A role on an
+   * element sets a hue and a strength for everything inside it; the lightness
+   * values here turn that into a text colour, a soft surface, a hairline and a
+   * solid fill.
    *
    * OKLCH rather than HSL because its lightness is perceptual: at one L value,
-   * orange, green and blue text all clear the same contrast, where in HSL a
+   * amber, green and blue text all clear the same contrast, where in HSL a
    * green at 40% is unreadable and a purple at 40% is nearly black.
    */
-  --tone-h: 259;
-  --tone-c: 0.14;
+  --tone-h: 258;
+  --tone-c: 0.15;
   --tone-text-l: 0.5;
   --tone-soft-l: 0.965;
   --tone-soft-c: 0.028;
@@ -288,22 +288,70 @@
 }
 
 /*
- * `tone-50` sets the hue to 50 (orange) for this element and everything in it.
- * The derived colours are re-declared here, not just the hue, because a custom
- * property's var() is resolved where it is declared: declaring them on :root
- * alone would freeze them at the root's hue.
+ * The palette. Greys carry the interface; the brand blue marks where you are
+ * and what you can act on; green, amber and red appear only when they mean
+ * done, needs attention, or wrong/late; gold is for XP and rank and nothing
+ * else. Kinds of things (a class, an assignment) are told apart by their icon
+ * and label, not by colour. The same rule as IBM Carbon, GitHub Primer and
+ * Atlassian: colour that is everywhere stops meaning anything.
+ *
+ * The derived colours are re-declared in each role, not just the hue, because
+ * a custom property's var() is resolved where it is declared: declaring them on
+ * :root alone would freeze them at the root's hue.
  */
-@utility tone-* {
-  --tone-h: --value(integer);
+@utility tone-brand {
+  --tone-h: 258;
+  --tone-c: 0.15;
   --tone: oklch(var(--tone-text-l) var(--tone-c) var(--tone-h));
   --tone-soft: oklch(var(--tone-soft-l) var(--tone-soft-c) var(--tone-h));
   --tone-line: oklch(var(--tone-line-l) calc(var(--tone-c) * 0.55) var(--tone-h));
   --tone-fill: oklch(var(--tone-fill-l) var(--tone-c) var(--tone-h));
 }
 
-/* A quiet tone for admin areas: same hue, almost no colour. Pair with tone-*. */
-@utility tone-quiet {
-  --tone-c: 0.025;
+@utility tone-neutral {
+  --tone-h: 258;
+  --tone-c: 0.018;
+  --tone-soft-c: 0.006;
+  --tone: oklch(var(--tone-text-l) var(--tone-c) var(--tone-h));
+  --tone-soft: oklch(var(--tone-soft-l) var(--tone-soft-c) var(--tone-h));
+  --tone-line: oklch(var(--tone-line-l) calc(var(--tone-c) * 0.55) var(--tone-h));
+  --tone-fill: oklch(var(--tone-fill-l) var(--tone-c) var(--tone-h));
+}
+
+@utility tone-success {
+  --tone-h: 150;
+  --tone-c: 0.13;
+  --tone: oklch(var(--tone-text-l) var(--tone-c) var(--tone-h));
+  --tone-soft: oklch(var(--tone-soft-l) var(--tone-soft-c) var(--tone-h));
+  --tone-line: oklch(var(--tone-line-l) calc(var(--tone-c) * 0.55) var(--tone-h));
+  --tone-fill: oklch(var(--tone-fill-l) var(--tone-c) var(--tone-h));
+}
+
+@utility tone-warning {
+  --tone-h: 65;
+  --tone-c: 0.13;
+  --tone: oklch(var(--tone-text-l) var(--tone-c) var(--tone-h));
+  --tone-soft: oklch(var(--tone-soft-l) var(--tone-soft-c) var(--tone-h));
+  --tone-line: oklch(var(--tone-line-l) calc(var(--tone-c) * 0.55) var(--tone-h));
+  --tone-fill: oklch(var(--tone-fill-l) var(--tone-c) var(--tone-h));
+}
+
+@utility tone-danger {
+  --tone-h: 27;
+  --tone-c: 0.17;
+  --tone: oklch(var(--tone-text-l) var(--tone-c) var(--tone-h));
+  --tone-soft: oklch(var(--tone-soft-l) var(--tone-soft-c) var(--tone-h));
+  --tone-line: oklch(var(--tone-line-l) calc(var(--tone-c) * 0.55) var(--tone-h));
+  --tone-fill: oklch(var(--tone-fill-l) var(--tone-c) var(--tone-h));
+}
+
+@utility tone-gold {
+  --tone-h: 85;
+  --tone-c: 0.13;
+  --tone: oklch(var(--tone-text-l) var(--tone-c) var(--tone-h));
+  --tone-soft: oklch(var(--tone-soft-l) var(--tone-soft-c) var(--tone-h));
+  --tone-line: oklch(var(--tone-line-l) calc(var(--tone-c) * 0.55) var(--tone-h));
+  --tone-fill: oklch(var(--tone-fill-l) var(--tone-c) var(--tone-h));
 }
 
 /* Numbers that don't jitter as they change — countdowns, XP, counts. */

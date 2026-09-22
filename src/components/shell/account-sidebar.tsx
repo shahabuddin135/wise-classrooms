@@ -32,15 +32,15 @@ import { NAV_TONE_CLASSES, personTone } from "@/lib/ui/tones";
 type NavItem = { href: string; label: string; Icon: AppIcon; tone: string; exact?: boolean };
 
 const WORKSPACE: NavItem[] = [
-  { href: "/me", label: "Classrooms", Icon: LayoutGrid, tone: "tone-259", exact: true },
-  { href: "/portals/new", label: "Create a classroom", Icon: Plus, tone: "tone-150", exact: true },
+  { href: "/me", label: "Classrooms", Icon: LayoutGrid, tone: "tone-brand", exact: true },
+  { href: "/portals/new", label: "Create a classroom", Icon: Plus, tone: "tone-brand", exact: true },
 ];
 
 const ACCOUNT: NavItem[] = [
-  { href: "/settings/profile", label: "Profile", Icon: User, tone: "tone-230" },
-  { href: "/settings/appearance", label: "Appearance", Icon: Palette, tone: "tone-320" },
-  { href: "/settings/notifications", label: "Notifications", Icon: Bell, tone: "tone-50" },
-  { href: "/settings/account", label: "Account & security", Icon: ShieldCheck, tone: "tone-165" },
+  { href: "/settings/profile", label: "Profile", Icon: User, tone: "tone-brand" },
+  { href: "/settings/appearance", label: "Appearance", Icon: Palette, tone: "tone-brand" },
+  { href: "/settings/notifications", label: "Notifications", Icon: Bell, tone: "tone-brand" },
+  { href: "/settings/account", label: "Account & security", Icon: ShieldCheck, tone: "tone-brand" },
 ];
 
 /**
@@ -121,7 +121,7 @@ export function AccountSidebar({ myPortals, isDeveloper }: { myPortals: SidebarP
 
         {group("Account", ACCOUNT)}
 
-        {isDeveloper ? group("Platform", [{ href: "/developer", label: "Developer console", Icon: Terminal, tone: "tone-285" }]) : null}
+        {isDeveloper ? group("Platform", [{ href: "/developer", label: "Developer console", Icon: Terminal, tone: "tone-brand" }]) : null}
       </SidebarContent>
       <SidebarRail />
     </Sidebar>

@@ -1,42 +1,51 @@
 import { describe, expect, it } from "vitest";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { highlight } from "./highlight";
-import { KIND_TONE, SECTION_TONE, WORLD_TONES, personTone, worldTone } from "./tones";
+import { KIND_TONE, SECTION_TONE, TONE, personTone, worldTone } from "./tones";
+
+const ROLES = Object.values(TONE) as string[];
+
+/** Every source file under src, for checks that must hold app-wide. */
+function sourceFiles(dir: string): string[] {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+    const p = join(dir, e.name);
+    if (e.isDirectory()) return sourceFiles(p);
+    return /.(tsx?|css)$/.test(e.name) && !/.test./.test(e.name) ? [p] : [];
+  });
+}
 
 describe("tones", () => {
-  it("gives every section and kind a tone class Tailwind can see", () => {
-    for (const tone of [...Object.values(SECTION_TONE), ...Object.values(KIND_TONE), ...WORLD_TONES]) {
-      expect(tone).toMatch(/^tone-\d+( tone-quiet)?$/);
+  it("has six roles, each defined in globals.css", () => {
+    expect(ROLES).toEqual(["tone-brand", "tone-neutral", "tone-success", "tone-warning", "tone-danger", "tone-gold"]);
+    const css = readFileSync(join(__dirname, "../../app/globals.css"), "utf8");
+    for (const role of ROLES) expect(css).toContain(`@utility ${role} {`);
+  });
+
+  it("gives every section and kind one of the roles", () => {
+    for (const tone of [...Object.values(SECTION_TONE), ...Object.values(KIND_TONE)]) expect(ROLES).toContain(tone);
+  });
+
+  it("keeps kinds neutral: only XP has a colour of its own", () => {
+    const coloured = Object.entries(KIND_TONE).filter(([, t]) => t !== TONE.neutral);
+    expect(coloured).toEqual([["xp", TONE.gold]]);
+  });
+
+  it("no longer paints each world or person a different hue", () => {
+    expect(new Set([1, 2, 3, 10, 11].map(worldTone))).toEqual(new Set([TONE.brand]));
+    expect(new Set(["ayesha", "bilal", "sana"].map(personTone))).toEqual(new Set([TONE.neutral]));
+  });
+
+  it("uses no tone outside the palette anywhere in the app", () => {
+    // A bare tone class (not bg-tone-soft or --tone-h) must be one of the roles.
+    const stray: string[] = [];
+    for (const file of sourceFiles(join(__dirname, "../.."))) {
+      const text = readFileSync(file, "utf8");
+      for (const m of text.matchAll(/(?<![w-])tone-([a-z0-9]+)(?![w-])/g)) {
+        if (!ROLES.includes(m[0])) stray.push(`${file.split(/[\/]src[\/]/)[1]}: ${m[0]}`);
+      }
     }
-  });
-
-  it("keeps the sections apart: no two share a hue", () => {
-    const hues = Object.values(SECTION_TONE).map((t) => t.split(" ")[0]);
-    // Settings is the brand hue made quiet, so it may share with the overview.
-    expect(new Set(hues).size).toBeGreaterThanOrEqual(hues.length - 1);
-  });
-
-  it("gives each of the ten worlds its own hue", () => {
-    expect(new Set(WORLD_TONES).size).toBe(10);
-    expect(worldTone(1)).toBe(WORLD_TONES[0]);
-    expect(worldTone(10)).toBe(WORLD_TONES[9]);
-    expect(worldTone(11)).toBe(WORLD_TONES[0]);
-    expect(worldTone(0)).toBe(WORLD_TONES[0]);
-  });
-
-  it("gives a person the same colour every time", () => {
-    expect(personTone("ayesha")).toBe(personTone("ayesha"));
-    const spread = new Set(["a", "b", "c", "d", "e", "f", "g", "h", "i", "j"].map(personTone));
-    expect(spread.size).toBeGreaterThan(3);
-  });
-
-  it("writes every tone class somewhere Tailwind scans, not built from a template", () => {
-    // Tailwind only generates classes it finds written out in source files.
-    const source = readFileSync(join(__dirname, "tones.ts"), "utf8");
-    for (const tone of [...WORLD_TONES, ...Object.values(KIND_TONE)]) {
-      for (const cls of tone.split(" ")) expect(source.includes(`"${cls}`) || source.includes(`${cls}"`)).toBe(true);
-    }
+    expect(stray).toEqual([]);
   });
 });
 

@@ -26,12 +26,12 @@ type Filter = "pending" | "reviewed" | "all";
  * Work waiting for review is the loudest, since it is what this page is for.
  */
 const STATUS_META: Record<SubmissionStatus, { label: string; tone: string; solid: boolean }> = {
-  draft: { label: "Draft", tone: "tone-259 tone-quiet", solid: false },
-  submitted: { label: "To review", tone: "tone-50", solid: true },
-  under_review: { label: "In review", tone: "tone-50", solid: false },
-  needs_changes: { label: "Changes requested", tone: "tone-70", solid: false },
-  approved: { label: "Approved", tone: "tone-150", solid: false },
-  rejected: { label: "Not accepted", tone: "tone-29", solid: false },
+  draft: { label: "Draft", tone: "tone-neutral", solid: false },
+  submitted: { label: "To review", tone: "tone-brand", solid: true },
+  under_review: { label: "In review", tone: "tone-brand", solid: false },
+  needs_changes: { label: "Changes requested", tone: "tone-warning", solid: false },
+  approved: { label: "Approved", tone: "tone-success", solid: false },
+  rejected: { label: "Not accepted", tone: "tone-danger", solid: false },
 };
 
 const DECIDED_META: Record<string, { label: string; Icon: typeof CheckCircle2; className: string }> = {

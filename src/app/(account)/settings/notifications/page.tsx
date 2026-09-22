@@ -18,13 +18,13 @@ export default async function NotificationSettingsPage() {
         title="Notifications"
         description="Everything shows up in the bell. Choose what is worth an email as well."
         icon={Bell}
-        tone="tone-50"
+        tone="tone-brand"
       />
 
       <Panel
         title="Email notifications"
         description="Sent to the address you signed in with"
-        tone="tone-50"
+        tone="tone-brand"
         icon={Mail}
       >
         {configured ? null : (

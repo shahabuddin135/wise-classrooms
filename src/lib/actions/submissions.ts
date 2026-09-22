@@ -128,6 +128,65 @@ async function verifySubmissionFiles(
   return verified;
 }
 
+/**
+ * Files a student keeps from their latest version when they resubmit, so adding
+ * one screenshot doesn't drop the others. Only files of the caller's own current
+ * version qualify; each was inspected when it was first submitted, so here we
+ * check its key, that the assignment still takes its kind and that it still
+ * exists. A refusal never deletes it: the earlier version still points at it.
+ */
+async function keptSubmissionFiles(
+  admin: Admin,
+  ids: string[],
+  ctx: { portalId: string; studentId: string; assignmentId: string; config: SubmissionConfig }
+): Promise<SubmitFile[]> {
+  const wanted = Array.from(new Set(ids));
+  if (wanted.length === 0) return [];
+  if (!ctx.config.types.includes("file")) throw new AppError("VALIDATION_ERROR", "This assignment doesn't take files any more. Remove them and submit again.");
+  const gone =() => new AppError("CONFLICT", "Your last version changed. Reload the page and try again.");
+
+  const { data: submission } = await admin
+    .from("submissions")
+    .select("id, current_version")
+    .eq("assignment_id", ctx.assignmentId)
+    .eq("student_id", ctx.studentId)
+    .maybeSingle<{ id: string; current_version: number }>();
+  if (!submission) throw gone();
+  const { data: version } = await admin
+    .from("submission_versions")
+    .select("id")
+    .eq("submission_id", submission.id)
+    .eq("version_number", submission.current_version)
+    .maybeSingle<{ id: string }>();
+  if (!version) throw gone();
+  const { data: rows } = await admin
+    .from("submission_files")
+    .select("id, storage_path, original_name, size_bytes")
+    .eq("submission_version_id", version.id)
+    .in("id", wanted)
+    .returns<{ id: string; storage_path: string; original_name: string; size_bytes: number }[]>();
+  if ((rows ?? []).length !== wanted.length) throw gone();
+
+  const allowed = effectiveExts(ctx.config.allowed_ext);
+  const bucket = admin.storage.from(PRIVATE_BUCKET);
+  const kept: SubmitFile[] = [];
+  for (const id of wanted) {
+    const row = rows!.find((r) => r.id === id)!;
+    if (!isOwnSubmissionPath(row.storage_path, ctx.portalId, ctx.studentId, ctx.assignmentId)) {
+      throw new AppError("FORBIDDEN", "One of those files can't be attached to this submission.");
+    }
+    const ext = extOf(row.storage_path);
+    const kind = kindForExt(ext);
+    if (!kind || !allowed.includes(ext)) {
+      throw new AppError("VALIDATION_ERROR", `“${row.original_name}” is a .${ext} file, which this assignment no longer takes. Remove it and submit again.`);
+    }
+    const { data: info, error } = await bucket.info(row.storage_path);
+    if (error || !info) throw new AppError("VALIDATION_ERROR", `“${row.original_name}” is no longer stored. Remove it and attach it again.`);
+    kept.push({ storage_path: row.storage_path, original_name: row.original_name, mime_type: kind.mime(ext), size_bytes: row.size_bytes });
+  }
+  return kept;
+}
+
 /** SUB-07 — Validate files against the assignment config + mint signed upload URLs. */
 export async function requestUploadTargetsAction(
   input: unknown
@@ -192,19 +251,28 @@ export async function submitAssignmentAction(input: unknown): Promise<ActionResu
     const supabase = await createClient();
 
     let files: SubmitFile[] | null = null;
-    if (data.files?.length) {
+    if (data.files?.length || data.keep_file_ids?.length) {
       const { data: assignment } = await supabase
         .from("assignments")
         .select("portal_id, submission_config")
         .eq("id", data.assignment_id)
         .maybeSingle<{ portal_id: string; submission_config: SubmissionConfig }>();
       if (!assignment) throw new AppError("NOT_FOUND", "Assignment not found.");
-      files = await verifySubmissionFiles(createAdminClient(), data.files, {
+      const fileCtx = {
         portalId: assignment.portal_id,
         studentId: user.id,
         assignmentId: data.assignment_id,
         config: assignment.submission_config,
-      });
+      };
+      const keepCount = new Set(data.keep_file_ids ?? []).size;
+      const max = assignment.submission_config.max_files;
+      if (keepCount + (data.files?.length ?? 0) > max) {
+        throw new AppError("VALIDATION_ERROR", `You can attach at most ${max} file(s).`);
+      }
+      const admin = createAdminClient();
+      const kept = await keptSubmissionFiles(admin, data.keep_file_ids ?? [], fileCtx);
+      const fresh = data.files?.length ? await verifySubmissionFiles(admin, data.files, fileCtx) : [];
+      files = [...kept, ...fresh];
     }
 
     const { data: submission, error } = await supabase.rpc("submit_assignment", {

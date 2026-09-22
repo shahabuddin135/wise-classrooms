@@ -83,7 +83,7 @@ export default async function PortalLayout({ children, params }: Props) {
                   asChild
                   variant="ghost"
                   size="sm"
-                  className="tone-300 shrink-0 gap-1.5 bg-tone-soft font-semibold text-tone hover:bg-tone-soft hover:text-tone hover:ring-1 hover:ring-tone-line"
+                  className="tone-brand shrink-0 gap-1.5 bg-tone-soft font-semibold text-tone hover:bg-tone-soft hover:text-tone hover:ring-1 hover:ring-tone-line"
                 >
                   <Link href={`/p/${slug}/agent`} data-tour="assistant">
                     <Assistant aria-hidden />

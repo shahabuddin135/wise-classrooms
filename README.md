@@ -160,6 +160,79 @@ question in `src/lib/assistant/tools.ts`: the list tools already return every
 item's title, date and link, so walking a 24-class term one class at a time is
 only ever a model going in circles.
 
+### Teachers: changing the classroom from the chat
+
+A teacher can ask the agent to change things: "make a draft assignment on loops
+due Friday 9pm", "move Thursday's class to Friday, the lab is booked", "no
+classes next week, it's Eid", "add this YouTube video to class 5". **The agent
+never changes anything itself.** It drafts the change, and the teacher sees a
+card with exactly what will happen, including who gets notified or emailed.
+Only the teacher's **Approve** runs it, through the same server action the
+page's own button uses, so every rule, audit row and notification is the one the
+app already has.
+
+| Tool | What it can do |
+|---|---|
+| `propose_assignment` | create, edit, publish, unpublish, close, reopen, archive, add or remove a link; delete only when nobody has handed in (otherwise it offers archive) |
+| `propose_due_dates` | move up to 20 due dates at once, keeping each one's time of day |
+| `propose_class` | schedule, edit, move (needs a reason students see), cancel, restore, delete (work stays) |
+| `propose_classes_bulk` | cancel, restore or shift up to 20 classes with one reason |
+| `propose_series` | create, change or end a weekly series |
+| `propose_move_to_class` | put work, links and media into a class, or back on the whole classroom |
+| `propose_announcement` | draft, edit, publish, pin, archive, delete |
+| `propose_resource` / `propose_media` | links, videos (YouTube, Vimeo, Loom, Drive and similar), image links |
+| `propose_course_module` / `propose_lesson` | modules and their classes, the course intro, lesson text, show or hide a quiz |
+
+It never grades or gives feedback, touches XP or badges, manages members,
+changes classroom settings, uploads files or messages students. Students get
+none of these tools; their agent is never told they exist.
+
+A card is signed on the server (HMAC, key from `AGENT_ACTIONS_SECRET` or derived
+from the Supabase secret), works once, and expires after 15 minutes. Approve
+checks the signature, that it is the same teacher, that they are still a
+teacher there, and spends the card's id atomically, refusing if it can't be sure.
+Every decision is written to `audit_logs` as `agent.<tool>`. No migration is
+needed.
+
+**Known limit:** changing a weekly series that has an upcoming moved,
+cancelled or hand-edited class is refused. The scheduler would shift every
+later class by a week; see `known_issue` in
+`backend_specs/contract/agent_tools_schedule.md`.
+
+### Students: studying with the agent
+
+Students can ask what to work on next, have a lesson explained (or in Urdu), see
+their own feedback, and find class materials. After taking a lesson quiz they
+can ask why they missed questions; before it, the agent will not give answers.
+
+### Tokens and caching
+
+Every step re-sends the tool definitions and the system prompt, so they are
+kept byte-identical for everyone in a role and cached by the provider. The
+classroom, date and recent approvals ride in a small block on the latest
+message instead. A student's prefix is about 2,300 tokens and a teacher's about
+4,600; `src/lib/assistant/budget.test.ts` fails if either passes 2,600 or 5,000.
+Each answer logs `[assistant] role steps in cached out` to the server console.
+
+On Groq's free tier the daily allowance is 200,000 tokens for the whole
+deployment, roughly 20 to 40 questions a day. Past that, people see "The
+assistant has used up today's allowance".
+
+### Testing the agent
+
+```bash
+pnpm e2e:agent -- --standin     # all checks, scripted stand-in model, no tokens spent
+pnpm e2e:agent -- --standin 4 5 # only tasks 4 and 5
+pnpm e2e:agent                  # tasks 1-3 against the real model (spends tokens)
+pnpm e2e:agent -- --sweep       # remove anything an interrupted run left behind
+```
+
+`--standin` starts a second dev server on port 3100 with its own `.next-e2e`
+folder, so it never touches the one you are using, and points it at a local
+stand-in for the model. Every run uses throwaway `@example.com` accounts with
+email turned off, in throwaway classrooms that are deleted afterwards. A run
+that is killed is cleaned up by the next one.
+
 ## The curriculum
 
 `content/curriculum/*.md` holds the course itself: one file per module, with a
