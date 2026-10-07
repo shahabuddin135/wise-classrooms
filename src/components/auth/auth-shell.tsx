@@ -45,6 +45,17 @@ export function FieldError({ id, messages }: { id: string; messages?: string[] }
   );
 }
 
+/** "or" rule between a provider button and the email form. */
+export function AuthDivider() {
+  return (
+    <div className="my-5 flex items-center gap-3 text-xs text-muted-foreground">
+      <span className="h-px flex-1 bg-border" aria-hidden />
+      or
+      <span className="h-px flex-1 bg-border" aria-hidden />
+    </div>
+  );
+}
+
 /** General (non-field) form error banner. */
 export function FormError({ message }: { message?: string | null }) {
   if (!message) return null;

@@ -1,6 +1,6 @@
 "use server";
 
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 import { publicEnv } from "@/lib/env";
 import { safeInternalPath } from "@/lib/safe-redirect";
@@ -17,10 +17,12 @@ import {
 } from "@/lib/validation";
 import {
   requireUser,
-  REAUTH_COOKIE,
+  hasRecentReauth,
+  markReauthenticated,
   REAUTH_WINDOW_MINUTES,
 } from "@/lib/auth/permissions";
-import { NEXT_COOKIE } from "@/lib/auth/cookies";
+import { NEXT_COOKIE, REAUTH_PENDING_COOKIE } from "@/lib/auth/cookies";
+import { getAuthProviders } from "@/lib/auth/providers";
 import { rateLimitByIp, enforceRateLimit } from "@/lib/rate-limit";
 
 const secureCookie = process.env.NODE_ENV === "production";
@@ -45,7 +47,7 @@ function confirmationRedirect(next?: string): { url: string; next: string } {
   };
 }
 
-async function rememberConfirmationNext(next: string): Promise<void> {
+async function rememberNext(next: string): Promise<void> {
   const store = await cookies();
   if (next === "/") {
     store.delete(NEXT_COOKIE);
@@ -122,7 +124,7 @@ export async function signupAction(
       throw new AppError("VALIDATION_ERROR", "Could not create your account. Please try again.");
     }
     const requiresEmailConfirmation = !authData.session;
-    await rememberConfirmationNext(
+    await rememberNext(
       requiresEmailConfirmation ? confirmation.next : "/"
     );
     return { requiresEmailConfirmation };
@@ -168,7 +170,7 @@ export async function resendVerificationAction(
         "We couldn't send the verification email. Please try again shortly."
       );
     }
-    await rememberConfirmationNext(confirmation.next);
+    await rememberNext(confirmation.next);
   });
 }
 
@@ -237,15 +239,7 @@ export async function reauthAction(input: unknown): Promise<ActionResult> {
       password: data.password,
     });
     if (error) throw new AppError("UNAUTHENTICATED", "That password is incorrect.");
-
-    const store = await cookies();
-    store.set(REAUTH_COOKIE, new Date().toISOString(), {
-      httpOnly: true,
-      sameSite: "lax",
-      secure: secureCookie,
-      path: "/",
-      maxAge: REAUTH_WINDOW_MINUTES * 60,
-    });
+    await markReauthenticated();
   });
 }
 
@@ -269,17 +263,94 @@ export async function updateProfileAction(input: unknown): Promise<ActionResult>
   });
 }
 
-/** AUTH-11 — Begin Google OAuth; returns the URL to redirect the browser to. */
-export async function googleSignInAction(): Promise<ActionResult<{ url: string }>> {
+/**
+ * Build the Google URL to send the browser to. signInWithOAuth also sets the
+ * PKCE verifier cookie that /auth/callback needs, on the host the browser is on
+ * now, so Google has to bring the user back to that same host (another local
+ * port, a preview deployment), not to the configured site URL. Next.js rejects
+ * a Server Action whose Origin differs from its Host, so the Origin is ours.
+ *
+ * `next` rides in NEXT_COOKIE rather than on the callback URL, which keeps the
+ * callback exactly the address allowlisted in Supabase's Redirect URLs.
+ */
+async function startGoogleOAuth(queryParams?: Record<string, string>): Promise<string> {
+  if (!(await getAuthProviders()).google) {
+    throw new AppError("NOT_FOUND", "Google sign-in isn't switched on for this site.");
+  }
+  const origin = (await headers()).get("origin");
+  const base = origin && /^https?:\/\//.test(origin) ? origin : publicEnv.siteUrl;
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.auth.signInWithOAuth({
+    provider: "google",
+    options: { redirectTo: `${base}/auth/callback`, queryParams },
+  });
+  if (error || !data?.url) {
+    throw new AppError("SERVER_ERROR", "Google sign-in is not available right now.");
+  }
+  return data.url;
+}
+
+/**
+ * AUTH-11 — Begin Google sign-in; returns the URL to redirect the browser to.
+ * A first Google sign-in creates the account and its profile (handle_new_user);
+ * an existing account with the same verified email is linked by Supabase.
+ */
+export async function googleSignInAction(next?: string): Promise<ActionResult<{ url: string }>> {
   return actionGuard(async () => {
-    const supabase = await createClient();
-    const { data, error } = await supabase.auth.signInWithOAuth({
-      provider: "google",
-      options: { redirectTo: `${publicEnv.siteUrl}/auth/callback` },
+    const url = await startGoogleOAuth();
+    // A plain sign-in is never a reauth, even if one was abandoned midway.
+    (await cookies()).delete(REAUTH_PENDING_COOKIE);
+    await rememberNext(safeInternalPath(next, "/me"));
+    return { url };
+  });
+}
+
+/**
+ * AUTH-08 for accounts that sign in with Google and may have no password to
+ * type. Sends the user through Google again, asking which account rather than
+ * passing straight through; /auth/callback opens the reauth window only if the
+ * account that comes back is this same user. `next` is the page to return to.
+ */
+export async function googleReauthAction(next?: string): Promise<ActionResult<{ url: string }>> {
+  return actionGuard(async () => {
+    const user = await requireUser();
+    const url = await startGoogleOAuth({
+      prompt: "select_account",
+      ...(user.email ? { login_hint: user.email } : {}),
     });
-    if (error || !data?.url) {
-      throw new AppError("SERVER_ERROR", "Google sign-in is not available right now.");
-    }
-    return { url: data.url };
+    (await cookies()).set(REAUTH_PENDING_COOKIE, user.id, {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: secureCookie,
+      path: "/",
+      maxAge: REAUTH_WINDOW_MINUTES * 60,
+    });
+    await rememberNext(safeInternalPath(next, "/me"));
+    return { url };
+  });
+}
+
+export type ReauthOptions = { fresh: boolean; password: boolean; google: boolean };
+
+/**
+ * How the reauth dialog can confirm the current user: their password, Google
+ * when their account is linked to it, or not at all because they already
+ * confirmed inside the window. That last case is how a Google confirmation
+ * finishes: it leaves the page and comes back, the user repeats the action,
+ * and this time it goes straight through.
+ */
+export async function reauthOptionsAction(): Promise<ActionResult<ReauthOptions>> {
+  return actionGuard(async () => {
+    const user = await requireUser();
+    const { provider, providers } = user.app_metadata;
+    const linked: string[] = providers ?? (provider ? [provider] : []);
+    const google = linked.includes("google") && (await getAuthProviders()).google;
+    return {
+      fresh: await hasRecentReauth(),
+      // Offer the password form whenever Google can't stand in for it.
+      password: linked.includes("email") || !google,
+      google,
+    };
   });
 }

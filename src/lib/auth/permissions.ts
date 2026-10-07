@@ -76,15 +76,32 @@ export async function requireRole(
   return role;
 }
 
-/** Require a recently-authenticated session for high-risk owner actions. */
-export async function requireRecentReauth(): Promise<void> {
+/** Whether this browser re-authenticated within the reauth window. */
+export async function hasRecentReauth(): Promise<boolean> {
   const store = await cookies();
   const stamp = store.get(REAUTH_COOKIE)?.value;
   const at = stamp ? Date.parse(stamp) : NaN;
-  const fresh =
+  return (
     Number.isFinite(at) &&
-    Date.now() - at <= REAUTH_WINDOW_MINUTES * 60_000;
-  if (!fresh) {
+    Date.now() - at <= REAUTH_WINDOW_MINUTES * 60_000
+  );
+}
+
+/** Require a recently-authenticated session for high-risk owner actions. */
+export async function requireRecentReauth(): Promise<void> {
+  if (!(await hasRecentReauth())) {
     throw new AppError("REAUTH_REQUIRED", "Please confirm your password to continue.");
   }
+}
+
+/** Open the reauth window for this browser (password or Google confirmed). */
+export async function markReauthenticated(): Promise<void> {
+  const store = await cookies();
+  store.set(REAUTH_COOKIE, new Date().toISOString(), {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    maxAge: REAUTH_WINDOW_MINUTES * 60,
+  });
 }
