@@ -2,8 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { safeInternalPath } from "@/lib/safe-redirect";
-import { AuthShell } from "@/components/auth/auth-shell";
+import { AuthDivider, AuthShell } from "@/components/auth/auth-shell";
+import { GoogleButton } from "@/components/auth/google-button";
 import { getUser } from "@/lib/auth/permissions";
+import { getAuthProviders } from "@/lib/auth/providers";
 import { SignupForm } from "./signup-form";
 
 export const metadata: Metadata = { title: "Create account" };
@@ -22,6 +24,7 @@ export default async function SignupPage({
   const safe = safeInternalPath(nextParam, "");
   const next = safe || undefined;
   const loginHref = next ? `/login?next=${encodeURIComponent(next)}` : "/login";
+  const { google } = await getAuthProviders();
   return (
     <AuthShell
       title="Create your account"
@@ -35,6 +38,12 @@ export default async function SignupPage({
         </>
       }
     >
+      {google ? (
+        <>
+          <GoogleButton next={next ?? "/me"} />
+          <AuthDivider />
+        </>
+      ) : null}
       <SignupForm next={next} />
       <p className="mt-4 text-center text-xs text-muted-foreground">
         By creating an account you agree to our{" "}

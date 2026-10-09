@@ -287,6 +287,11 @@ content:
       decision: "A new submission version starts from the latest one: its files carry over (keep_file_ids), each removable, and its text and link are prefilled. After submitting, the form offers 'Change or add files' without a reload. Picking past the file limit keeps what fits."
       by: "{DEV_LEAD}"
       rationale: "Students reported they couldn't submit multiple screenshots. Picking several at once worked, but a resubmission started empty and replaced every file, and the teacher's review shows the latest version only, so adding one screenshot hid the rest. Reusing the stored objects needs no migration; nothing deletes submission files."
+    - id: D42
+      date: 2026-10-07
+      decision: "Google sign-in (AUTH-11, BE-P1-06) is on whenever the Supabase project has the Google provider enabled, read from its public /auth/v1/settings (cached 5 min); no app env var. Sign-in and sign-up show 'Continue with Google'; `next` rides in the wp_next cookie through the round-trip. Google-only accounts reauthenticate (AUTH-08) through Google: /auth/callback opens the reauth window only if the same user comes back, and signs out any other account. The reauth dialog lets an action through when the window is already open. 0028 names new profiles from Google's full_name."
+      by: "{DEV_LEAD}"
+      rationale: "The provider is configured in the Supabase dashboard, so a second flag in the app could only drift from it and show a button that leads to an error page. Accounts created with Google have no password, so password-only reauth would have locked them out of deleting their account or transferring a class. A Google reauth leaves the page, so the action it interrupted can't resume by itself; skipping the dialog inside the window matches what the server already accepts."
 
   open_questions:
     - "OQ4 (owner) — P11 series planner: planSeriesUpdate pairs editable future classes with the new times in date order and does not reserve the slot of a moved, cancelled or hand-edited class, so a series edit then shifts every later class a week and adds a class in the freed slot. The Classes page is affected today. Fix: pair by series_slot against the old rule. Details in contract/agent_tools_schedule.md known_issue."

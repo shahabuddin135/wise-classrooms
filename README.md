@@ -41,7 +41,8 @@ secret key to the browser (it's only imported by `server-only` modules).
      filename order (0001 → the highest number present), or
    - **CLI**: `npx supabase login` → `npx supabase link --project-ref <ref>` → `npx supabase db push`
 3. In **Auth → Providers/Settings**, enable **Confirm email** (email verification
-   is required before joining a portal or submitting). Optionally configure Google.
+   is required before joining a portal or submitting). Optionally switch on
+   Google sign-in (see [Google sign-in](#google-sign-in-optional)).
 4. For real users, configure **Auth → Emails → SMTP Settings** with a custom SMTP
    provider. Supabase's built-in sender is for testing, only delivers to project
    team addresses, and is limited to two messages per hour.
@@ -64,6 +65,38 @@ hasn't been applied yet — it says what's missing instead of erroring:
 | `0025_course_catalogue` | The Course page: modules, outcomes and the Markdown outline importer |
 | `0026_course_lessons_quizzes` | Lessons students can read ahead, and quizzes that award XP once passed |
 | `0027_email_notifications` | Email for the notifications that can't wait, with per-type opt-outs and unsubscribe links |
+| `0028_oauth_profile_names` | Google sign-ins start with their real name instead of their email prefix |
+
+## Google sign-in (optional)
+
+"Continue with Google" appears on the sign-in and sign-up pages once Google is
+switched on in Supabase. The app asks Supabase whether it is, so there is no app
+env var to set, and with Google off the button and its endpoints simply aren't
+there.
+
+1. In [Google Cloud Console](https://console.cloud.google.com/) → **APIs &
+   Services**, set up the **OAuth consent screen** (External; app name, support
+   email). While it is in *Testing*, only the test users you list can sign in;
+   publish it to open sign-in to everyone.
+2. **Credentials → Create credentials → OAuth client ID → Web application.**
+   - Authorized JavaScript origins: `http://localhost:3000` and your deployed URL.
+   - Authorized redirect URIs: `https://<project-ref>.supabase.co/auth/v1/callback`
+     (Supabase shows this as the *Callback URL* in its Google provider panel).
+3. In Supabase → **Authentication → Sign In / Providers → Google**, switch it on
+   and paste the client ID and secret.
+4. In Supabase → **Authentication → URL Configuration → Redirect URLs**, add
+   `/auth/callback` for every address you sign in from that isn't the Site URL,
+   e.g. `http://localhost:3000/auth/callback`.
+5. Apply `0028_oauth_profile_names`.
+
+The button can take up to five minutes to appear (or disappear) after the
+switch, because the app caches the setting.
+
+Supabase links accounts that share a verified email address, so a Google user
+whose email already has an account is signed into that account. Accounts that
+only use Google have no password, so the "confirm it's you" step before deleting
+an account or transferring a class sends them through Google instead, and only
+accepts the same Google account.
 
 ## Email notifications (optional)
 
