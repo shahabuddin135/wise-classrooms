@@ -4,6 +4,7 @@
 # Node / Next.js (for the eventual implementation)
 node_modules/
 .next/
+.next-e2e
 out/
 build/
 dist/
