@@ -24,6 +24,10 @@ read_order:
   - contract/gamification_api.gamification_api
   - contract/audit_api.audit_api
   - contract/agent_tools_api.agent_tools_api
+  - contract/attendance_api.attendance_api
+  - contract/guest_api.guest_api
+  - contract/fees_api.fees_api
+  - contract/weekly_round_api.weekly_round_api
   - contract/agent_tools_work.agent_tools_work
   - contract/agent_tools_content.agent_tools_content
   - contract/agent_tools_course.agent_tools_course
@@ -75,6 +79,18 @@ content:
     - file: "contract/agent_tools_course.md"
       prefix: "AGT"
       summary: "propose_course_module, propose_lesson."
+    - file: "contract/attendance_api.md"
+      prefix: "ATT"
+      summary: "P17 attendance: student check-in window, the teacher's register, XP and streak rules."
+    - file: "contract/guest_api.md"
+      prefix: "GUEST"
+      summary: "P18 guests: start without an email, save the account in place, what guests may not do, purging stale guests."
+    - file: "contract/fees_api.md"
+      prefix: "FEE"
+      summary: "P19 fees: plan, per-student fee, billing a period, record/claim/decide payments, waive or cancel a due, receipts."
+    - file: "contract/weekly_round_api.md"
+      prefix: "WEEK"
+      summary: "P20 weekly round: save a sent/skipped note, family links (create, revoke), the public family report."
     - file: "contract/agent_tools_student.md"
       prefix: "STU"
       summary: "Student study reads: lessons, open work, own feedback, own quiz review, materials."

@@ -53,10 +53,10 @@ export function CreatePortalForm() {
     return (
       <div className="space-y-4">
         <div className="rounded-md border border-success/30 bg-success/5 p-4">
-          <p className="font-medium text-foreground">Your portal is ready.</p>
+          <p className="font-medium text-foreground">Your classroom is ready.</p>
           {created.classCode ? (
             <p className="mt-2 text-sm text-muted-foreground">
-              Class code (share this with students — it won&apos;t be shown again):{" "}
+              Class code. Share it with your students now, it won&apos;t be shown again:{" "}
               <span className="rounded bg-muted px-2 py-1 font-mono text-base font-semibold text-foreground">
                 {created.classCode}
               </span>
@@ -64,7 +64,7 @@ export function CreatePortalForm() {
           ) : null}
         </div>
         <Button asChild className="w-full">
-          <Link href={`/p/${created.slug}`}>Open portal</Link>
+          <Link href={`/p/${created.slug}`}>Open the classroom</Link>
         </Button>
       </div>
     );
@@ -75,11 +75,11 @@ export function CreatePortalForm() {
       <FormError message={formError} />
 
       <div>
-        <Label htmlFor="name">Portal name</Label>
+        <Label htmlFor="name">Classroom name</Label>
         <Input
           id="name"
           name="name"
-          placeholder="AI Summer Camp — Batch 4"
+          placeholder="AI Summer Camp, Batch 4"
           required
           onChange={(e) => setSlug((s) => (s ? s : slugify(e.target.value)))}
           aria-invalid={!!fieldErrors.name}
@@ -89,7 +89,7 @@ export function CreatePortalForm() {
       </div>
 
       <div>
-        <Label htmlFor="slug">Portal URL</Label>
+        <Label htmlFor="slug">Classroom link</Label>
         <div className="flex items-center gap-1">
           <span className="text-sm text-muted-foreground">/p/</span>
           <Input
@@ -147,7 +147,7 @@ export function CreatePortalForm() {
       </div>
 
       <Button type="submit" className="w-full" disabled={pending}>
-        {pending ? "Creating…" : "Create portal"}
+        {pending ? "Creating…" : "Create classroom"}
       </Button>
     </form>
   );

@@ -42,7 +42,9 @@ export const SECTION_TONE: Record<PortalSectionKey, Tone> = {
   resources: TONE.brand,
   media: TONE.brand,
   leaderboard: TONE.brand,
+  week: TONE.brand,
   members: TONE.brand,
+  fees: TONE.brand,
   settings: TONE.neutral,
 };
 

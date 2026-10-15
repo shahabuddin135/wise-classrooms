@@ -8,8 +8,9 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { publicEnv } from "@/lib/env";
 import { AppError, actionGuard, type ActionResult } from "@/lib/errors";
 import { parseInput, uuid } from "@/lib/validation";
-import { requireRole, requireVerified } from "@/lib/auth/permissions";
+import { isGuest, requireRole, requireParticipant } from "@/lib/auth/permissions";
 import { rateLimitByUser } from "@/lib/rate-limit";
+import { getInviteInfo } from "@/lib/data/invites";
 import { portalAction } from "./portal-action";
 
 const createInviteSchema = z.object({
@@ -29,7 +30,7 @@ export async function createInviteAction(
     if (data.role === "admin" && callerRole !== "owner") {
       throw new AppError("FORBIDDEN", "Only the owner can invite co-teachers.");
     }
-    const user = await requireVerified();
+    const user = await requireParticipant();
     const token = randomBytes(18).toString("base64url");
 
     // Co-teacher (admin) links are sensitive: default them to single-use and a
@@ -61,9 +62,18 @@ export async function redeemInviteAction(
   token: unknown
 ): Promise<ActionResult<{ slug: string }>> {
   return actionGuard(async () => {
-    const user = await requireVerified();
+    const user = await requireParticipant();
     await rateLimitByUser("redeem_invite", user.id, 20, 3600);
     const value = parseInput(z.string().min(1), token);
+
+    // A co-teacher link makes someone a teacher of the class. That needs an
+    // account they can always sign back into, not a guest (MEMORY D46).
+    if (isGuest(user)) {
+      const info = await getInviteInfo(value);
+      if (info?.role === "admin") {
+        throw new AppError("FORBIDDEN", "Co-teacher links need a saved account. Save yours, then open the link again.");
+      }
+    }
 
     const supabase = await createClient();
     const { data: slug, error } = await supabase.rpc("redeem_invite", { p_token: value });
@@ -72,6 +82,9 @@ export async function redeemInviteAction(
       if (/EXPIRED/.test(m)) throw new AppError("CONFLICT", "This invite link has expired.");
       if (/USED_UP/.test(m)) throw new AppError("CONFLICT", "This invite link has been used up.");
       if (/INVALID/.test(m)) throw new AppError("NOT_FOUND", "This invite link is not valid.");
+      if (/GUEST_ROLE/.test(m)) {
+        throw new AppError("FORBIDDEN", "Co-teacher links need a saved account. Save yours, then open the link again.");
+      }
       throw new AppError("SERVER_ERROR", "Could not join with this link.");
     }
     revalidatePath(`/p/${slug as string}`, "layout");

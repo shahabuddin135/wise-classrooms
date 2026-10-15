@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getClassWithContent, getSchedule, toSessionViews, listClassOptions } from "@/lib/data/schedule";
 import { portalHref } from "@/lib/portal-nav";
+import { RecordVisit } from "@/components/portal/recent-visits";
 import { PageHeader, Panel } from "@/components/shell/page-header";
 import { ClassCountdown } from "@/components/portal/class-countdown";
 import { AssignmentList } from "@/components/content/assignment-list";
@@ -9,8 +10,13 @@ import { MediaGrid, ResourceGrid } from "@/components/content/library-grid";
 import { NewContentMenu } from "@/components/content/content-sheet";
 import { ClassRowMenu } from "@/components/schedule/schedule-manager";
 import { portalContext } from "../../portal-context";
-import { CalendarClock, ClipboardList, Film, FolderOpen } from "@/components/icons";
-import { KIND_TONE } from "@/lib/ui/tones";
+import { CalendarClock, ClipboardList, Film, FolderOpen, Users } from "@/components/icons";
+import { KIND_TONE, SECTION_TONE } from "@/lib/ui/tones";
+import { getClassRegister } from "@/lib/data/attendance";
+import { checkInWindow } from "@/lib/attendance-window";
+import { AttendanceEmpty, CheckInCard, RegisterPanel } from "@/components/schedule/attendance-panel";
+import { createClient } from "@/lib/supabase/server";
+import type { AttendanceSource, AttendanceStatus } from "@/lib/supabase/database.types";
 
 type Props = { params: Promise<{ slug: string; classId: string }> };
 
@@ -46,10 +52,22 @@ export default async function ClassPage({ params }: Props) {
 
   const { session, settings, assignments, resources, media } = data;
   const sessions = toSessionViews(schedule.sessions, schedule.settings);
+
+  // Attendance: the teacher gets the register, a student gets their own row.
+  const isStudent = ctx.activeMember && ctx.role === "student";
+  const [register, myMark] = await Promise.all([
+    ctx.isAdmin && !ctx.isGhost ? getClassRegister(ctx.portal.id, session.id) : Promise.resolve(null),
+    isStudent ? myAttendanceMark(session.id) : Promise.resolve({ mark: null, available: true }),
+  ]);
+  const window = checkInWindow(session, serverNow);
+  const installed = ctx.isAdmin ? register !== null : myMark.available;
+  const showAttendance =
+    (ctx.isAdmin && !ctx.isGhost) || (isStudent && installed && session.status !== "cancelled" && window.state !== "early");
   const empty = assignments.length === 0 && resources.length === 0 && media.length === 0;
 
   return (
     <>
+      <RecordVisit portalId={ctx.portal.id} href={`/p/${slug}/classes/${session.id}`} title={session.title} subtitle={session.topic ?? "Class"} />
       <PageHeader
         crumbs={ctx.crumbs([{ label: "Classes", href: portalHref(slug, "classes") }, { label: session.title }])}
         title={session.title}
@@ -81,6 +99,23 @@ export default async function ClassPage({ params }: Props) {
           sourceTimeZone={settings.timezone}
           isAdmin={ctx.isAdmin}
         />
+
+        {showAttendance ? (
+          <Panel
+            title="Attendance"
+            tone={SECTION_TONE.members}
+            icon={Users}
+            description={ctx.isAdmin ? "Who came to this class" : "Tap in when you join the class"}
+          >
+            {!installed ? (
+              <AttendanceEmpty />
+            ) : register ? (
+              <RegisterPanel portalId={ctx.portal.id} classId={session.id} register={register} startsAt={session.starts_at} />
+            ) : (
+              <CheckInCard portalId={ctx.portal.id} classId={session.id} window={window} mark={myMark.mark} />
+            )}
+          </Panel>
+        ) : null}
 
         {empty ? (
           <Panel>
@@ -126,4 +161,30 @@ export default async function ClassPage({ params }: Props) {
       </div>
     </>
   );
+}
+
+/**
+ * This student's own attendance row for one class. RLS limits the read to their
+ * own row; `available` is false until migration 0029 is applied, so the page can
+ * stay quiet instead of offering a button that cannot work.
+ */
+async function myAttendanceMark(classId: string): Promise<{
+  mark: { status: AttendanceStatus; source: AttendanceSource; markedAt: string } | null;
+  available: boolean;
+}> {
+  try {
+    const supabase = await createClient();
+    const { data, error } = await supabase
+      .from("class_attendance")
+      .select("status, source, marked_at")
+      .eq("class_session_id", classId)
+      .maybeSingle<{ status: AttendanceStatus; source: AttendanceSource; marked_at: string }>();
+    if (error) {
+      const missing = ["42P01", "PGRST205", "PGRST202", "42703"].includes(error.code ?? "");
+      return { mark: null, available: !missing };
+    }
+    return { mark: data ? { status: data.status, source: data.source, markedAt: data.marked_at } : null, available: true };
+  } catch {
+    return { mark: null, available: false };
+  }
 }

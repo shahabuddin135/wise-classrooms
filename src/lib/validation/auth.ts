@@ -30,6 +30,19 @@ export const reauthSchema = z.object({
 });
 export type ReauthInput = z.infer<typeof reauthSchema>;
 
+/** GUEST-01: a name and what they came to do (MEMORY D46). */
+export const guestStartSchema = z.object({
+  display_name: displayName,
+  intent: z.enum(["teach", "learn"]),
+});
+export type GuestStartInput = z.infer<typeof guestStartSchema>;
+
+/** GUEST-02: the email a guest saves their account with. */
+export const saveAccountSchema = z.object({ email });
+
+/** GUEST-03: the password chosen right after saving. */
+export const setPasswordSchema = z.object({ password });
+
 export const updateProfileSchema = z
   .object({
     display_name: displayName.optional(),

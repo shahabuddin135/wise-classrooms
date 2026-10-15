@@ -61,6 +61,14 @@ export type BadgeRuleType =
   | "xp_milestone"
   | "manual";
 export type ClassSessionStatus = "scheduled" | "completed" | "cancelled" | "rescheduled";
+export type AttendanceStatus = "present" | "late" | "absent" | "excused";
+/** Who recorded it: the student tapping in, or a teacher. */
+export type AttendanceSource = "self" | "teacher";
+// 0031_fees
+export type FeeCycle = "monthly" | "once";
+export type FeeDueStatus = "open" | "paid" | "waived" | "cancelled";
+export type FeePaymentStatus = "pending" | "confirmed" | "rejected" | "void";
+export type FeePaymentMethod = "cash" | "bank" | "easypaisa" | "jazzcash" | "raast" | "card" | "other";
 export type NotificationType =
   | "new_assignment"
   | "assignment_updated"
@@ -86,7 +94,14 @@ export type NotificationType =
   | "feedback_received"
   | "xp_awarded"
   | "member_joined"
-  | "poked";
+  | "poked"
+  // 0031_fees
+  | "fee_due"
+  | "fee_claimed"
+  | "fee_confirmed"
+  | "fee_rejected"
+  // 0032_weekly_round
+  | "weekly_note";
 
 export type SubmissionConfig = {
   types: ("text" | "url" | "file")[];
@@ -112,6 +127,8 @@ export interface Database {
           username: string | null;
           avatar_url: string | null;
           last_seen_at: string | null;
+          /** Mirrors auth.users.is_anonymous (migration 0030). */
+          is_guest: boolean;
           created_at: string;
           updated_at: string;
         };
@@ -966,9 +983,239 @@ export interface Database {
         Update: Partial<Omit<Database["public"]["Tables"]["class_series"]["Insert"], "portal_id" | "created_by">>;
         Relationships: [];
       };
+      class_attendance: {
+        Row: {
+          id: string;
+          portal_id: string;
+          class_session_id: string;
+          user_id: string;
+          status: AttendanceStatus;
+          source: AttendanceSource;
+          note: string | null;
+          marked_by: string | null;
+          marked_at: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          portal_id: string;
+          class_session_id: string;
+          user_id: string;
+          status: AttendanceStatus;
+          source?: AttendanceSource;
+          note?: string | null;
+          marked_by?: string | null;
+        };
+        Update: Partial<Database["public"]["Tables"]["class_attendance"]["Insert"]>;
+        Relationships: [];
+      };
+      // 0031_fees: written only through the fees_* functions.
+      fee_plans: {
+        Row: {
+          portal_id: string;
+          currency: string;
+          amount_minor: number;
+          cycle: FeeCycle;
+          due_day: number;
+          starts_on: string;
+          instructions: string | null;
+          is_active: boolean;
+          next_receipt: number;
+          created_by: string | null;
+          updated_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      fee_students: {
+        Row: {
+          portal_id: string;
+          user_id: string;
+          amount_minor: number | null;
+          waived: boolean;
+          note: string | null;
+          updated_by: string | null;
+          updated_at: string;
+        };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      fee_dues: {
+        Row: {
+          id: string;
+          portal_id: string;
+          user_id: string;
+          period: string;
+          label: string;
+          amount_minor: number;
+          currency: string;
+          due_on: string;
+          status: FeeDueStatus;
+          note: string | null;
+          created_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      // 0032_weekly_round: written only through weekly_note_save / family_link_*.
+      weekly_notes: {
+        Row: {
+          id: string;
+          portal_id: string;
+          user_id: string;
+          week_start: string;
+          body: string;
+          status: "sent" | "skipped";
+          channel: "whatsapp" | "copied" | null;
+          signals: Json | null;
+          created_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      family_links: {
+        Row: {
+          id: string;
+          portal_id: string;
+          user_id: string;
+          token_hash: string;
+          created_by: string | null;
+          created_at: string;
+          revoked_at: string | null;
+          last_opened_at: string | null;
+        };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      fee_payments: {
+        Row: {
+          id: string;
+          portal_id: string;
+          due_id: string;
+          user_id: string;
+          amount_minor: number;
+          method: FeePaymentMethod;
+          reference: string | null;
+          paid_on: string;
+          proof_path: string | null;
+          status: FeePaymentStatus;
+          source: "student" | "teacher";
+          receipt_no: number | null;
+          note: string | null;
+          recorded_by: string | null;
+          decided_by: string | null;
+          decided_at: string | null;
+          created_at: string;
+        };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
     };
     Views: { [_ in never]: never };
     Functions: {
+      weekly_note_save: {
+        Args: {
+          p_portal: string;
+          p_user: string;
+          p_week_start: string;
+          p_body: string;
+          p_status: "sent" | "skipped";
+          p_channel?: "whatsapp" | "copied" | null;
+          p_signals?: Json | null;
+        };
+        Returns: Database["public"]["Tables"]["weekly_notes"]["Row"];
+      };
+      family_link_create: {
+        Args: { p_portal: string; p_user: string; p_id: string; p_token_hash: string };
+        Returns: Database["public"]["Tables"]["family_links"]["Row"];
+      };
+      family_link_revoke: {
+        Args: { p_portal: string; p_user: string };
+        Returns: number;
+      };
+      family_report: {
+        Args: { p_token_hash: string };
+        Returns: Json | null;
+      };
+      fees_save_plan: {
+        Args: {
+          p_portal: string;
+          p_amount_minor: number;
+          p_currency: string;
+          p_cycle: FeeCycle;
+          p_due_day: number;
+          p_starts_on: string;
+          p_instructions: string | null;
+          p_active?: boolean;
+        };
+        Returns: Database["public"]["Tables"]["fee_plans"]["Row"];
+      };
+      fees_set_student: {
+        Args: { p_portal: string; p_user: string; p_amount_minor: number | null; p_waived: boolean; p_note?: string | null };
+        Returns: Database["public"]["Tables"]["fee_students"]["Row"];
+      };
+      fees_bill: {
+        Args: { p_portal: string; p_period: string };
+        Returns: number;
+      };
+      fees_record_payment: {
+        Args: {
+          p_due: string;
+          p_amount_minor: number;
+          p_method: FeePaymentMethod;
+          p_reference: string | null;
+          p_paid_on: string | null;
+          p_note?: string | null;
+        };
+        Returns: Database["public"]["Tables"]["fee_payments"]["Row"];
+      };
+      fees_claim_payment: {
+        Args: {
+          p_due: string;
+          p_amount_minor: number;
+          p_method: FeePaymentMethod;
+          p_reference: string | null;
+          p_paid_on: string | null;
+          p_proof_path?: string | null;
+        };
+        Returns: Database["public"]["Tables"]["fee_payments"]["Row"];
+      };
+      fees_decide_payment: {
+        Args: { p_payment: string; p_confirm: boolean; p_reason?: string | null };
+        Returns: Database["public"]["Tables"]["fee_payments"]["Row"];
+      };
+      fees_set_due: {
+        Args: { p_due: string; p_status: FeeDueStatus; p_note?: string | null };
+        Returns: Database["public"]["Tables"]["fee_dues"]["Row"];
+      };
+      fees_void_payment: {
+        Args: { p_payment: string; p_reason: string };
+        Returns: Database["public"]["Tables"]["fee_payments"]["Row"];
+      };
+      attendance_check_in: {
+        Args: { p_class: string };
+        Returns: Database["public"]["Tables"]["class_attendance"]["Row"];
+      };
+      attendance_mark: {
+        Args: { p_class: string; p_user: string; p_status: AttendanceStatus; p_note?: string | null };
+        Returns: Database["public"]["Tables"]["class_attendance"]["Row"];
+      };
+      attendance_mark_many: {
+        Args: { p_class: string; p_marks: Json };
+        Returns: number;
+      };
       quiz_questions_for_student: {
         Args: { p_quiz: string };
         Returns: {

@@ -27,6 +27,10 @@ content:
     - { phase: 7, name: "Hardening", dir: "phases/phase-7/", tasks: 7, estimate: 465 }
     - { phase: 8, name: "Cleanup + Class Containers (R2)", dir: "phases/phase-8/", tasks: 6, estimate: 420 }
     - { phase: 16, name: "Agent classroom and study tools", dir: "phases/phase-16/", tasks: 11, estimate: 1680 }
+    - { phase: 17, name: "Attendance + overview navigation", dir: "phases/phase-17/", tasks: 1, estimate: 180 }
+    - { phase: 18, name: "Open doors: the name + guests", dir: "phases/phase-18/", tasks: 2, estimate: 300 }
+    - { phase: 19, name: "Fees", dir: "phases/phase-19/", tasks: 1, estimate: 300 }
+    - { phase: 20, name: "The weekly round", dir: "phases/phase-20/", tasks: 1, estimate: 360 }
 
   all_tasks:
     # Phase 0 — Foundations
@@ -126,5 +130,14 @@ content:
     - { id: BE-P16-09, status: done, file: "phases/phase-16/BE-P16-09_course_and_lessons.md", title: "propose_course_module + propose_lesson" }
     - { id: BE-P16-10, status: done, file: "phases/phase-16/BE-P16-10_security_pass_and_docs.md", title: "Student/cross-classroom/removed-teacher/injection/budget proofs; README" }
     - { id: BE-P16-11, status: done, file: "phases/phase-16/BE-P16-11_card_details_and_class_counts.md", title: "Card full text (never signed), failed bulk rows kept, attached-work count on teachers' list_classes" }
+    # Phase 17 - Attendance (plan/phase_17_attendance.md). Approved by the owner 2026-10-09 (MEMORY D42, D43).
+    - { id: BE-P17-01, status: done, file: "phases/phase-17/BE-P17-01_attendance.md", title: "0029 class_attendance + check-in/mark functions, XP and streak; reads degrade until it is applied" }
+    # Phase 18 - Open doors (plan/phase_18_open_doors.md). Approved by the owner 2026-10-10 (MEMORY D45-D48).
+    - { id: BE-P18-01, status: done, file: "phases/phase-18/BE-P18-01_name.md", title: "Wise Classroom everywhere a person looks; /classrooms/new with /portals/new redirecting" }
+    - { id: BE-P18-02, status: done, file: "phases/phase-18/BE-P18-02_guests.md", title: "0030 guests: profile trigger fix, is_guest, one-classroom limit, purge_stale_guests; participant and saved-account guards; guest actions" }
+    # Phase 19 - Fees (plan/phase_19_fees.md). Approved by the owner 2026-10-10 (MEMORY D47).
+    - { id: BE-P19-01, status: done, file: "phases/phase-19/BE-P19-01_fees_backend.md", title: "0031 fees: plans, dues, payments, receipts through SECURITY DEFINER functions; money and period helpers; data, actions, notifications" }
+    # Phase 20 - The weekly round (plan/phase_20_weekly_round.md). Approved by the owner 2026-10-10 (MEMORY D45).
+    - { id: BE-P20-01, status: done, file: "phases/phase-20/BE-P20-01_weekly_round.md", title: "0032 weekly_notes + family_links + family_report; window, triage and note; data, actions, /r/[token]" }
 @end
 ```

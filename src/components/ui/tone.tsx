@@ -13,6 +13,8 @@ import {
   Star,
   Trophy,
   Users,
+  Wallet,
+  NotePen,
   type AppIcon,
 } from "@/components/icons";
 import { KIND_TONE, SECTION_TONE, type ContentKind } from "@/lib/ui/tones";
@@ -29,7 +31,9 @@ export const SECTION_ICON: Record<PortalSectionKey, AppIcon> = {
   resources: FolderOpen,
   media: Film,
   leaderboard: Trophy,
+  week: NotePen,
   members: Users,
+  fees: Wallet,
   settings: Settings2,
 };
 
@@ -149,15 +153,19 @@ export function ToneBadge({
   children,
   solid = false,
   className,
+  title,
 }: {
   tone: string;
   icon?: AppIcon;
   children: React.ReactNode;
   solid?: boolean;
   className?: string;
+  /** Hover text explaining the badge, where one word isn't enough. */
+  title?: string;
 }) {
   return (
     <span
+      title={title}
       className={cn(
         tone,
         "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap",

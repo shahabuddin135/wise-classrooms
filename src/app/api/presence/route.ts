@@ -1,6 +1,8 @@
-import { NextResponse } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
 import { getUser } from "@/lib/auth/permissions";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { getPortalBySlug } from "@/lib/data/portals";
+import { getPortalPresence } from "@/lib/data/presence";
 
 /**
  * Presence heartbeat.
@@ -34,4 +36,30 @@ export async function POST() {
     // best-effort — ignore
   }
   return new NextResponse(null, { status: 204 });
+}
+
+/**
+ * Who is online in one classroom, so the strip on the overview keeps up with
+ * people arriving instead of freezing at whatever the page was rendered with.
+ *
+ * The read runs under the caller's own session: RLS returns co-members only, so
+ * a non-member gets an empty list rather than a roster.
+ */
+export async function GET(request: NextRequest) {
+  const slug = request.nextUrl.searchParams.get("slug") ?? "";
+  if (!/^[a-z0-9-]{1,64}$/.test(slug)) return NextResponse.json({ online: [], total: 0 }, { status: 400 });
+  try {
+    const user = await getUser();
+    if (!user) return NextResponse.json({ online: [], total: 0 }, { status: 401 });
+    const view = await getPortalBySlug(slug);
+    if (!view) return NextResponse.json({ online: [], total: 0 }, { status: 404 });
+    const presence = await getPortalPresence(view.portal.id, {
+      nameMode: view.portal.leaderboard_name_mode,
+      viewerId: user.id,
+      fullNames: view.isAdmin,
+    });
+    return NextResponse.json(presence, { headers: { "Cache-Control": "private, no-store" } });
+  } catch {
+    return NextResponse.json({ online: [], total: 0 }, { status: 200 });
+  }
 }

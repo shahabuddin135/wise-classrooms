@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Panel, EmptyState } from "@/components/shell/page-header";
 import { AgentChat } from "@/components/assistant/agent-chat";
 import { assistantConfigured } from "@/lib/assistant/config";
+import { getUser, isGuest } from "@/lib/auth/permissions";
 import { portalHref } from "@/lib/portal-nav";
 import { portalContext } from "../portal-context";
 
@@ -26,8 +27,34 @@ type Props = { params: Promise<{ slug: string }> };
  */
 export default async function AgentPage({ params }: Props) {
   const { slug } = await params;
-  const ctx = await portalContext(slug);
+  const [ctx, user] = await Promise.all([portalContext(slug), getUser()]);
   const allowed = ctx.activeMember || ctx.isAdmin;
+
+  // A guest is told what saving gets them, not shown an input that will fail.
+  if (allowed && assistantConfigured() && isGuest(user)) {
+    return (
+      <div className="mx-auto max-w-2xl">
+        <Panel>
+          <EmptyState
+            icon={<Assistant />}
+            tone="tone-brand"
+            title="Save your account to use the course agent"
+            description="The agent can answer questions about this course and, for teachers, set up work and classes for you. It's for saved accounts because every answer costs something to make. Saving takes a minute and keeps everything you've done."
+            action={
+              <div className="flex flex-wrap justify-center gap-2">
+                <Button asChild>
+                  <Link href="/settings/account">Save your account</Link>
+                </Button>
+                <Button asChild variant="outline">
+                  <Link href={portalHref(slug)}>Back to the classroom</Link>
+                </Button>
+              </div>
+            }
+          />
+        </Panel>
+      </div>
+    );
+  }
 
   if (!assistantConfigured() || !allowed) {
     return (

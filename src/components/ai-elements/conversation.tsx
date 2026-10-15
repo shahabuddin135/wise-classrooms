@@ -2,7 +2,7 @@
 
 /**
  * Conversation — adapted from Vercel AI Elements (registry.ai-sdk.dev,
- * Apache-2.0). Changes: Wise Portals icon adapter, app spacing and tokens.
+ * Apache-2.0). Changes: Wise Classroom icon adapter, app spacing and tokens.
  */
 
 import type { ComponentProps } from "react";

@@ -322,6 +322,12 @@ export function MembersPanel({
                       {m.status}
                     </ToneBadge>
                   ) : null}
+                  {m.is_guest ? (
+                    // Their work lives on one device until they save (MEMORY D46).
+                    <ToneBadge tone="tone-warning" title="Using a guest account. Their work is kept on one device until they save it.">
+                      Guest
+                    </ToneBadge>
+                  ) : null}
                   <ToneBadge
                     tone={ROLE_TONE[m.role]}
                     solid={m.role === "owner"}

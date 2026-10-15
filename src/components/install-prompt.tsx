@@ -2,9 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { Download, X, Share, Plus } from "@/components/icons";
+import { BRAND } from "@/lib/brand";
 
 /**
- * "Add Wise Classrooms to your phone."
+ * "Add Wise Classroom to your phone."
  *
  * Installing matters here for a concrete reason, not as a nice-to-have: an
  * installed app gets a home-screen icon, an unread badge on that icon, and a
@@ -111,7 +112,7 @@ export function InstallPrompt() {
   return (
     <div
       role="complementary"
-      aria-label="Install Wise Classrooms"
+      aria-label={`Install ${BRAND.name}`}
       className="fixed inset-x-3 bottom-3 z-40 mx-auto max-w-md animate-fade-up rounded-2xl border bg-card p-3.5 shadow-elev2 sm:inset-x-auto sm:right-4"
     >
       <div className="flex items-start gap-3">

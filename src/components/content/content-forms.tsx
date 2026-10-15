@@ -257,7 +257,7 @@ export function AssignmentForm({
       <Field id="summary" label="Short summary" hint="One line shown in lists.">
         <Input id="summary" name="summary" defaultValue={item?.summary ?? ""} maxLength={300} />
       </Field>
-      <Field id="instructions" label="Instructions">
+      <Field id="instructions" label="Instructions" hint="Markdown works: ## headings, **bold**, lists, `code`, and ```python code blocks.">
         <Textarea id="instructions" name="instructions" defaultValue={item?.instructions ?? ""} rows={6} />
       </Field>
       <ClassField classes={classes} defaultValue={item?.class_session_id ?? defaultClassId} errors={fieldErrors.class_session_id} />

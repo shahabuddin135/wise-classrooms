@@ -140,7 +140,7 @@ export function PortalSidebar({
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild>
-                  <Link href="/portals/new" onClick={onNavigate} className="gap-2">
+                  <Link href="/classrooms/new" onClick={onNavigate} className="gap-2">
                     <Plus className="size-4" aria-hidden /> Create a classroom
                   </Link>
                 </DropdownMenuItem>

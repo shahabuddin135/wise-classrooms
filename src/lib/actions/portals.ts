@@ -14,7 +14,7 @@ import {
   purgePortalSchema,
 } from "@/lib/validation";
 import {
-  requireVerified,
+  requireParticipant,
   requireRole,
   requireRecentReauth,
   requireUser,
@@ -27,7 +27,7 @@ export async function createPortalAction(
   input: unknown
 ): Promise<ActionResult<{ slug: string; classCode: string | null }>> {
   return actionGuard(async () => {
-    const user = await requireVerified();
+    const user = await requireParticipant();
     const data = parseInput(createPortalSchema, input);
 
     let classCode: string | null = null;
@@ -55,7 +55,11 @@ export async function createPortalAction(
           slug: ["That URL is already taken."],
         });
       }
-      throw new AppError("SERVER_ERROR", "Could not create the portal.");
+      // Migration 0030: a guest owns one live classroom (MEMORY D46).
+      if (/GUEST_LIMIT/.test(error.message ?? "")) {
+        throw new AppError("FORBIDDEN", "Guests can run one classroom. Save your account to create another.");
+      }
+      throw new AppError("SERVER_ERROR", "Could not create the classroom.");
     }
     await appendAudit({
       portalId: portal.id,
@@ -80,7 +84,7 @@ export async function updatePresentationAction(
     const data = parseInput(updatePortalPresentationSchema, input);
     const admin = createAdminClient();
     const { error } = await admin.from("portals").update(data).eq("id", portalId);
-    if (error) throw new AppError("SERVER_ERROR", "Could not update the portal.");
+    if (error) throw new AppError("SERVER_ERROR", "Could not update the classroom.");
   });
 }
 
@@ -143,7 +147,10 @@ export async function transferOwnershipAction(
       if (/TARGET_NOT_MEMBER/.test(error.message)) {
         throw new AppError("CONFLICT", "That person must be an active member first.");
       }
-      throw new AppError("FORBIDDEN", "You cannot transfer this portal.");
+      if (/GUEST_ROLE/.test(error.message)) {
+        throw new AppError("CONFLICT", "That person is using a guest account. A classroom can only go to a saved account.");
+      }
+      throw new AppError("FORBIDDEN", "You cannot transfer this classroom.");
     }
     await appendAudit({
       portalId,
@@ -166,7 +173,7 @@ export async function softDeletePortalAction(portalId: string): Promise<ActionRe
       .from("portals")
       .update({ deleted_at: new Date().toISOString() })
       .eq("id", portalId);
-    if (error) throw new AppError("SERVER_ERROR", "Could not delete the portal.");
+    if (error) throw new AppError("SERVER_ERROR", "Could not delete the classroom.");
     await appendAudit({ portalId, actorId: user.id, action: "portal.deleted", entityType: "portal", entityId: portalId });
   });
 }
@@ -181,7 +188,7 @@ export async function restorePortalAction(portalId: string): Promise<ActionResul
       .from("portals")
       .update({ deleted_at: null })
       .eq("id", portalId);
-    if (error) throw new AppError("SERVER_ERROR", "Could not restore the portal.");
+    if (error) throw new AppError("SERVER_ERROR", "Could not restore the classroom.");
     await appendAudit({ portalId, actorId: user.id, action: "portal.restored", entityType: "portal", entityId: portalId });
   });
 }
@@ -203,18 +210,18 @@ export async function purgePortalAction(
       .eq("id", portalId)
       .maybeSingle<{ slug: string; deleted_at: string | null }>();
 
-    if (!portal) throw new AppError("NOT_FOUND", "Portal not found.");
+    if (!portal) throw new AppError("NOT_FOUND", "Classroom not found.");
     if (!portal.deleted_at) {
-      throw new AppError("CONFLICT", "Delete the portal before purging it permanently.");
+      throw new AppError("CONFLICT", "Delete the classroom before purging it permanently.");
     }
     if (confirm_slug !== portal.slug) {
       throw new AppError("VALIDATION_ERROR", "That didn't match.", {
-        confirm_slug: ["Type the exact portal URL to confirm."],
+        confirm_slug: ["Type the exact classroom URL to confirm."],
       });
     }
 
     const { error } = await admin.from("portals").delete().eq("id", portalId);
-    if (error) throw new AppError("SERVER_ERROR", "Could not purge the portal.");
+    if (error) throw new AppError("SERVER_ERROR", "Could not purge the classroom.");
     revalidatePath(`/p/${portal.slug}`, "layout");
     revalidatePath("/me");
   });
@@ -238,7 +245,7 @@ export async function exportPortalAction(
       .from("portal_members")
       .select("user_id, role, status, nickname, joined_at")
       .eq("portal_id", portalId);
-    if (!portal) throw new AppError("NOT_FOUND", "Portal not found.");
+    if (!portal) throw new AppError("NOT_FOUND", "Classroom not found.");
     return { portal, members: members ?? [] };
   });
 }

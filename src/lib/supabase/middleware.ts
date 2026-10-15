@@ -42,7 +42,7 @@ export async function updateSession(request: NextRequest) {
 
   const { pathname } = request.nextUrl;
   const isProtected =
-    pathname.startsWith("/portals/new") ||
+    pathname.startsWith("/classrooms/new") ||
     pathname === "/me" ||
     pathname.endsWith("/settings") ||
     pathname.endsWith("/join");

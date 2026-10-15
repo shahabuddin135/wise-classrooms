@@ -25,16 +25,23 @@ export default async function SignupPage({
   const next = safe || undefined;
   const loginHref = next ? `/login?next=${encodeURIComponent(next)}` : "/login";
   const { google } = await getAuthProviders();
+  const guestHref = next ? `/start?next=${encodeURIComponent(next)}` : "/start";
   return (
     <AuthShell
       title="Create your account"
-      subtitle="Start a portal or join your class."
+      subtitle="Start a classroom or join your class."
       footer={
         <>
           Already have an account?{" "}
           <Link href={loginHref} className="font-medium text-primary hover:underline">
             Sign in
           </Link>
+          <span className="mt-2 block">
+            Just looking?{" "}
+            <Link href={guestHref} className="font-medium text-primary hover:underline">
+              Try it as a guest
+            </Link>
+          </span>
         </>
       }
     >

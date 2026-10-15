@@ -14,12 +14,14 @@ import { SafeExternalLink } from "@/components/ui/safe-external-link";
 import { StatusPill, AssignmentStatusPill, type SubmissionDisplayStatus } from "@/components/ui/status-pill";
 import { DueCountdown } from "@/components/ui/due-countdown";
 import { LocalTime } from "@/components/ui/local-time";
+import { RecordVisit } from "@/components/portal/recent-visits";
 import { PageHeader, Panel } from "@/components/shell/page-header";
 import { SubmitForm } from "./submit-form";
 import { portalContext } from "../../portal-context";
 import { submitGate } from "@/lib/submission-rules";
 import { effectiveExts } from "@/lib/files/kinds";
 import { FileLink } from "@/components/ui/file-link";
+import { SafeMarkdown } from "@/components/ui/safe-markdown";
 
 type Props = { params: Promise<{ slug: string; assignmentId: string }> };
 
@@ -88,6 +90,7 @@ export default async function AssignmentPage({ params }: Props) {
 
   return (
     <>
+      <RecordVisit portalId={ctx.portal.id} href={`/p/${slug}/a/${assignment.id}`} title={assignment.title} subtitle="Assignment" />
       <PageHeader
         crumbs={ctx.crumbs([{ label: "Assignments", href: portalHref(slug, "assignments") }, { label: assignment.title }])}
         title={assignment.title}
@@ -110,7 +113,7 @@ export default async function AssignmentPage({ params }: Props) {
         <div className="min-w-0 space-y-4 lg:col-span-2">
           {assignment.instructions ? (
             <Panel title="Instructions" tone={KIND_TONE.assignment} icon={FileText}>
-              <p className="whitespace-pre-wrap text-[14px] leading-relaxed text-foreground/90">{assignment.instructions}</p>
+              <SafeMarkdown source={assignment.instructions} breaks className="text-foreground/90" />
             </Panel>
           ) : null}
 

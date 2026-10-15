@@ -267,7 +267,7 @@ export async function createMediaAction(
     const data = parseInput(mediaCreateSchema, input);
 
     if (data.storage_path && data.storage_path.split("/")[0] !== portalId) {
-      throw new AppError("VALIDATION_ERROR", "That uploaded file isn't valid for this portal.", {
+      throw new AppError("VALIDATION_ERROR", "That uploaded file isn't valid for this classroom.", {
         storage_path: ["Upload the image again."],
       });
     }
@@ -322,7 +322,7 @@ export async function updateMediaAction(
     const user = await assertAdmin(portalId);
     const data = parseInput(mediaUpdateSchema, input);
     if (data.storage_path && data.storage_path.split("/")[0] !== portalId) {
-      throw new AppError("VALIDATION_ERROR", "That uploaded file isn't valid for this portal.", {
+      throw new AppError("VALIDATION_ERROR", "That uploaded file isn't valid for this classroom.", {
         storage_path: ["Upload the image again."],
       });
     }

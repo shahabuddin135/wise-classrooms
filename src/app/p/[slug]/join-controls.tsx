@@ -23,10 +23,21 @@ export function JoinControls({
   const [pending, startTransition] = useTransition();
 
   if (!isAuthenticated) {
+    // A student arriving from a class link can be in with just a name (MEMORY
+    // D46); code classes still ask for the code on the next page.
+    const canJoin = joinMode === "open" || joinMode === "code";
+    const after = joinMode === "code" ? `/p/${slug}/join` : `/p/${slug}`;
     return (
-      <Button asChild>
-        <Link href={`/login?next=/p/${slug}`}>Sign in to join</Link>
-      </Button>
+      <>
+        {canJoin ? (
+          <Button asChild>
+            <Link href={`/start?intent=learn&next=${encodeURIComponent(after)}`}>Join as a guest</Link>
+          </Button>
+        ) : null}
+        <Button asChild variant={canJoin ? "outline" : "default"}>
+          <Link href={`/login?next=/p/${slug}`}>Sign in</Link>
+        </Button>
+      </>
     );
   }
 

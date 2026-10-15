@@ -37,6 +37,11 @@ const nextConfig: NextConfig = {
   async headers() {
     return [{ source: "/:path*", headers: SECURITY_HEADERS }];
   },
+  async redirects() {
+    // The create page moved when the product stopped calling classrooms
+    // "portals" (MEMORY D48). Old bookmarks and installed apps still land.
+    return [{ source: "/portals/new", destination: "/classrooms/new", permanent: true }];
+  },
   experimental: {
     // Server Actions are enabled by default in Next 15; keep body size sane for uploads
     // (large files go through signed storage uploads, not server actions).

@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { getInviteInfo } from "@/lib/data/invites";
 import { getPortalBySlug } from "@/lib/data/portals";
-import { getUser } from "@/lib/auth/permissions";
+import { getUser, isGuest } from "@/lib/auth/permissions";
 import { AuthShell } from "@/components/auth/auth-shell";
+import { GuestStart } from "@/components/auth/guest-start";
 import { Button } from "@/components/ui/button";
 import { AcceptButton } from "./accept-button";
 
@@ -29,6 +30,27 @@ export default async function InvitePage({ params }: Props) {
   const roleLabel = info.role === "admin" ? "a co-teacher" : "a student";
 
   if (!user) {
+    // Students can come in as guests with just a name (MEMORY D46). A
+    // co-teacher link gives someone a share in running the class, so it needs
+    // an account they can always sign back into.
+    if (info.role === "student") {
+      return (
+        <AuthShell
+          title={`Join ${info.portalName}`}
+          subtitle="You've been invited as a student. Tell us your name and you're in."
+          footer={
+            <>
+              Have an account?{" "}
+              <Link href={`/login?next=/invite/${token}`} className="font-medium text-primary hover:underline">
+                Sign in to join
+              </Link>
+            </>
+          }
+        >
+          <GuestStart intent="learn" next={`/invite/${token}`} submitLabel="Join the class" />
+        </AuthShell>
+      );
+    }
     return (
       <AuthShell
         title={`Join ${info.portalName}`}
@@ -42,6 +64,19 @@ export default async function InvitePage({ params }: Props) {
             <Link href={`/signup?next=/invite/${token}`}>Create an account</Link>
           </Button>
         </div>
+      </AuthShell>
+    );
+  }
+
+  if (info.role === "admin" && isGuest(user)) {
+    return (
+      <AuthShell
+        title={`Join ${info.portalName}`}
+        subtitle="Co-teacher links need a saved account, so you can always sign back in to the class you help run."
+      >
+        <Button asChild className="w-full">
+          <Link href="/settings/account">Save your account</Link>
+        </Button>
       </AuthShell>
     );
   }

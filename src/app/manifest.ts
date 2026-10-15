@@ -1,11 +1,12 @@
 import type { MetadataRoute } from "next";
+import { BRAND } from "@/lib/brand";
 
-/** Web App Manifest — makes Wise Classrooms installable ("Add to Home Screen"). */
+/** Web App Manifest: makes the app installable ("Add to Home Screen"). */
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Wise Classrooms",
-    short_name: "Wise Classrooms",
-    description: "Simple, friendly classrooms — announcements, assignments, resources, and progress.",
+    name: BRAND.name,
+    short_name: BRAND.name,
+    description: BRAND.description,
     start_url: "/me",
     scope: "/",
     display: "standalone",

@@ -17,7 +17,7 @@ export type NotificationPriority = "low" | "default" | "high" | "urgent";
  * Deliberately React-free so the server can import it without pulling in icons.
  */
 
-export type NotificationGroup = "classes" | "work" | "library" | "progress" | "people";
+export type NotificationGroup = "classes" | "work" | "library" | "progress" | "people" | "fees";
 
 export type NotificationPayload = Record<string, unknown>;
 
@@ -249,6 +249,47 @@ export const NOTIFICATION_CATALOG: Record<NotificationType, NotificationDef> = {
     audience: "teacher",
     route: section("leaderboard"),
   },
+
+  // ---- Fees (0031) -------------------------------------------------------
+  // In-app only: none of these is in the email list.
+  fee_due: {
+    label: "Fee due",
+    group: "fees",
+    priority: "default",
+    audience: "student",
+    route: section("fees"),
+  },
+  fee_claimed: {
+    label: "A payment to check",
+    group: "fees",
+    priority: "default",
+    audience: "teacher",
+    route: section("fees"),
+  },
+  fee_confirmed: {
+    label: "Payment confirmed",
+    group: "fees",
+    priority: "default",
+    audience: "student",
+    route: section("fees"),
+  },
+  fee_rejected: {
+    label: "Payment not confirmed",
+    group: "fees",
+    priority: "high",
+    audience: "student",
+    route: section("fees"),
+  },
+
+  // ---- The weekly round (0032) -------------------------------------------
+  // The student is told a note went home, and can read it on the overview.
+  weekly_note: {
+    label: "A note from your teacher",
+    group: "progress",
+    priority: "default",
+    audience: "student",
+    route: (slug) => `/p/${slug}`,
+  },
 };
 
 export const NOTIFICATION_GROUPS: { id: NotificationGroup; label: string; description: string }[] = [
@@ -257,6 +298,7 @@ export const NOTIFICATION_GROUPS: { id: NotificationGroup; label: string; descri
   { id: "library", label: "Announcements & library", description: "Notices, resources and media" },
   { id: "progress", label: "Progress", description: "XP, levels and badges" },
   { id: "people", label: "People", description: "Invitations, roles and roster changes" },
+  { id: "fees", label: "Fees", description: "Fees due, payments to check and receipts" },
 ];
 
 export function notificationDef(type: NotificationType): NotificationDef {

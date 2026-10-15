@@ -34,7 +34,7 @@ beforeAll(async () => {
   const { port } = server.address() as AddressInfo;
   process.env.RESEND_BASE_URL = `http://127.0.0.1:${port}`;
   process.env.RESEND_API_KEY = "re_test_key";
-  process.env.EMAIL_FROM = "Wise Classrooms <notifications@example.com>";
+  process.env.EMAIL_FROM = "Wise Classroom <notifications@example.com>";
 });
 
 afterEach(() => {
@@ -94,7 +94,7 @@ describe("sending", () => {
     expect(received[0]?.auth).toBe("Bearer re_test_key");
 
     expect(received[0]?.body).toHaveLength(30);
-    expect(sent().from).toBe("Wise Classrooms <notifications@example.com>");
+    expect(sent().from).toBe("Wise Classroom <notifications@example.com>");
     expect(sent().to).toEqual(["s0@example.com"]);
     expect(sent().subject).toBe("New assignment: Week 3");
     expect(sent().html).toBe("<p>hi</p>");

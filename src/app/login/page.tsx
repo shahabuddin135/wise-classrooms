@@ -32,6 +32,8 @@ export default async function LoginPage({
   const errorKey = firstParam(params.error);
   const signupHref = next !== "/me" ? `/signup?next=${encodeURIComponent(next)}` : "/signup";
   const { google } = await getAuthProviders();
+  // A class link or an invite brought them here: a guest can go straight on.
+  const guestHref = next !== "/me" ? `/start?intent=learn&next=${encodeURIComponent(next)}` : "/start";
 
   return (
     <AuthShell
@@ -42,6 +44,10 @@ export default async function LoginPage({
           New here?{" "}
           <Link href={signupHref} className="font-medium text-primary hover:underline">
             Create an account
+          </Link>{" "}
+          or{" "}
+          <Link href={guestHref} className="font-medium text-primary hover:underline">
+            continue as a guest
           </Link>
         </>
       }

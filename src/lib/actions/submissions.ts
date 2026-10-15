@@ -6,7 +6,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { AppError, actionGuard, type ActionResult } from "@/lib/errors";
 import { portalAction, revalidatePortalById } from "./portal-action";
 import { parseInput, uploadTargetSchema, submitSchema, reviewSchema, uuid as uuidSchema } from "@/lib/validation";
-import { requireVerified, requireUser, requireRole } from "@/lib/auth/permissions";
+import { requireParticipant, requireUser, requireRole } from "@/lib/auth/permissions";
 import { rateLimitByUser } from "@/lib/rate-limit";
 import { appendAudit } from "@/lib/audit";
 import { notify, notifyPortalTeachers } from "@/lib/notify";
@@ -192,7 +192,7 @@ export async function requestUploadTargetsAction(
   input: unknown
 ): Promise<ActionResult<{ uploads: { storage_path: string; token: string; signed_url: string }[] }>> {
   return actionGuard(async () => {
-    const user = await requireVerified();
+    const user = await requireParticipant();
     await rateLimitByUser("upload", user.id, 40, 3600);
     const data = parseInput(uploadTargetSchema, input);
 
@@ -245,7 +245,7 @@ export async function requestUploadTargetsAction(
 /** SUB-01 / SUB-02 — Submit or resubmit (server timestamp + version history). */
 export async function submitAssignmentAction(input: unknown): Promise<ActionResult> {
   return actionGuard(async () => {
-    const user = await requireVerified();
+    const user = await requireParticipant();
     await rateLimitByUser("submit", user.id, 30, 3600);
     const data = parseInput(submitSchema, input);
     const supabase = await createClient();

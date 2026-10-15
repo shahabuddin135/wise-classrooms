@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { cn } from "@/lib/utils";
+import { BRAND } from "@/lib/brand";
 
 /**
- * The Wise Classrooms logo. Decorative (alt=""): it always sits beside the
+ * The Wise Classroom logo. Decorative (alt=""): it always sits beside the
  * wordmark or inside a link that already names the product.
  */
 export function LogoMark({ className }: { className?: string }) {
@@ -29,14 +30,14 @@ export function Brand({
   return (
     <Link
       href={href}
-      aria-label={withWordmark ? undefined : "Wise Classrooms"}
+      aria-label={withWordmark ? undefined : BRAND.name}
       className={cn(
         "inline-flex items-center gap-2 rounded-full text-sm font-semibold text-foreground/80 transition-colors hover:text-foreground",
         className
       )}
     >
       <LogoMark className="h-7" />
-      {withWordmark ? <span className="tracking-tight">Wise Classrooms</span> : null}
+      {withWordmark ? <span className="tracking-tight">{BRAND.name}</span> : null}
     </Link>
   );
 }

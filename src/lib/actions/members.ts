@@ -14,7 +14,7 @@ import {
   uuid as uuidSchema,
 } from "@/lib/validation";
 import {
-  requireVerified,
+  requireParticipant,
   requireUser,
   requireMembership,
   requireRole,
@@ -30,7 +30,7 @@ export async function joinPortalAction(
   input: unknown
 ): Promise<ActionResult<{ slug: string }>> {
   return actionGuard(async () => {
-    const user = await requireVerified();
+    const user = await requireParticipant();
     await rateLimitByUser("join", user.id, 12, 3600);
     const data = parseInput(joinPortalSchema, input);
     const codeHash = data.code ? hashJoinCode(data.code) : null;
@@ -84,7 +84,7 @@ export async function leavePortalAction(portalId: string): Promise<ActionResult>
   return portalAction(portalId, async () => {
     const role = await requireMembership(portalId);
     if (role === "owner") {
-      throw new AppError("CONFLICT", "Transfer ownership before leaving this portal.");
+      throw new AppError("CONFLICT", "Transfer ownership before leaving this classroom.");
     }
     const user = await requireUser();
     const admin = createAdminClient();
@@ -93,7 +93,7 @@ export async function leavePortalAction(portalId: string): Promise<ActionResult>
       .delete()
       .eq("portal_id", portalId)
       .eq("user_id", user.id);
-    if (error) throw new AppError("SERVER_ERROR", "Could not leave the portal.");
+    if (error) throw new AppError("SERVER_ERROR", "Could not leave the classroom.");
   });
 }
 
@@ -119,7 +119,13 @@ export async function changeRoleAction(
       .update({ role: data.role })
       .eq("portal_id", portalId)
       .eq("user_id", data.user_id);
-    if (error) throw new AppError("SERVER_ERROR", "Could not update the role.");
+    if (error) {
+      // Migration 0030: a co-teacher must be able to sign back in.
+      if (/GUEST_ROLE/.test(error.message ?? "")) {
+        throw new AppError("CONFLICT", "They're using a guest account. Ask them to save it first, then make them a co-teacher.");
+      }
+      throw new AppError("SERVER_ERROR", "Could not update the role.");
+    }
 
     await appendAudit({
       portalId,
@@ -207,7 +213,7 @@ export async function acceptInvitationAction(
   portalIdInput: unknown
 ): Promise<ActionResult> {
   return actionGuard(async () => {
-    const user = await requireVerified();
+    const user = await requireParticipant();
     await rateLimitByUser("accept_invite", user.id, 20, 3600);
     const portalId = parseInput(uuidSchema, portalIdInput);
     const admin = createAdminClient();

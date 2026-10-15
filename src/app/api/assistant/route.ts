@@ -1,7 +1,7 @@
 import { createUIMessageStream, createUIMessageStreamResponse, stepCountIs, streamText, type ModelMessage } from "ai";
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
-import { getUser } from "@/lib/auth/permissions";
+import { getUser, isGuest } from "@/lib/auth/permissions";
 import { createClient } from "@/lib/supabase/server";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { AppError } from "@/lib/errors";
@@ -55,6 +55,11 @@ export async function POST(request: NextRequest) {
 
   const user = await getUser();
   if (!user) return NextResponse.json({ error: "Sign in to use the assistant." }, { status: 401 });
+  // Every message costs model tokens, and a guest account costs nothing to
+  // make, so the agent is for saved accounts (MEMORY D46).
+  if (isGuest(user)) {
+    return NextResponse.json({ error: "Save your account to use the course agent. It takes a minute, and everything you've made stays." }, { status: 403 });
+  }
 
   const parsed = bodySchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Bad request" }, { status: 400 });

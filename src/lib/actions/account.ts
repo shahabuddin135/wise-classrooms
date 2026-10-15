@@ -21,7 +21,7 @@ export async function deleteAccountAction(): Promise<ActionResult> {
     if ((count ?? 0) > 0) {
       throw new AppError(
         "CONFLICT",
-        "Transfer or permanently delete the portals you own before deleting your account."
+        "Transfer or permanently delete the classrooms you own before deleting your account."
       );
     }
 

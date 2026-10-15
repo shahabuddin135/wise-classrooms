@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, Eye, Inbox, Star, Users, ClipboardList, Award, Megaphone, Film, Trophy } from "@/components/icons";
-import { ToneIcon } from "@/components/ui/tone";
-import { KIND_TONE, SECTION_TONE } from "@/lib/ui/tones";
+import { ArrowRight, CalendarClock, CheckCircle2, Eye, Inbox, Star, Users, ClipboardList, Award, Megaphone, Film, Trophy, NotePen } from "@/components/icons";
+import { ToneBadge, ToneIcon } from "@/components/ui/tone";
+import { KIND_TONE, SECTION_TONE, TONE } from "@/lib/ui/tones";
 import { cn } from "@/lib/utils";
 import { getPortalBySlug } from "@/lib/data/portals";
 import { getProgress, getUserBadges } from "@/lib/data/gamification";
 import { getPortalPokeBoard } from "@/lib/data/pokes";
 import { getPortalMemberCount } from "@/lib/data/students";
-import { getSchedule, toSessionViews, listClassOptions } from "@/lib/data/schedule";
+import { getSchedule, toSessionViews, listClassOptions, classContents } from "@/lib/data/schedule";
 import { pageAssignments, reviewQueueCount } from "@/lib/data/assignments";
 import { pageAnnouncements, pageMedia } from "@/lib/data/content";
 import { publicAssetUrl } from "@/lib/storage-url";
@@ -17,6 +17,18 @@ import { Button } from "@/components/ui/button";
 import { PageHeader, Panel } from "@/components/shell/page-header";
 import { ClassCountdown } from "@/components/portal/class-countdown";
 import { PokeBoard } from "@/components/portal/poke-board";
+import { ClassWelcome } from "@/components/portal/class-welcome";
+import { PickUpRow } from "@/components/portal/pick-up-row";
+import { OnlineNow } from "@/components/portal/online-now";
+import { ClassGrid } from "@/components/schedule/class-grid";
+import { getPickUp } from "@/lib/data/pick-up";
+import { getPortalPresence } from "@/lib/data/presence";
+import { getMyProfile } from "@/lib/data/profile";
+import { getMyAttendance } from "@/lib/data/attendance";
+import { overviewFees } from "@/lib/data/fees";
+import { getMyLatestNote } from "@/lib/data/week";
+import { teacherSetup } from "@/lib/data/home";
+import { annotateSchedule } from "@/lib/class-schedule";
 import { AssignmentList } from "@/components/content/assignment-list";
 import { AnnouncementList } from "@/components/content/announcement-list";
 import { MediaGrid } from "@/components/content/library-grid";
@@ -63,10 +75,11 @@ export default async function PortalOverviewPage({ params }: Props) {
   const serverNow = Date.now();
   const isStudent = activeMember && role === "student";
 
-  const [schedule, classes, assignments, announcements, media, pokeTeachers, progressData, adminStats] =
+  const [schedule, classes, contents, assignments, announcements, media, pokeTeachers, progressData, adminStats] =
     await Promise.all([
       getSchedule(portal.id, isGhost),
       listClassOptions(portal.id),
+      classContents(portal.id, isGhost),
       pageAssignments(portal.id, { ghost: isGhost, pageSize: 12 }),
       pageAnnouncements(portal.id, { ghost: isGhost, pageSize: 3 }),
       pageMedia(portal.id, { ghost: isGhost, pageSize: 3 }),
@@ -76,6 +89,7 @@ export default async function PortalOverviewPage({ params }: Props) {
     ]);
 
   const sessions = toSessionViews(schedule.sessions, schedule.settings);
+  const annotated = annotateSchedule(sessions, serverNow);
 
   // "Due soon": upcoming deadlines first, then undated work, then anything overdue.
   const dueSoon = [...assignments.items]
@@ -93,6 +107,46 @@ export default async function PortalOverviewPage({ params }: Props) {
 
   const coverUrl = portal.cover_path ? publicAssetUrl(portal.cover_path) : null;
   const [progress, badges] = progressData ?? [null, []];
+
+  const [presence, pickUp, me, attendance, latestNote] = await Promise.all([
+    activeMember ? getPortalPresence(portal.id, { nameMode: portal.leaderboard_name_mode, viewerId: ctx.userId, fullNames: isAdmin }) : Promise.resolve(null),
+    activeMember || isGhost
+      ? (activeMember
+          ? Promise.all([
+              overviewFees({ portalId: portal.id, userId: ctx.userId, isStudent: !!isStudent, isAdmin, timeZone: schedule.settings.timezone }),
+              isAdmin ? teacherSetup(portal.id, schedule.settings.timezone) : Promise.resolve(undefined),
+            ])
+          : Promise.resolve([undefined, undefined] as const)
+        ).then(([fees, setup]) =>
+          getPickUp({
+            portalId: portal.id,
+            slug,
+            isAdmin,
+            isStudent: !!isStudent,
+            isGhost,
+            sessions: annotated,
+            assignments: assignments.items,
+            joinLeadMinutes: schedule.settings.joinLeadMinutes,
+            timeZone: schedule.settings.timezone,
+            reviewCount: adminStats?.[0],
+            serverNow,
+            fees,
+            setup,
+          })
+        )
+      : Promise.resolve([]),
+    activeMember ? getMyProfile() : Promise.resolve(null),
+    isStudent ? getMyAttendance(portal.id, annotated.map((s) => s.id)) : Promise.resolve(null),
+    isStudent && ctx.userId ? getMyLatestNote(portal.id, ctx.userId) : Promise.resolve(null),
+  ]);
+
+  // The classes a student is working through: the one live or next, then the
+  // latest held, which is where the work and recordings are. Later classes
+  // only fill in while few have been held; they are dates with nothing inside.
+  const current = annotated.filter((s) => s.phase === "live" || s.phase === "next");
+  const held = annotated.filter((s) => s.phase === "done").reverse();
+  const later = annotated.filter((s) => s.phase === "upcoming");
+  const gridClasses = [...current, ...held, ...later].slice(0, 4);
 
   return (
     <>
@@ -123,12 +177,16 @@ export default async function PortalOverviewPage({ params }: Props) {
         </p>
       ) : null}
 
-      {coverUrl ? (
-        <div className="mb-5 overflow-hidden rounded-lg border bg-muted">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={coverUrl} alt="" className="h-28 w-full object-cover sm:h-36 lg:h-44" />
-        </div>
+      {activeMember || isGhost ? (
+        <ClassWelcome
+          portalId={portal.id}
+          coverUrl={coverUrl}
+          greeting={me?.displayName ? `Welcome back, ${me.displayName.split(" ")[0]}` : `Welcome back to ${portal.name}`}
+          subtitle={portal.description}
+        />
       ) : null}
+
+      {pickUp.length > 0 ? <PickUpRow items={pickUp} portalId={portal.id} className="mb-5" /> : null}
 
       <div className="grid gap-4 lg:grid-cols-3">
         <div className="min-w-0 space-y-4 lg:col-span-2">
@@ -143,6 +201,24 @@ export default async function PortalOverviewPage({ params }: Props) {
               isAdmin={isAdmin}
             />
           </div>
+
+          {gridClasses.length > 0 ? (
+            <Panel
+              title="Classes"
+              tone={SECTION_TONE.classes}
+              icon={CalendarClock}
+              description={isAdmin ? "Every class has its own page for work and materials" : "Open a class for its work, recordings and materials"}
+              actions={<ViewAll href={portalHref(slug, "classes")} />}
+            >
+              <ClassGrid
+                sessions={gridClasses}
+                base={portalHref(slug, "classes")}
+                timeZone={schedule.settings.timezone}
+                contents={contents}
+                className="xl:grid-cols-2"
+              />
+            </Panel>
+          ) : null}
 
           <div data-tour="due-soon">
             <Panel
@@ -179,6 +255,20 @@ export default async function PortalOverviewPage({ params }: Props) {
         </div>
 
         <div className="min-w-0 space-y-4">
+          {latestNote ? (
+            // What went home about them this week, word for word (P20). No
+            // surprises: a student reads the same note their family did.
+            <Panel title="This week's note home" tone={TONE.brand} icon={NotePen} description="Your teacher sent this to your family">
+              <p className="whitespace-pre-line text-[13px]">{latestNote.body}</p>
+            </Panel>
+          ) : null}
+
+          {presence ? (
+            <Panel title="In class now" tone={SECTION_TONE.members} icon={Users}>
+              <OnlineNow slug={slug} initial={presence} />
+            </Panel>
+          ) : null}
+
           {progress ? (
             <Panel
               title="Your progress"
@@ -215,6 +305,19 @@ export default async function PortalOverviewPage({ params }: Props) {
                   <Award className="size-4 text-tone" aria-hidden />
                   {badges.length} badge{badges.length === 1 ? "" : "s"} earned
                 </p>
+                {attendance && attendance.counted > 0 ? (
+                  <p className="flex flex-wrap items-center gap-x-2 gap-y-1 border-t pt-2.5 text-[13px]">
+                    <span className="inline-flex items-center gap-1.5 font-medium">
+                      <Users className="size-4 text-tone" aria-hidden />
+                      {attendance.present + attendance.late} of {attendance.counted} classes
+                    </span>
+                    {attendance.streak > 1 ? (
+                      <ToneBadge tone={TONE.success} icon={CheckCircle2}>
+                        {attendance.streak} in a row
+                      </ToneBadge>
+                    ) : null}
+                  </p>
+                ) : null}
               </div>
             </Panel>
           ) : null}

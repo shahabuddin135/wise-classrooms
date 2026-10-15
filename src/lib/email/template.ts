@@ -1,5 +1,6 @@
 import type { NotificationType } from "@/lib/supabase/database.types";
 import { notificationDef } from "@/lib/notifications/catalog";
+import { BRAND } from "@/lib/brand";
 
 /**
  * The classroom's email.
@@ -195,7 +196,7 @@ export function renderNotificationEmail(input: NotificationEmail): RenderedEmail
               <td class="pad" style="padding:20px 28px 0 28px; font-family:${FONT};">
                 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
                   <tr>
-                    <td style="font-size:14px; font-weight:700; color:#1a73e8; letter-spacing:-0.01em;">Wise Classrooms</td>
+                    <td style="font-size:14px; font-weight:700; color:#1a73e8; letter-spacing:-0.01em;">${BRAND.name}</td>
                     <td align="right" style="font-size:12px; color:#6b7280;">${e(input.portalName)}</td>
                   </tr>
                 </table>
@@ -214,7 +215,7 @@ export function renderNotificationEmail(input: NotificationEmail): RenderedEmail
                 <table role="presentation" class="btnwrap" cellpadding="0" cellspacing="0" border="0">
                   <tr>
                     <td align="center" style="border-radius:8px; background-color:#1a73e8;">
-                      <a class="btn" href="${e(input.url)}" style="box-sizing:border-box; display:inline-block; padding:12px 22px; font-size:15px; font-weight:600; color:#ffffff; text-decoration:none; border-radius:8px;">Open in Wise Classrooms</a>
+                      <a class="btn" href="${e(input.url)}" style="box-sizing:border-box; display:inline-block; padding:12px 22px; font-size:15px; font-weight:600; color:#ffffff; text-decoration:none; border-radius:8px;">Open in ${BRAND.name}</a>
                     </td>
                   </tr>
                 </table>
@@ -228,13 +229,13 @@ export function renderNotificationEmail(input: NotificationEmail): RenderedEmail
               <td class="pad" style="padding:20px 28px 24px 28px;">
                 <div style="height:1px; background-color:#e5e7eb; font-size:0; line-height:0;">&nbsp;</div>
                 <p style="margin:14px 0 0 0; font-family:${FONT}; font-size:12px; line-height:18px; color:#6b7280;">
-                  You are getting this because you are a member of <strong style="color:#374151;">${e(input.portalName)}</strong> on Wise Classrooms.<br />
+                  You are getting this because you are a member of <strong style="color:#374151;">${e(input.portalName)}</strong> on ${BRAND.name}.<br />
                   <a href="${e(input.unsubscribeUrl)}" style="color:#6b7280; text-decoration:underline;">Turn off emails like this</a>
                 </p>
               </td>
             </tr>
           </table>
-          <p style="margin:14px 0 0 0; font-family:${FONT}; font-size:11px; color:#9ca3af;">Wise Classrooms</p>
+          <p style="margin:14px 0 0 0; font-family:${FONT}; font-size:11px; color:#9ca3af;">${BRAND.name}</p>
         </td>
       </tr>
     </table>
@@ -249,7 +250,7 @@ export function renderNotificationEmail(input: NotificationEmail): RenderedEmail
     "",
     `Open it here: ${input.url}`,
     "",
-    `You are getting this because you are a member of ${input.portalName} on Wise Classrooms.`,
+    `You are getting this because you are a member of ${input.portalName} on ${BRAND.name}.`,
     `Turn off emails like this: ${input.unsubscribeUrl}`,
   ].join("\n");
 

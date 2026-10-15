@@ -15,7 +15,9 @@ export type PortalSectionKey =
   | "resources"
   | "media"
   | "leaderboard"
+  | "week"
   | "members"
+  | "fees"
   | "settings";
 
 export type PortalNavItem = {
@@ -53,7 +55,9 @@ export const PORTAL_NAV: PortalNavGroup[] = [
   {
     label: "Manage",
     items: [
+      { key: "week", label: "This week", segment: "week", audience: "admin", hint: "Who needs you, and a note home for every family" },
       { key: "members", label: "Members", segment: "members", audience: "admin", hint: "Students, teachers and invitations" },
+      { key: "fees", label: "Fees", segment: "fees", audience: "admin", hint: "Who has paid, what is due, and receipts" },
       { key: "settings", label: "Settings", segment: "settings", audience: "admin", hint: "Branding, access, joining and badges" },
     ],
   },

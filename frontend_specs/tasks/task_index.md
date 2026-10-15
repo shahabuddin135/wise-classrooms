@@ -25,6 +25,11 @@ content:
     - { phase: 5, name: "Gamification UI", dir: "phases/phase-5/", tasks: 3, estimate: 120 }
     - { phase: 6, name: "Admin & Owner UI", dir: "phases/phase-6/", tasks: 5, estimate: 255 }
     - { phase: 7, name: "Polish", dir: "phases/phase-7/", tasks: 5, estimate: 405 }
+    - { phase: 17, name: "Attendance + overview navigation", dir: "phases/phase-17/", tasks: 2, estimate: 240 }
+    - { phase: 18, name: "Open doors: guests", dir: "phases/phase-18/", tasks: 1, estimate: 180 }
+    - { phase: 19, name: "Fees", dir: "phases/phase-19/", tasks: 1, estimate: 300 }
+    - { phase: 20, name: "The weekly round", dir: "phases/phase-20/", tasks: 1, estimate: 240 }
+    - { phase: 21, name: "The front door", dir: "phases/phase-21/", tasks: 1, estimate: 300 }
 
   all_tasks:
     # Phase 0 — Foundations
@@ -72,5 +77,16 @@ content:
     # Phase 16 - Agent classroom tools (built inside BE-P16-01, extended per task)
     - { id: FE-P16-01, status: done, file: "phases/phase-16/FE-P16-01_proposal_card.md", title: "Approval card in the agent page: summary, warnings, approve/cancel, result states, phone layout" }
     - { id: FE-P16-02, status: done, file: "phases/phase-16/FE-P16-02_card_full_text_and_rows.md", title: "Card: full proposed text one click away, a row per bulk item, component tests, browser check" }
+    # Phase 17 - Attendance + overview navigation
+    - { id: FE-P17-01, status: done, file: "phases/phase-17/FE-P17-01_overview_navigation.md", title: "Classes grid (overview + Classes layout), pick-up strip, welcome that folds away, In class now" }
+    - { id: FE-P17-02, status: done, file: "phases/phase-17/FE-P17-02_attendance_ui.md", title: "Check-in card and the teacher's register on the class page; attendance and streak on the overview" }
+    # Phase 18 - Open doors
+    - { id: FE-P18-01, status: done, file: "phases/phase-18/FE-P18-01_guest_entry_and_save.md", title: "/start, guest paths on sign-in/join/invite, Guest pill and save sheet, sign-out warning, Guest tags" }
+    # Phase 19 - Fees
+    - { id: FE-P19-01, status: done, file: "phases/phase-19/FE-P19-01_fees_ui.md", title: "Teacher month board and settings, student 'I've paid' with screenshot, receipts, overview strip cards" }
+    # Phase 20 - The weekly round
+    - { id: FE-P20-01, status: done, file: "phases/phase-20/FE-P20-01_this_week.md", title: "This week page: ranked students, editable notes, WhatsApp/copy/skip, family links; student's latest note on the overview" }
+    # Phase 21 - The front door
+    - { id: FE-P21-01, status: done, file: "phases/phase-21/FE-P21-01_front_door.md", title: "Landing page around the weekly note, /me dashboard, recommendations in the pick-up strip" }
 @end
 ```
