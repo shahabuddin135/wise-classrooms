@@ -1,9 +1,14 @@
-# Wise Portals
+# Wise Classroom
 
-Simple, friendly classroom portals — announcements, assignments, resources,
-media, progress, badges, and a leaderboard, in one mobile-friendly page. The
-individual **portal name** is the prominent title; Wise Portals branding stays
-small and quiet.
+A classroom for tutors and small academies: classes with a join link and a
+register, assignments, a course with quizzes, fees with receipts, and one thing
+nobody else does well. Every week it drafts a short, honest note about each
+student for their family, which the teacher checks and sends from their own
+WhatsApp (see MEMORY D45 and `backend_specs/plan/phase_18_open_doors.md` for
+the research behind it). Anyone can start as a guest and save the account later.
+
+The product is called Wise Classroom everywhere a person looks; inside the code
+a classroom is still a "portal" (`portals` table, `/p/{slug}` links).
 
 Built with **Next.js (App Router) + Supabase (Postgres, Auth, Storage, RLS)**,
 TypeScript (strict), Tailwind CSS, and Zod. Spec-driven via the SLC docs in this
@@ -66,6 +71,11 @@ hasn't been applied yet — it says what's missing instead of erroring:
 | `0026_course_lessons_quizzes` | Lessons students can read ahead, and quizzes that award XP once passed |
 | `0027_email_notifications` | Email for the notifications that can't wait, with per-type opt-outs and unsubscribe links |
 | `0028_oauth_profile_names` | Google sign-ins start with their real name instead of their email prefix |
+| `0029_attendance` | Students tap "I'm here" during a class; the teacher's register; attendance XP and streaks |
+| `0030_guests` | Guest accounts (anonymous sign-in) without breaking sign-up, a guest's one-classroom limit, profiles readable only by classmates and teachers, `purge_stale_guests()` |
+| `0031_fees` | Fee plans, monthly or course dues, "I've paid" with a screenshot, teacher confirmation, numbered receipts |
+| `0032_weekly_round` | The weekly note to every family (This week page), private family links (`/r/{token}`) |
+| `0033_new_user_names` | One rule for naming new profiles that covers both Google (0028) and guests (0030); apply it after both |
 
 ## Google sign-in (optional)
 
@@ -87,7 +97,9 @@ there.
 4. In Supabase → **Authentication → URL Configuration → Redirect URLs**, add
    `/auth/callback` for every address you sign in from that isn't the Site URL,
    e.g. `http://localhost:3000/auth/callback`.
-5. Apply `0028_oauth_profile_names`.
+5. Apply `0028_oauth_profile_names`, then `0033_new_user_names`. On its own,
+   0028 names a user from their email, so it would break guest sign-in (guests
+   have no email); 0033 keeps both working.
 
 The button can take up to five minutes to appear (or disappear) after the
 switch, because the app caches the setting.
@@ -97,6 +109,27 @@ whose email already has an account is signed into that account. Accounts that
 only use Google have no password, so the "confirm it's you" step before deleting
 an account or transferring a class sends them through Google instead, and only
 accepts the same Google account.
+
+## Guest access (optional, recommended)
+
+Anyone can start without an email: a name, "I teach" or "I'm a student", and
+they're in. Saving the account later links an email to the same user, so
+nothing moves. Guests can't use the course agent, collect fees, send family
+notes or become a co-teacher (those need an account you can always sign back
+into).
+
+To switch it on:
+
+1. Apply `0030_guests` (it also fixes sign-up for any user without an email),
+   and after it `0033_new_user_names`.
+2. Supabase dashboard: **Authentication > Sign In / Providers > Allow anonymous
+   sign-ins**. Until then `/start` says guest access isn't switched on.
+3. **Authentication > Rate Limits**: anonymous sign-ins default to 30 an hour
+   per IP. Raise it if a whole class joins from one school network.
+4. Optional cleanup, never run by the app: `select * from purge_stale_guests(30);`
+   is a dry run that counts idle guests; `purge_stale_guests(30, false)` removes
+   them. It never touches a guest who owns a classroom or belongs to a saved
+   teacher's class.
 
 ## Email notifications (optional)
 

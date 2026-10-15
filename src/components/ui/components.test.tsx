@@ -5,6 +5,7 @@ import { StatusPill } from "./status-pill";
 import { SafeExternalLink } from "./safe-external-link";
 import { Chip } from "./chip";
 import { PasswordInput } from "./password-input";
+import { SafeMarkdown } from "./safe-markdown";
 
 afterEach(cleanup);
 
@@ -24,7 +25,7 @@ describe("SafeExternalLink", () => {
     expect(a.getAttribute("href")).toBe("https://example.com");
     expect(a.getAttribute("rel")).toContain("noopener");
     expect(a.getAttribute("target")).toBe("_blank");
-    // announces that it leaves the portal / opens a new tab
+    // announces that it leaves the classroom / opens a new tab
     expect(a.textContent).toContain("Open");
   });
 
@@ -57,5 +58,29 @@ describe("PasswordInput", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Hide password" }));
     expect(input.getAttribute("type")).toBe("password");
+  });
+});
+
+describe("SafeMarkdown", () => {
+  const instructions =
+    "## Part 1 - Count to 18\nWrite a **for** loop.\nOne per line.\n\n```python\nfrom hashlib import sha256\n```";
+
+  it("renders headings, bold and a highlighted Python block", () => {
+    const { container } = render(<SafeMarkdown source={instructions} />);
+    expect(screen.getByRole("heading", { level: 2, name: "Part 1 - Count to 18" })).toBeTruthy();
+    expect(container.querySelector("strong")?.textContent).toBe("for");
+    expect(screen.getByText("Python")).toBeTruthy();
+    expect(container.querySelector("pre")?.textContent).toBe("from hashlib import sha256");
+    expect(container.querySelector("pre span")?.textContent).toBe("from");
+  });
+
+  it("keeps single line breaks only when asked", () => {
+    const plain = render(<SafeMarkdown source={instructions} />);
+    expect(plain.container.querySelectorAll("br")).toHaveLength(0);
+    cleanup();
+    const kept = render(<SafeMarkdown source={instructions} breaks />);
+    expect(kept.container.querySelectorAll("p br")).toHaveLength(1);
+    // Code blocks keep their own newlines and gain no <br>.
+    expect(kept.container.querySelectorAll("pre br")).toHaveLength(0);
   });
 });

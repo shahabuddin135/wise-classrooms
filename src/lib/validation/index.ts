@@ -10,6 +10,7 @@ export * from "./gamification";
 export * from "./class-content";
 export * from "./schedule";
 export * from "./course";
+export * from "./fees";
 
 /**
  * Validate input against a schema, throwing a typed VALIDATION_ERROR (422) with

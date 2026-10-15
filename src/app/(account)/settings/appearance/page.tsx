@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { PageHeader, Panel } from "@/components/shell/page-header";
 import { Palette } from "@/components/icons";
+import { BRAND } from "@/lib/brand";
 
 export const metadata: Metadata = { title: "Appearance · Settings" };
 
@@ -11,7 +12,7 @@ export default function AppearanceSettingsPage() {
       <PageHeader
         crumbs={[{ label: "Settings" }, { label: "Appearance" }]}
         title="Appearance"
-        description="How Wise Classrooms looks on this device."
+        description={`How ${BRAND.name} looks on this device.`}
         icon={Palette}
         tone="tone-brand"
       />

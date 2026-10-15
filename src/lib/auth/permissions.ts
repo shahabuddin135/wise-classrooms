@@ -34,9 +34,47 @@ export async function requireUser(): Promise<User> {
   return user;
 }
 
-/** Require a verified email (403 otherwise) — gates joining and submitting. */
+/** Require a verified email (403 otherwise). Guests are refused: see requireParticipant. */
 export async function requireVerified(): Promise<User> {
   const user = await requireUser();
+  if (!user.email_confirmed_at) {
+    throw new AppError("FORBIDDEN", "Please verify your email first.");
+  }
+  return user;
+}
+
+/**
+ * A guest: a Supabase anonymous user who has not saved the account yet
+ * (MEMORY D46). Saving links an email to the same user id, which clears this.
+ */
+export function isGuest(user: Pick<User, "is_anonymous"> | null | undefined): boolean {
+  return user?.is_anonymous === true;
+}
+
+/**
+ * Someone who may take part in a classroom: a verified email, or a guest.
+ * Joining, invite links, pokes, uploads and submitting all use this. A guest
+ * has no email to verify, which is the whole point of being one.
+ */
+export async function requireParticipant(): Promise<User> {
+  const user = await requireUser();
+  if (isGuest(user)) return user;
+  if (!user.email_confirmed_at) {
+    throw new AppError("FORBIDDEN", "Please verify your email first.");
+  }
+  return user;
+}
+
+/**
+ * A saved account: not a guest, with a verified email. For anything involving
+ * money, other people's contact details or AI spend (MEMORY D46). `what` ends
+ * the sentence a guest sees: "Save your account to {what}."
+ */
+export async function requireSavedAccount(what = "do that"): Promise<User> {
+  const user = await requireUser();
+  if (isGuest(user)) {
+    throw new AppError("FORBIDDEN", `Save your account to ${what}. It takes a minute, and everything you've made stays.`);
+  }
   if (!user.email_confirmed_at) {
     throw new AppError("FORBIDDEN", "Please verify your email first.");
   }
@@ -59,7 +97,7 @@ export async function requireMembership(portalId: string): Promise<MemberRole> {
 
   if (error) throw new AppError("SERVER_ERROR", "Could not verify membership.");
   if (!data || data.status !== "active") {
-    throw new AppError("FORBIDDEN", "You are not a member of this portal.");
+    throw new AppError("FORBIDDEN", "You are not a member of this classroom.");
   }
   return data.role;
 }

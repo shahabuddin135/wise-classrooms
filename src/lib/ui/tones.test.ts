@@ -99,9 +99,31 @@ describe("highlight", () => {
     expect(out).toContain("number:200");
   });
 
+  it("colours Python keywords, strings, calls and comments", () => {
+    const out = kinds(
+      'from hashlib import sha256\n# check it\nif sha256(pw.encode()).hexdigest() == users[name]:\n    print(f"Welcome, {name}")\nelif uniform:\n    pass',
+      "python"
+    );
+    expect(out).toContain("keyword:from");
+    expect(out).toContain("keyword:import");
+    expect(out).toContain("comment:# check it");
+    expect(out).toContain("fn:sha256");
+    expect(out).toContain("fn:hexdigest");
+    expect(out).toContain('string:f"Welcome, {name}"');
+    expect(out).toContain("keyword:elif");
+    expect(out).toContain("keyword:pass");
+    // "for" and "or" sit inside "uniform"; a name is never split into a keyword.
+    expect(out).not.toContain("keyword:for");
+    expect(out).not.toContain("keyword:or");
+  });
+
+  it("colours Python triple-quoted strings across lines", () => {
+    expect(kinds('"""line one\nline two"""\nx = 1', "py")).toEqual(['string:"""line one\nline two"""', "number:1"]);
+  });
+
   it("keeps every character, in order", () => {
     const code = 'const a = "x"; /* c */ fn(1)\n<div class="y">z</div>';
-    for (const lang of ["js", "html", "css", "json", "sql", "sh"]) {
+    for (const lang of ["js", "html", "css", "json", "sql", "python", "sh"]) {
       expect(highlight(code, lang).map((t) => t.text).join("")).toBe(code);
     }
   });

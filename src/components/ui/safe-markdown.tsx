@@ -105,6 +105,8 @@ const LANGUAGE_TONE: Record<string, string> = {
   javascript: "bg-yellow-400/20 text-yellow-100",
   json: "bg-emerald-500/20 text-emerald-200",
   sql: "bg-violet-500/20 text-violet-200",
+  py: "bg-blue-500/20 text-blue-200",
+  python: "bg-blue-500/20 text-blue-200",
   sh: "bg-slate-400/20 text-slate-200",
   bash: "bg-slate-400/20 text-slate-200",
   shell: "bg-slate-400/20 text-slate-200",
@@ -183,10 +185,38 @@ function CodeBlock({ children }: { children: ReactNode }) {
   );
 }
 
-export function SafeMarkdown({ source, className }: { source: string; className?: string }) {
+type MdNode = { type: string; value?: string; children?: MdNode[] };
+
+/**
+ * Keeps a single line break as a line break. Text that was typed as plain text
+ * (assignment instructions were, before they rendered as Markdown) relies on
+ * Enter meaning "new line", which plain Markdown folds into a space.
+ */
+function remarkLineBreaks() {
+  const walk = (node: MdNode) => {
+    if (!node.children) return;
+    node.children = node.children.flatMap((child): MdNode[] => {
+      if (child.type !== "text" || !child.value?.includes("\n")) {
+        walk(child);
+        return [child];
+      }
+      return child.value
+        .split("\n")
+        .flatMap((part, i): MdNode[] => [...(i > 0 ? [{ type: "break" }] : []), ...(part ? [{ type: "text", value: part }] : [])]);
+    });
+  };
+  return (tree: MdNode) => walk(tree);
+}
+
+export function SafeMarkdown({ source, className, breaks = false }: { source: string; className?: string; breaks?: boolean }) {
   return (
     <div className={cn("text-[14px] break-words", className)}>
-      <ReactMarkdown remarkPlugins={[remarkGfm]} skipHtml urlTransform={urlTransform} components={components}>
+      <ReactMarkdown
+        remarkPlugins={breaks ? [remarkGfm, remarkLineBreaks] : [remarkGfm]}
+        skipHtml
+        urlTransform={urlTransform}
+        components={components}
+      >
         {source}
       </ReactMarkdown>
     </div>

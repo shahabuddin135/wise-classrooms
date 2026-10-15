@@ -25,6 +25,10 @@ import {
   Sparkles,
   UserPlus,
   Hand,
+  Wallet,
+  MoneyIn,
+  Receipt,
+  NotePen,
   type AppIcon,
 } from "@/components/icons";
 import { markNotificationsReadAction } from "@/lib/actions/account";
@@ -47,6 +51,8 @@ const STATUS_TONE: Partial<Record<NotificationType, string>> = {
   submission_approved: TONE.success,
   changes_requested: TONE.warning,
   submission_rejected: TONE.danger,
+  fee_confirmed: TONE.success,
+  fee_rejected: TONE.warning,
   level_gained: TONE.gold,
   badge_unlocked: TONE.gold,
 };
@@ -81,6 +87,11 @@ const ICONS: Record<NotificationType, AppIcon> = {
   class_rescheduled: CalendarClock,
   new_resource: FolderPlus,
   new_media: Film,
+  fee_due: Wallet,
+  fee_claimed: MoneyIn,
+  fee_confirmed: Receipt,
+  fee_rejected: Wallet,
+  weekly_note: NotePen,
 };
 
 /** Kinds that change someone's plans, and so earn a warning accent. */

@@ -6,6 +6,7 @@ import { getLesson } from "@/lib/data/lessons";
 import { getCourse } from "@/lib/data/course";
 import { getSchedule } from "@/lib/data/schedule";
 import { portalHref } from "@/lib/portal-nav";
+import { RecordVisit } from "@/components/portal/recent-visits";
 import { PageHeader, Panel } from "@/components/shell/page-header";
 import { SafeMarkdown } from "@/components/ui/safe-markdown";
 import { LocalTime } from "@/components/ui/local-time";
@@ -54,6 +55,7 @@ export default async function LessonPage({ params }: Props) {
 
   return (
     <div className={cn("mx-auto max-w-3xl", tone)}>
+      <RecordVisit portalId={ctx.portal.id} href={`/p/${slug}/course/${lesson.id}`} title={lesson.title} subtitle={worldName ?? "Lesson"} />
       <PageHeader
         crumbs={ctx.crumbs([{ label: "Course", href: courseHref }, { label: lesson.title }])}
         title={lesson.title}

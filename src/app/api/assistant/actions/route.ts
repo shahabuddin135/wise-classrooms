@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
-import { getUser, requireRole } from "@/lib/auth/permissions";
+import { getUser, isGuest, requireRole } from "@/lib/auth/permissions";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { AppError } from "@/lib/errors";
 import { consumeProposal, verifyProposal } from "@/lib/assistant/proposals/token";
@@ -33,6 +33,7 @@ const reply = (status: number, body: Record<string, unknown>) =>
 export async function POST(request: NextRequest) {
   const user = await getUser();
   if (!user) return reply(401, { outcome: "error", message: "Sign in to decide this card." });
+  if (isGuest(user)) return reply(403, { outcome: "error", message: "Save your account to use the course agent." });
 
   const parsed = bodySchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return reply(400, { outcome: "error", message: "That request didn't make sense." });

@@ -25,7 +25,7 @@ export function SafeExternalLink({
     >
       {children}
       <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden />
-      <span className="sr-only">(opens in a new tab, leaves the portal)</span>
+      <span className="sr-only">(opens in a new tab, leaves the classroom)</span>
     </a>
   );
 }

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Github } from "@/components/icons";
+import { BRAND } from "@/lib/brand";
 
 const SLC_MASCOT = "https://res.cloudinary.com/dqkt0g0he/image/upload/v1784145648/image_rqmhmm.png";
 
@@ -10,7 +11,7 @@ export function SiteFooter() {
       <div className="mx-auto flex max-w-[1440px] flex-col gap-4 px-4 py-8 sm:px-6 md:pr-40">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-sm text-muted-foreground">
-            Wise Classrooms — simple to a child, useful to a teacher, safe to an owner.
+            {BRAND.name}: simple to a child, useful to a teacher, safe to an owner.
           </p>
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
             <Link href="/privacy" className="text-muted-foreground transition-colors hover:text-foreground">

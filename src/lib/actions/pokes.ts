@@ -3,7 +3,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { AppError, actionGuard, type ActionResult } from "@/lib/errors";
 import { parseInput, uuid } from "@/lib/validation";
-import { requireVerified } from "@/lib/auth/permissions";
+import { requireParticipant } from "@/lib/auth/permissions";
 import { rateLimitByUser } from "@/lib/rate-limit";
 
 /** Poke a teacher of a portal. Returns the teacher's new poke total there. */
@@ -14,7 +14,7 @@ export async function pokeTeacherAction(
   // No page revalidation: the board updates its own count from the result, and
   // re-rendering the whole class on every poke would be wasted work.
   return actionGuard(async () => {
-    const user = await requireVerified();
+    const user = await requireParticipant();
     await rateLimitByUser("poke", user.id, 120, 3600); // fun, but not a firehose
     const p = parseInput(uuid, portalId);
     const t = parseInput(uuid, teacherId);

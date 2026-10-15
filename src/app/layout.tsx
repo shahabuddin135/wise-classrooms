@@ -5,6 +5,7 @@ import { Toaster } from "@/components/ui/toast";
 import { PwaRegister } from "@/components/pwa-register";
 import { InstallPrompt } from "@/components/install-prompt";
 import { Analytics } from "@vercel/analytics/next";
+import { BRAND } from "@/lib/brand";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -14,13 +15,12 @@ const inter = Inter({
 
 export const metadata: Metadata = {
   title: {
-    default: "Wise Classrooms",
-    template: "%s · Wise Classrooms",
+    default: BRAND.name,
+    template: `%s · ${BRAND.name}`,
   },
-  description:
-    "Simple, friendly classrooms — classes, announcements, assignments, resources, progress, and badges.",
-  applicationName: "Wise Classrooms",
-  appleWebApp: { capable: true, title: "Wise Classrooms", statusBarStyle: "black-translucent" },
+  description: BRAND.description,
+  applicationName: BRAND.name,
+  appleWebApp: { capable: true, title: BRAND.name, statusBarStyle: "black-translucent" },
   icons: { icon: "/icon.svg", apple: "/icon.svg" },
 };
 

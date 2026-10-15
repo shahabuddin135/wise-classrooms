@@ -9,6 +9,8 @@ export type MyProfile = {
   displayName: string;
   username: string | null;
   avatarPath: string | null;
+  /** A guest (anonymous) account that hasn't been saved yet (MEMORY D46). */
+  isGuest: boolean;
 };
 
 /**
@@ -34,5 +36,6 @@ export const getMyProfile = cache(async (): Promise<MyProfile | null> => {
     displayName: data?.display_name || email.split("@")[0] || "You",
     username: data?.username ?? null,
     avatarPath: data?.avatar_url ?? null,
+    isGuest: user.is_anonymous === true,
   };
 });

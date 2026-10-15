@@ -3,6 +3,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { NOTIFICATION_CATALOG, notificationDef } from "@/lib/notifications/catalog";
 import { escapeHtml } from "@/lib/email/template";
 import type { NotificationType } from "@/lib/supabase/database.types";
+import { BRAND } from "@/lib/brand";
 
 /**
  * Turning emails off, from the link in the footer of every one of them.
@@ -50,7 +51,7 @@ function page(title: string, body: string, action?: { token: string; type: Notif
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>${e(title)} · Wise Classrooms</title>
+    <title>${e(title)} · ${BRAND.name}</title>
     <style>
       :root { color-scheme: light; }
       body { margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center;
@@ -71,7 +72,7 @@ function page(title: string, body: string, action?: { token: string; type: Notif
   </head>
   <body>
     <main class="card">
-      <div class="brand">Wise Classrooms</div>
+      <div class="brand">${BRAND.name}</div>
       <h1>${e(title)}</h1>
       ${body}
       ${buttons}
@@ -103,7 +104,7 @@ export async function GET(request: NextRequest) {
   return html(
     page(
       "Turn off these emails?",
-      `<p>You are about to stop getting ${what} from Wise Classrooms. You will still see everything in the app, in the bell at the top of the page.</p>`,
+      `<p>You are about to stop getting ${what} from ${BRAND.name}. You will still see everything in the app, in the bell at the top of the page.</p>`,
       { token, type }
     )
   );
@@ -137,6 +138,6 @@ export async function POST(request: NextRequest) {
 
   const what = type ? `${escapeHtml(notificationDef(type).label.toLowerCase())} emails` : "emails";
   return html(
-    page("Done", `<p>You will not get ${what} from Wise Classrooms any more. Everything still shows up in the app.</p>`)
+    page("Done", `<p>You will not get ${what} from ${BRAND.name} any more. Everything still shows up in the app.</p>`)
   );
 }

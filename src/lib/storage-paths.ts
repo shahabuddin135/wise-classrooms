@@ -45,3 +45,21 @@ export function isOwnSubmissionPath(
   );
   return pattern.test(path);
 }
+
+/**
+ * Fee payment proofs (migration 0031) follow the same rule, one folder per due:
+ *
+ *   {portal_id}/{student_id}/fees/{due_id}/{random uuid}.{ext}
+ *
+ * The server mints the key; the database checks the folder again when the
+ * claim is recorded (fees_claim_payment), and signing a link checks it here.
+ */
+export function feeProofFolder(portalId: string, studentId: string, dueId: string): string {
+  return `${portalId}/${studentId}/fees/${dueId}/`;
+}
+
+export function isOwnFeeProofPath(path: string, portalId: string, studentId: string, dueId: string): boolean {
+  if (typeof path !== "string" || path.length > 300) return false;
+  const pattern = new RegExp(`^${escape(portalId)}/${escape(studentId)}/fees/${escape(dueId)}/${UUID}${EXT}$`);
+  return pattern.test(path);
+}

@@ -1,28 +1,17 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import {
-  CalendarClock,
-  CalendarX2,
-  CheckCircle2,
-  ClipboardList,
-  EyeOff,
-  Film,
-  FolderOpen,
-  LayoutGrid,
-  ListChecks,
-  Radio,
-  type AppIcon,
-} from "@/components/icons";
-import { getSchedule, toSessionViews, classContentCounts, listClassSeries } from "@/lib/data/schedule";
-import { annotateSchedule, wasMoved, type SessionPhase } from "@/lib/class-schedule";
+import { CalendarClock, ClipboardList, EyeOff, Film, FolderOpen, LayoutGrid, ListChecks } from "@/components/icons";
+import { getSchedule, toSessionViews, classContents, listClassSeries } from "@/lib/data/schedule";
+import { annotateSchedule, wasMoved } from "@/lib/class-schedule";
 import { portalHref } from "@/lib/portal-nav";
 import { PageHeader, Panel, EmptyState } from "@/components/shell/page-header";
 import { ClassCountdown } from "@/components/portal/class-countdown";
 import { ClassCalendar } from "@/components/schedule/class-calendar";
+import { ClassGrid, CLASS_PHASE } from "@/components/schedule/class-grid";
 import { ClassRowMenu, ScheduleToolbar, SeriesList } from "@/components/schedule/schedule-manager";
 import { LocalTime } from "@/components/ui/local-time";
 import { ToneBadge } from "@/components/ui/tone";
-import { KIND_TONE, TONE } from "@/lib/ui/tones";
+import { KIND_TONE } from "@/lib/ui/tones";
 import { cn } from "@/lib/utils";
 import { portalContext } from "../portal-context";
 
@@ -33,37 +22,26 @@ type Props = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
 
-/**
- * A class's phase, as a word, an icon and a colour. The colour also marks the
- * number tile and the row's edge, so the live and next classes stand out of a
- * term's worth of rows without reading any of them.
- */
-const PHASE: Record<SessionPhase, { label: string; tone: string; solid: boolean; Icon: AppIcon }> = {
-  live: { label: "Live now", tone: "tone-danger", solid: true, Icon: Radio },
-  next: { label: "Up next", tone: TONE.brand, solid: true, Icon: CalendarClock },
-  upcoming: { label: "Upcoming", tone: KIND_TONE.class, solid: false, Icon: CalendarClock },
-  done: { label: "Held", tone: "tone-neutral", solid: false, Icon: CheckCircle2 },
-  cancelled: { label: "Cancelled", tone: "tone-neutral", solid: false, Icon: CalendarX2 },
-};
-
 const VIEWS = [
+  { id: "latest", label: "Latest" },
   { id: "upcoming", label: "Upcoming" },
-  { id: "past", label: "Past" },
   { id: "all", label: "All" },
 ] as const;
 
 export default async function ClassesPage({ params, searchParams }: Props) {
   const { slug } = await params;
   const sp = await searchParams;
-  const view = VIEWS.find((v) => v.id === sp.view)?.id ?? "upcoming";
-  const layout = sp.layout === "calendar" ? "calendar" : "list";
+  // "past" was the old name for "latest"; links to it still land.
+  const view = sp.view === "past" ? "latest" : (VIEWS.find((v) => v.id === sp.view)?.id ?? "latest");
+  // Cards by default: a class is something you open for its work, not a row in a timetable.
+  const layout = sp.layout === "calendar" ? "calendar" : sp.layout === "list" ? "list" : "grid";
   const ctx = await portalContext(slug);
   const serverNow = Date.now();
   const base = portalHref(slug, "classes");
 
-  const [schedule, counts, series] = await Promise.all([
+  const [schedule, contents, series] = await Promise.all([
     getSchedule(ctx.portal.id, ctx.isGhost),
-    classContentCounts(ctx.portal.id, ctx.isGhost),
+    classContents(ctx.portal.id, ctx.isGhost),
     ctx.isAdmin ? listClassSeries(ctx.portal.id) : Promise.resolve([]),
   ]);
   const sessions = toSessionViews(schedule.sessions, schedule.settings);
@@ -75,20 +53,23 @@ export default async function ClassesPage({ params, searchParams }: Props) {
     defaultMeetUrl: schedule.settings.defaultMeetUrl,
   };
 
-  const shown = annotated.filter((s) => {
-    if (view === "all") return true;
-    const past = s.phase === "done" || (s.phase === "cancelled" && Date.parse(s.starts_at) < serverNow);
-    return view === "past" ? past : !past;
-  });
-  // Past classes read most-recent first; upcoming read soonest first.
-  if (view === "past") shown.reverse();
+  const isPast = (s: (typeof annotated)[number]) =>
+    s.phase === "done" || (s.phase === "cancelled" && Date.parse(s.starts_at) < serverNow);
+  // Latest: the class live or next, then the ones held, newest first; that is
+  // where the work and recordings are. Upcoming reads soonest first.
+  const shown =
+    view === "all"
+      ? annotated
+      : view === "upcoming"
+        ? annotated.filter((s) => !isPast(s))
+        : [...annotated.filter((s) => s.phase === "live" || s.phase === "next"), ...annotated.filter(isPast).reverse()];
 
   const href = (next: { view?: string; layout?: string }) => {
     const q = new URLSearchParams();
     const v = next.view ?? view;
     const l = next.layout ?? layout;
-    if (v !== "upcoming") q.set("view", v);
-    if (l !== "list") q.set("layout", l);
+    if (v !== "latest") q.set("view", v);
+    if (l !== "grid") q.set("layout", l);
     const s = q.toString();
     return s ? `${base}?${s}` : base;
   };
@@ -149,7 +130,7 @@ export default async function ClassesPage({ params, searchParams }: Props) {
         title={`${annotated.length} class${annotated.length === 1 ? "" : "es"}`}
         actions={
           <div className="flex flex-wrap items-center justify-end gap-2">
-            {layout === "list"
+            {layout !== "calendar"
               ? segmented(
                   VIEWS.map((v) => ({ id: v.id, label: v.label, to: href({ view: v.id }), active: view === v.id })),
                   "Filter classes"
@@ -157,6 +138,17 @@ export default async function ClassesPage({ params, searchParams }: Props) {
               : null}
             {segmented(
               [
+                {
+                  id: "grid",
+                  label: (
+                    <>
+                      <LayoutGrid className="size-3.5" aria-hidden />
+                      <span className="sr-only sm:not-sr-only">Cards</span>
+                    </>
+                  ),
+                  to: href({ layout: "grid" }),
+                  active: layout === "grid",
+                },
                 {
                   id: "list",
                   label: (
@@ -172,7 +164,7 @@ export default async function ClassesPage({ params, searchParams }: Props) {
                   id: "calendar",
                   label: (
                     <>
-                      <LayoutGrid className="size-3.5" aria-hidden />
+                      <CalendarClock className="size-3.5" aria-hidden />
                       <span className="sr-only sm:not-sr-only">Calendar</span>
                     </>
                   ),
@@ -196,11 +188,13 @@ export default async function ClassesPage({ params, searchParams }: Props) {
             portalId={ctx.portal.id}
             settings={settings}
           />
+        ) : layout === "grid" && shown.length > 0 ? (
+          <ClassGrid sessions={shown} base={base} timeZone={tz} contents={contents} className="p-4" />
         ) : shown.length === 0 ? (
           <EmptyState
             icon={<CalendarClock />}
             tone={KIND_TONE.class}
-            title={sessions.length === 0 ? "No classes scheduled yet" : view === "past" ? "No classes held yet" : "No upcoming classes"}
+            title={sessions.length === 0 ? "No classes scheduled yet" : view === "latest" ? "No classes held yet" : "No upcoming classes"}
             description={
               sessions.length === 0
                 ? ctx.isAdmin
@@ -212,8 +206,8 @@ export default async function ClassesPage({ params, searchParams }: Props) {
         ) : (
           <ul className="divide-y">
             {shown.map((s) => {
-              const phase = PHASE[s.phase];
-              const c = counts.get(s.id);
+              const phase = CLASS_PHASE[s.phase];
+              const c = contents.get(s.id);
               const moved = wasMoved(s);
               return (
                 <li

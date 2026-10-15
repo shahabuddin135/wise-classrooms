@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { isOwnSubmissionPath, submissionFolder } from "./storage-paths";
+import { feeProofFolder, isOwnFeeProofPath, isOwnSubmissionPath, submissionFolder } from "./storage-paths";
 
 const PORTAL = "10000000-0000-4000-8000-000000000001";
 const OTHER_PORTAL = "10000000-0000-4000-8000-000000000002";
@@ -46,5 +46,27 @@ describe("isOwnSubmissionPath — a student may only submit keys the server mint
 
   it("is not fooled by regex metacharacters in the ids it is given", () => {
     expect(isOwnSubmissionPath("a/b/submissions/c/" + FILE, ".*", ".*", ".*")).toBe(false);
+  });
+});
+
+describe("isOwnFeeProofPath", () => {
+  const DUE = "50000000-0000-4000-8000-000000000001";
+  const OTHER_DUE = "50000000-0000-4000-8000-000000000002";
+  const proof = `${feeProofFolder(PORTAL, ME, DUE)}${FILE}.png`;
+
+  it("accepts the key the server mints for this student and due", () => {
+    expect(isOwnFeeProofPath(proof, PORTAL, ME, DUE)).toBe(true);
+  });
+
+  it("refuses another student's, another due's or another classroom's folder", () => {
+    expect(isOwnFeeProofPath(proof, PORTAL, SOMEONE_ELSE, DUE)).toBe(false);
+    expect(isOwnFeeProofPath(proof, PORTAL, ME, OTHER_DUE)).toBe(false);
+    expect(isOwnFeeProofPath(proof, OTHER_PORTAL, ME, DUE)).toBe(false);
+  });
+
+  it("refuses submissions keys and path tricks", () => {
+    expect(isOwnFeeProofPath(`${submissionFolder(PORTAL, ME, DUE)}${FILE}.png`, PORTAL, ME, DUE)).toBe(false);
+    expect(isOwnFeeProofPath(`${feeProofFolder(PORTAL, ME, DUE)}../${FILE}.png`, PORTAL, ME, DUE)).toBe(false);
+    expect(isOwnFeeProofPath(`${feeProofFolder(PORTAL, ME, DUE)}shot.png`, PORTAL, ME, DUE)).toBe(false);
   });
 });

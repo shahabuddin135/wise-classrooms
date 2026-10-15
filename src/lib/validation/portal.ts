@@ -7,7 +7,7 @@ export const leaderboardVisibilityEnum = z.enum(["everyone", "members", "hidden"
 export const leaderboardNameModeEnum = z.enum(["full", "first_initial", "nickname"]);
 
 export const createPortalSchema = z.object({
-  name: z.string().trim().min(1, "Give your portal a name.").max(80),
+  name: z.string().trim().min(1, "Give your classroom a name.").max(80),
   slug,
   description: z.string().trim().max(500).optional(),
   icon: z.string().trim().max(16).optional(), // emoji or icon key

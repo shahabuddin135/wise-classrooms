@@ -10,6 +10,7 @@ import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { NotificationBell } from "@/components/notifications/notification-bell";
 import { AccountMenu } from "@/components/ui/account-menu";
 import { PresenceBeacon } from "@/components/presence-beacon";
+import { Save } from "@/components/icons";
 
 /**
  * The slim bar above every signed-in page: sidebar toggle on the left; theme,
@@ -32,12 +33,24 @@ export async function AppTopbar({ center, signInNext }: { center?: React.ReactNo
         {user && profile ? (
           <>
             <PresenceBeacon />
+            {profile.isGuest ? (
+              // Always visible while it matters: a guest account lives on this
+              // device until it is saved (MEMORY D46).
+              <Button asChild variant="outline" size="sm" className="tone-warning gap-1.5 border-tone-line bg-tone-soft/60 text-tone hover:bg-tone-soft hover:text-tone">
+                <Link href="/settings/account" title="You're using a guest account. Save it to keep your work.">
+                  <Save aria-hidden />
+                  <span className="hidden sm:inline">Guest: save account</span>
+                  <span className="sm:hidden">Save</span>
+                </Link>
+              </Button>
+            ) : null}
             {feed ? <NotificationBell items={feed.items} unreadCount={feed.unreadCount} /> : null}
             <AccountMenu
               displayName={profile.displayName}
               email={profile.email}
               avatarPath={profile.avatarPath}
               isDeveloper={isSuperAdmin(user)}
+              isGuest={profile.isGuest}
             />
           </>
         ) : (

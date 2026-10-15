@@ -129,6 +129,8 @@ export type PortalMember = {
   display_name: string;
   username: string | null;
   avatar_url: string | null;
+  /** A guest account that hasn't been saved (MEMORY D46): its work could disappear. */
+  is_guest: boolean;
 };
 
 /**
@@ -152,11 +154,21 @@ export async function getPortalMembers(portalId: string): Promise<PortalMember[]
     >();
   if (!members?.length) return [];
 
-  const { data: profiles } = await supabase
+  type ProfileRow = { id: string; display_name: string; username: string | null; avatar_url: string | null; is_guest?: boolean };
+  const ids = members.map((m) => m.user_id);
+  // is_guest arrives with migration 0030; until then, read without it.
+  let { data: profiles, error } = await supabase
     .from("profiles")
-    .select("id, display_name, username, avatar_url")
-    .in("id", members.map((m) => m.user_id))
-    .returns<{ id: string; display_name: string; username: string | null; avatar_url: string | null }[]>();
+    .select("id, display_name, username, avatar_url, is_guest")
+    .in("id", ids)
+    .returns<ProfileRow[]>();
+  if (error?.code === "42703") {
+    ({ data: profiles } = await supabase
+      .from("profiles")
+      .select("id, display_name, username, avatar_url")
+      .in("id", ids)
+      .returns<ProfileRow[]>());
+  }
   const byId = new Map((profiles ?? []).map((p) => [p.id, p]));
 
   return members.map((m) => ({
@@ -164,5 +176,6 @@ export async function getPortalMembers(portalId: string): Promise<PortalMember[]
     display_name: byId.get(m.user_id)?.display_name ?? "Member",
     username: byId.get(m.user_id)?.username ?? null,
     avatar_url: byId.get(m.user_id)?.avatar_url ?? null,
+    is_guest: byId.get(m.user_id)?.is_guest === true,
   }));
 }

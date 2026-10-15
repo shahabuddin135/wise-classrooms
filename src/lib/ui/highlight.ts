@@ -1,7 +1,7 @@
 /**
  * Just enough syntax colouring for a beginners' course.
  *
- * The course shows HTML, CSS, JavaScript, JSON, SQL and shell commands. A full
+ * The course shows HTML, CSS, JavaScript, JSON, SQL, Python and shell commands. A full
  * highlighter would add a few hundred kilobytes to every page, because
  * Markdown is also rendered by the assistant panel that lives in the classroom
  * layout. This covers what the lessons use and nothing more.
@@ -74,6 +74,24 @@ const SQL: Rule[] = [
   [/[(),;*]/y, "punct"],
 ];
 
+const PYTHON: Rule[] = [
+  [/#[^\n]*/y, "comment"],
+  [/(?:[rRbBfFuU]{1,2})?("""|''')[\s\S]*?\1/y, "string"],
+  [/(?:[rRbBfFuU]{1,2})?"(?:\\.|[^"\\\n])*"/y, "string"],
+  [/(?:[rRbBfFuU]{1,2})?'(?:\\.|[^'\\\n])*'/y, "string"],
+  [/\b\d+(?:\.\d+)?\b/y, "number"],
+  [/@[A-Za-z_][\w.]*/y, "attr"],
+  [
+    /\b(?:and|as|assert|async|await|break|class|continue|def|del|elif|else|except|False|finally|for|from|global|if|import|in|is|lambda|None|nonlocal|not|or|pass|raise|return|True|try|while|with|yield)\b/y,
+    "keyword",
+  ],
+  [/[A-Za-z_]\w*(?=\s*\()/y, "fn"],
+  [/(?<=\.)[A-Za-z_]\w*/y, "prop"],
+  // Any other name, whole, so a keyword is never found inside one.
+  [/[A-Za-z_]\w*/y, "plain"],
+  [/[{}()[\];,.:]/y, "punct"],
+];
+
 const SHELL: Rule[] = [
   [/#[^\n]*/y, "comment"],
   ...STRINGS,
@@ -93,6 +111,8 @@ const LANGS: Record<string, Rule[]> = {
   css: CSS,
   json: JSON_RULES,
   sql: SQL,
+  py: PYTHON,
+  python: PYTHON,
   sh: SHELL,
   bash: SHELL,
   shell: SHELL,
@@ -111,6 +131,8 @@ export const LANGUAGE_LABEL: Record<string, string> = {
   css: "CSS",
   json: "JSON",
   sql: "SQL",
+  py: "Python",
+  python: "Python",
   sh: "Terminal",
   bash: "Terminal",
   shell: "Terminal",

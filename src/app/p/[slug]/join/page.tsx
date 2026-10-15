@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { requireVerifiedOrRedirect } from "@/lib/auth/guards";
+import { requireParticipantOrRedirect } from "@/lib/auth/guards";
 import { KeyRound } from "@/components/icons";
 import { PageHeader } from "@/components/shell/page-header";
 import { JoinForm } from "./join-form";
@@ -12,7 +12,7 @@ type Props = { params: Promise<{ slug: string }> };
 
 export default async function JoinPage({ params }: Props) {
   const { slug } = await params;
-  const gate = await requireVerifiedOrRedirect(`/p/${slug}/join`);
+  const gate = await requireParticipantOrRedirect(`/p/${slug}/join`);
   if (gate.redirect) redirect(gate.redirect);
 
   const ctx = await portalContext(slug);

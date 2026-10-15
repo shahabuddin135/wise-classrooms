@@ -101,6 +101,17 @@ import {
   Book02Icon,
   AiChat02Icon,
   ArrowTurnBackwardIcon,
+  Presentation01Icon,
+  Wallet01Icon,
+  Invoice03Icon,
+  Cash01Icon,
+  MoneyReceive01Icon,
+  NoteEditIcon,
+  PrinterIcon,
+  UserCheck01Icon,
+  Idea01Icon,
+  SaveIcon,
+  WhatsappIcon,
 } from "@hugeicons/core-free-icons";
 
 /**
@@ -239,6 +250,20 @@ export const Mail = icon(Mail01Icon, "Mail");
 export const Bell = icon(Notification01Icon, "Bell");
 export const KeyRound = icon(Key01Icon, "KeyRound");
 export const Building2 = icon(Building03Icon, "Building2");
+export const Presentation = icon(Presentation01Icon, "Presentation");
+export const UserCheck = icon(UserCheck01Icon, "UserCheck");
+export const Save = icon(SaveIcon, "Save");
+
+// ---- Fees & family notes ---------------------------------------------------
+export const Wallet = icon(Wallet01Icon, "Wallet");
+export const Receipt = icon(Invoice03Icon, "Receipt");
+export const Cash = icon(Cash01Icon, "Cash");
+export const MoneyIn = icon(MoneyReceive01Icon, "MoneyIn");
+export const NotePen = icon(NoteEditIcon, "NotePen");
+export const Printer = icon(PrinterIcon, "Printer");
+export const Idea = icon(Idea01Icon, "Idea");
+/** The WhatsApp glyph, only on buttons that open WhatsApp. */
+export const WhatsApp = icon(WhatsappIcon, "WhatsApp");
 
 // ---- Appearance & system ---------------------------------------------------
 export const Sun = icon(Sun03Icon, "Sun");

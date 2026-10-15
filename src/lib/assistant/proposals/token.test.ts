@@ -45,7 +45,12 @@ describe("signed proposals", () => {
 
   it("refuse a changed signature, even by one character", () => {
     const token = signProposal(newProposal(draft, NOW));
-    const flipped = token.slice(0, -1) + (token.endsWith("A") ? "B" : "A");
+    const [body, sig] = token.split(".") as [string, string];
+    // The FIRST character of the signature, not the last: base64url's last
+    // character of a 32-byte MAC carries only four significant bits, so four
+    // different characters there decode to the same bytes and a "flip" that
+    // landed on one of them verified fine — about once every twenty runs.
+    const flipped = `${body}.${sig.startsWith("A") ? "B" : "A"}${sig.slice(1)}`;
     expect(verifyProposal(flipped, NOW).ok).toBe(false);
   });
 

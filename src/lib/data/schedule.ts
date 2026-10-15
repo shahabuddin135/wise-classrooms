@@ -6,6 +6,8 @@ import { DEFAULT_JOIN_LEAD_MINUTES, type ClassSessionView } from "@/lib/class-sc
 import { describeRule, parseRule } from "@/lib/schedule/recurrence";
 import { listAssignments } from "./assignments";
 import { listMedia, listResources } from "./content";
+import { publicAssetUrl } from "@/lib/storage-url";
+import { parseEmbed } from "@/lib/media-embed";
 
 export type ClassSession = Database["public"]["Tables"]["class_sessions"]["Row"];
 
@@ -185,42 +187,88 @@ export const getClassWithContent = cache(async (portalId: string, classId: strin
   };
 });
 
-export type ClassContentCounts = { assignments: number; resources: number; media: number };
+export type ClassContentItem = { kind: "assignment" | "media" | "resource"; title: string };
+
+/** What a class card shows about what is inside the class. */
+export type ClassContents = {
+  assignments: number;
+  resources: number;
+  media: number;
+  /** The newest few things in the class, work first. */
+  items: ClassContentItem[];
+  /** A picture for the card: the poster of the class's newest recording that has one. */
+  cover: string | null;
+};
+
+const PREVIEW_ITEMS = 3;
 
 /**
- * How much content is attached to each class, for the Classes list.
+ * What is attached to each class, for the class cards: counts, the first few
+ * titles, and a cover picture.
  *
- * Reads only the class id column of attached rows and counts in memory: a
- * classroom has tens of classes and a few hundred items, well within one
- * small round-trip per table, and PostgREST has no GROUP BY.
+ * Reads a few narrow columns of every attached row and groups in memory: a
+ * classroom has tens of classes and a few hundred items, well within one small
+ * round trip per table, and PostgREST has no GROUP BY. RLS decides what is
+ * counted, so a student's card never mentions a teacher's draft.
  */
-export async function classContentCounts(portalId: string, ghost = false): Promise<Map<string, ClassContentCounts>> {
+export async function classContents(portalId: string, ghost = false): Promise<Map<string, ClassContents>> {
   const supabase = await reader(ghost);
-  const tables = [
-    ["assignments", "assignments"],
-    ["resources", "resources"],
-    ["media_items", "media"],
-  ] as const;
+  type Row = { class_session_id: string; title: string };
+  type MediaRow = Row & { source_url: string | null; storage_path: string | null; thumbnail_path: string | null };
 
-  const results = await Promise.all(
-    tables.map(async ([table]) => {
-      let q = supabase.from(table).select("class_session_id").eq("portal_id", portalId).not("class_session_id", "is", null);
-      if (ghost) q = q.eq("status", "published");
-      const { data } = await q.limit(5000).returns<{ class_session_id: string }[]>();
-      return data ?? [];
-    })
-  );
+  const read = async <T extends Row>(table: "assignments" | "resources" | "media_items", columns: string) => {
+    let q = supabase.from(table).select(columns).eq("portal_id", portalId).not("class_session_id", "is", null);
+    if (ghost) q = q.eq("status", "published");
+    const { data } = await q.order("created_at", { ascending: false }).limit(5000).returns<T[]>();
+    return data ?? [];
+  };
 
-  const counts = new Map<string, ClassContentCounts>();
-  results.forEach((rows, i) => {
-    const key = tables[i]![1];
-    for (const { class_session_id: id } of rows) {
-      const entry = counts.get(id) ?? { assignments: 0, resources: 0, media: 0 };
-      entry[key] += 1;
-      counts.set(id, entry);
+  const [assignments, resources, media] = await Promise.all([
+    read<Row>("assignments", "class_session_id, title"),
+    read<Row>("resources", "class_session_id, title"),
+    read<MediaRow>("media_items", "class_session_id, title, source_url, storage_path, thumbnail_path"),
+  ]);
+
+  const out = new Map<string, ClassContents & { byKind: Record<ClassContentItem["kind"], string[]> }>();
+  const entry = (id: string) => {
+    let e = out.get(id);
+    if (!e) {
+      e = { assignments: 0, resources: 0, media: 0, items: [], cover: null, byKind: { assignment: [], media: [], resource: [] } };
+      out.set(id, e);
     }
-  });
-  return counts;
+    return e;
+  };
+
+  for (const r of assignments) {
+    const e = entry(r.class_session_id);
+    e.assignments += 1;
+    e.byKind.assignment.push(r.title);
+  }
+  for (const r of media) {
+    const e = entry(r.class_session_id);
+    e.media += 1;
+    e.byKind.media.push(r.title);
+    if (!e.cover) {
+      const src = r.source_url ?? publicAssetUrl(r.storage_path);
+      e.cover = publicAssetUrl(r.thumbnail_path) ?? (src ? (parseEmbed(src)?.thumbnailUrl ?? null) : null);
+    }
+  }
+  for (const r of resources) {
+    const e = entry(r.class_session_id);
+    e.resources += 1;
+    e.byKind.resource.push(r.title);
+  }
+
+  const result = new Map<string, ClassContents>();
+  for (const [id, { byKind, ...e }] of out) {
+    const items: ClassContentItem[] = [
+      ...byKind.assignment.map((title) => ({ kind: "assignment" as const, title })),
+      ...byKind.media.map((title) => ({ kind: "media" as const, title })),
+      ...byKind.resource.map((title) => ({ kind: "resource" as const, title })),
+    ];
+    result.set(id, { ...e, items: items.slice(0, PREVIEW_ITEMS) });
+  }
+  return result;
 }
 
 /** Compact class list for form pickers ("which class is this for?"). */
