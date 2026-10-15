@@ -21,10 +21,10 @@ content:
     - { phase: 1, name: "Auth UI", dir: "phases/phase-1/", tasks: 4, estimate: 120 }
     - { phase: 2, name: "Portal Shell & Dashboard", dir: "phases/phase-2/", tasks: 5, estimate: 240 }
     - { phase: 3, name: "Content Sections", dir: "phases/phase-3/", tasks: 3, estimate: 135 }
-    - { phase: 4, name: "Assignments & Submissions UI", dir: "phases/phase-4/", tasks: 4, estimate: 210 }
+    - { phase: 4, name: "Assignments & Submissions UI", dir: "phases/phase-4/", tasks: 5, estimate: 300 }
     - { phase: 5, name: "Gamification UI", dir: "phases/phase-5/", tasks: 3, estimate: 120 }
     - { phase: 6, name: "Admin & Owner UI", dir: "phases/phase-6/", tasks: 5, estimate: 255 }
-    - { phase: 7, name: "Polish", dir: "phases/phase-7/", tasks: 4, estimate: 255 }
+    - { phase: 7, name: "Polish", dir: "phases/phase-7/", tasks: 5, estimate: 405 }
 
   all_tasks:
     # Phase 0 — Foundations
@@ -52,6 +52,7 @@ content:
     - { id: FE-P4-02, status: done, file: "phases/phase-4/FE-P4-02_submission_form.md", title: "Assignment detail + submission form + signed upload" }
     - { id: FE-P4-03, status: done, file: "phases/phase-4/FE-P4-03_submission_history.md", title: "Submission success + history + resubmit" }
     - { id: FE-P4-04, status: done, file: "phases/phase-4/FE-P4-04_admin_review.md", title: "Admin review queue + review action + signed file view" }
+    - { id: FE-P4-05, status: done, file: "phases/phase-4/FE-P4-05_resubmit_keeps_files.md", title: "Several screenshots per version; a new version keeps the last one's files; submit again without a reload" }
     # Phase 5 — Gamification
     - { id: FE-P5-01, status: done, file: "phases/phase-5/FE-P5-01_progress_badges.md", title: "Progress/level UI + badge shelf + explainers" }
     - { id: FE-P5-02, status: done, file: "phases/phase-5/FE-P5-02_leaderboard.md", title: "Leaderboard (privacy + name mode)" }
@@ -67,5 +68,9 @@ content:
     - { id: FE-P7-02, status: done, file: "phases/phase-7/FE-P7-02_accessibility.md", title: "Accessibility pass to WCAG 2.2 AA" }
     - { id: FE-P7-03, status: done, file: "phases/phase-7/FE-P7-03_responsive_perf.md", title: "Responsive + performance polish" }
     - { id: FE-P7-04, status: done, file: "phases/phase-7/FE-P7-04_tests_e2e.md", title: "Component + a11y tests + E2E viewer/student flow" }
+    - { id: FE-P7-05, status: done, file: "phases/phase-7/FE-P7-05_palette.md", title: "Six colour roles instead of a hue per kind; plain panels; grey sidebar icons (MEMORY D40)" }
+    # Phase 16 - Agent classroom tools (built inside BE-P16-01, extended per task)
+    - { id: FE-P16-01, status: done, file: "phases/phase-16/FE-P16-01_proposal_card.md", title: "Approval card in the agent page: summary, warnings, approve/cancel, result states, phone layout" }
+    - { id: FE-P16-02, status: done, file: "phases/phase-16/FE-P16-02_card_full_text_and_rows.md", title: "Card: full proposed text one click away, a row per bulk item, component tests, browser check" }
 @end
 ```

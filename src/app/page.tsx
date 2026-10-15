@@ -1,14 +1,26 @@
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { Poppins, Playfair_Display } from "next/font/google";
+import { ArrowRight } from "@/components/icons";
 import { getUser } from "@/lib/auth/permissions";
 
 const LOGO = "https://res.cloudinary.com/dqkt0g0he/image/upload/v1784624940/wise-classrooms-logo_n3rt8x.png";
 const BG_DESKTOP = "https://res.cloudinary.com/dqkt0g0he/image/upload/v1784625872/bg-desktop-view_gzxtnv.png";
 const BG_MOBILE = "https://res.cloudinary.com/dqkt0g0he/image/upload/v1784625869/bg-mobile-view_ksslhu.png";
 
+// The hero's display faces. Loaded here rather than in the root layout so only
+// the landing page pays for them; the app itself runs on Inter.
+const poppins = Poppins({ subsets: ["latin"], weight: ["400", "500", "600"], variable: "--font-poppins", display: "swap" });
+const playfair = Playfair_Display({
+  subsets: ["latin"],
+  weight: ["500"],
+  style: ["italic"],
+  variable: "--font-playfair",
+  display: "swap",
+});
+
 // Frosted-glass button.
 const glass =
-  "inline-flex items-center justify-center gap-2 rounded-full border border-white/40 px-7 py-3 text-sm font-medium text-white backdrop-blur-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60";
+  "inline-flex items-center justify-center gap-2 rounded-full border border-white/40 px-7 py-3 text-sm font-medium text-white backdrop-blur-md transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white/60";
 
 export default async function LandingPage() {
   const user = await getUser();
@@ -22,7 +34,7 @@ export default async function LandingPage() {
   return (
     <>
       <section
-        className="relative flex min-h-[100svh] flex-col overflow-hidden"
+        className={`${poppins.variable} ${playfair.variable} relative flex min-h-svh flex-col overflow-hidden`}
         style={{ fontFamily: "var(--font-poppins), system-ui, sans-serif" }}
       >
         {/* Background — separate art for phone / desktop */}
@@ -31,17 +43,17 @@ export default async function LandingPage() {
         <img src={BG_DESKTOP} alt="" aria-hidden className="absolute inset-0 -z-20 hidden h-full w-full object-cover sm:block" />
         {/* eslint-enable @next/next/no-img-element */}
         {/* Soft scrim so the type stays legible over any artwork */}
-        <div aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-b from-black/35 via-black/15 to-black/45" />
+        <div aria-hidden className="absolute inset-0 -z-10 bg-linear-to-b from-black/35 via-black/15 to-black/45" />
 
         {/* Transparent header (only on this route) */}
         <header className="relative z-10 mx-auto flex w-full max-w-6xl items-center justify-between px-5 py-4 sm:px-8 sm:py-6">
           <div className="flex items-center gap-2.5">
             <Link href="/" aria-label="Wise Classrooms" className="inline-flex items-center">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={LOGO} alt="Wise Classrooms" className="h-9 w-auto drop-shadow sm:h-11" />
+              <img src={LOGO} alt="Wise Classrooms" className="h-9 w-auto drop-shadow-sm sm:h-11" />
             </Link>
             <div className="flex flex-col leading-tight text-white">
-              <span className="font-semibold tracking-tight drop-shadow">Wise Classrooms</span>
+              <span className="font-semibold tracking-tight drop-shadow-sm">Wise Classrooms</span>
               <a
                 href="https://github.com/shahabuddin135"
                 target="_blank"

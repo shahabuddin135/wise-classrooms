@@ -18,6 +18,8 @@ read_order:
   - arch/gamification.gamification_module
   - arch/audit.audit_module
   - arch/storage.storage_module
+  - arch/agent_actions.agent_actions_module
+  - arch/agent_context.agent_context_module
 failure_if_skipped: false
 
 content:
@@ -36,6 +38,10 @@ content:
       summary: "audit_logs + in-app notifications."
     - file: "arch/storage.md"
       summary: "storage buckets, path scheme, signed URLs, file validation."
+    - file: "arch/agent_actions.md"
+      summary: "P16: course agent proposes classroom changes; signed single-use proposals; teacher approves; executes through existing actions."
+    - file: "arch/agent_context.md"
+      summary: "P16: what the model is sent per step; byte-stable role prefix for provider caching; server context block; compact results; token budgets."
   conventions:
     ids: "uuid primary keys; created_at/updated_at timestamptz defaults."
     tenancy: "every portal-owned table carries portal_id; RLS on all exposed tables."

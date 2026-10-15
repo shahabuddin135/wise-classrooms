@@ -1,4 +1,5 @@
 import type { NotificationType } from "@/lib/supabase/database.types";
+import { safeInternalPath } from "@/lib/safe-redirect";
 
 /** How loudly a notification presents in the bell. */
 export type NotificationPriority = "low" | "default" | "high" | "urgent";
@@ -36,19 +37,34 @@ function str(payload: NotificationPayload, key: string): string | null {
   return typeof value === "string" && value.length > 0 ? value : null;
 }
 
-/** Route to a specific assignment, falling back to the assignments section. */
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** An id from a payload, only if it really is one (it becomes part of a path). */
+function id(payload: NotificationPayload, key: string): string | null {
+  const value = str(payload, key);
+  return value && UUID.test(value) ? value : null;
+}
+
+/** Route to a specific assignment, falling back to the assignments page. */
 function assignmentRoute(slug: string, payload: NotificationPayload): string {
-  const id = str(payload, "assignment_id");
-  return id ? `/p/${slug}/a/${id}` : `/p/${slug}#assignments`;
+  const a = id(payload, "assignment_id");
+  return a ? `/p/${slug}/a/${a}` : `/p/${slug}/assignments`;
 }
 
 function reviewRoute(slug: string, payload: NotificationPayload): string {
-  const id = str(payload, "assignment_id");
-  return id ? `/p/${slug}/a/${id}/review` : `/p/${slug}#assignments`;
+  const a = id(payload, "assignment_id");
+  return a ? `/p/${slug}/a/${a}/review` : `/p/${slug}/assignments`;
 }
 
-function section(anchor: string) {
-  return (slug: string) => `/p/${slug}#${anchor}`;
+/** Route to the class a notification is about, or the class list. */
+function classRoute(slug: string, payload: NotificationPayload): string {
+  const c = id(payload, "class_session_id") ?? id(payload, "session_id");
+  return c ? `/p/${slug}/classes/${c}` : `/p/${slug}/classes`;
+}
+
+/** One of the portal's section pages (see portal-nav). */
+function section(segment: string) {
+  return (slug: string) => `/p/${slug}/${segment}`;
 }
 
 export const NOTIFICATION_CATALOG: Record<NotificationType, NotificationDef> = {
@@ -58,35 +74,35 @@ export const NOTIFICATION_CATALOG: Record<NotificationType, NotificationDef> = {
     group: "classes",
     priority: "default",
     audience: "student",
-    route: section("home"),
+    route: classRoute,
   },
   class_reminder: {
     label: "Class starting soon",
     group: "classes",
     priority: "high",
     audience: "everyone",
-    route: section("home"),
+    route: classRoute,
   },
   class_started: {
     label: "Class is live now",
     group: "classes",
     priority: "urgent",
     audience: "everyone",
-    route: section("home"),
+    route: classRoute,
   },
   class_cancelled: {
     label: "Class cancelled",
     group: "classes",
     priority: "high",
     audience: "everyone",
-    route: section("home"),
+    route: classRoute,
   },
   class_rescheduled: {
     label: "Class moved",
     group: "classes",
     priority: "high",
     audience: "everyone",
-    route: section("home"),
+    route: classRoute,
   },
 
   // ---- Work --------------------------------------------------------------
@@ -183,21 +199,21 @@ export const NOTIFICATION_CATALOG: Record<NotificationType, NotificationDef> = {
     group: "progress",
     priority: "default",
     audience: "student",
-    route: section("home"),
+    route: section("leaderboard"),
   },
   level_gained: {
     label: "You levelled up",
     group: "progress",
     priority: "default",
     audience: "student",
-    route: section("home"),
+    route: section("leaderboard"),
   },
   xp_awarded: {
     label: "XP awarded",
     group: "progress",
     priority: "default",
     audience: "student",
-    route: section("home"),
+    route: section("leaderboard"),
   },
 
   // ---- People ------------------------------------------------------------
@@ -220,14 +236,18 @@ export const NOTIFICATION_CATALOG: Record<NotificationType, NotificationDef> = {
     group: "people",
     priority: "low",
     audience: "teacher",
-    route: (slug) => `/p/${slug}/manage`,
+    route: section("members"),
   },
+  // Nothing creates these any more (see pokes.ts). The definition stays so the
+  // ones already sitting in teachers' bells keep their label and still open the
+  // leaderboard, instead of degrading to a generic "Notification" that goes
+  // nowhere useful.
   poked: {
     label: "A student poked you",
     group: "people",
     priority: "low",
     audience: "teacher",
-    route: (slug) => `/p/${slug}`,
+    route: section("leaderboard"),
   },
 };
 
@@ -252,16 +272,28 @@ export function notificationDef(type: NotificationType): NotificationDef {
 }
 
 /**
- * Where this notification should land. An explicit `url` in the payload always
- * wins so a sender can point at something the catalog can't know about.
+ * Links stored by the old sender, which baked the route into every payload
+ * before the portal's sections were real pages: `/p/x#announcements`,
+ * `/p/x/manage`. The catalog knows the current home for those.
+ */
+const LEGACY_STORED_URL = /^\/p\/[^/#?]+(\/manage)?\/?(#.*)?$/;
+
+/**
+ * Where this notification should land. An explicit `url` in the payload wins so
+ * a sender can point at something the catalog can't know about — unless it is a
+ * legacy stored link, which the catalog routes afresh.
  */
 export function notificationRoute(
   type: NotificationType,
   slug: string,
   payload: NotificationPayload = {}
 ): string {
+  // Same-origin paths only: "//host" and "/\host" are other sites to a browser.
   const explicit = str(payload, "url");
-  if (explicit && explicit.startsWith("/")) return explicit;
+  if (explicit && !LEGACY_STORED_URL.test(explicit)) {
+    const safe = safeInternalPath(explicit, "");
+    if (safe) return safe;
+  }
   if (!slug) return "/me";
   return notificationDef(type).route(slug, payload);
 }

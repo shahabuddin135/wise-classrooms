@@ -18,7 +18,7 @@ content:
       note: "assemble text/url/file_refs; disable on submit to prevent duplicates; show success state + status."
       errors: "409 closed_or_disallowed → message; 422 → field errors; 429 → cooldown."
     - id: SUB-02
-      note: "resubmit CTA appears when needs_changes and policy allows."
+      note: "resubmit CTA appears when needs_changes and policy allows. A new version starts from the latest: its files listed and removable (sent back as keep_file_ids), its text and link prefilled; new files add to the kept ones up to max_files. After a submit, 'Change or add files' reopens the form without a reload."
       errors: "409 resubmission_not_allowed → explain policy."
     - id: SUB-03
       screen: "submission history"

@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getUser } from "@/lib/auth/permissions";
@@ -8,7 +9,7 @@ import type { LeaderboardNameMode } from "@/lib/supabase/database.types";
 export type Progress = { totalXp: number; level: LevelInfo; badgeCount: number };
 
 /** GAME-01 — the caller's XP / level / badge count in a portal. */
-export async function getProgress(portalId: string): Promise<Progress | null> {
+export const getProgress = cache(async (portalId: string): Promise<Progress | null> => {
   const user = await getUser();
   if (!user) return null;
   const supabase = await createClient();
@@ -27,7 +28,7 @@ export async function getProgress(portalId: string): Promise<Progress | null> {
 
   const totalXp = total?.total_xp ?? 0;
   return { totalXp, level: levelForXp(totalXp), badgeCount: count ?? 0 };
-}
+});
 
 export type EarnedBadge = {
   id: string;

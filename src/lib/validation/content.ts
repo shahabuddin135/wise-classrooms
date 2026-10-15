@@ -1,13 +1,8 @@
 import { z } from "zod";
-import { uuid } from "./common";
+import { httpUrl, uuid } from "./common";
 
 const title = z.string().trim().min(1, "Add a title.").max(140);
 const optText = (max: number) => z.string().trim().max(max).optional();
-const httpUrl = z
-  .string()
-  .trim()
-  .url("Enter a valid URL.")
-  .refine((u) => /^https?:\/\//i.test(u), "Links must start with http(s)://");
 
 // ---- Announcements ----
 export const announcementCreateSchema = z.object({
@@ -41,6 +36,8 @@ export const resourceCreateSchema = z
     category: optText(60),
     is_featured: z.boolean().optional(),
     status: z.enum(["draft", "published"]).default("draft"),
+    /** The class this belongs to; null = portal-wide. The DB rejects another portal's class. */
+    class_session_id: uuid.nullable().optional(),
   })
   .refine((v) => !!v.url || !!v.storage_path, {
     message: "Provide a link or a file.",
@@ -52,6 +49,8 @@ export const resourceUpdateSchema = z.object({
   category: optText(60),
   is_featured: z.boolean().optional(),
   status: z.enum(["draft", "published", "archived"]).optional(),
+  /** The class this belongs to; null = portal-wide. The DB rejects another portal's class. */
+  class_session_id: uuid.nullable().optional(),
 });
 
 // ---- Media ----
@@ -64,6 +63,7 @@ export const mediaCreateSchema = z
     storage_path: z.string().trim().optional(), // required for image/video_file
     category: optText(60),
     status: z.enum(["draft", "published"]).default("draft"),
+    class_session_id: uuid.nullable().optional(),
   })
   .superRefine((v, ctx) => {
     const hasSource =
@@ -89,6 +89,7 @@ export const mediaUpdateSchema = z
     storage_path: z.string().trim().nullable().optional(),
     category: optText(60),
     status: z.enum(["draft", "published", "archived"]).optional(),
+    class_session_id: uuid.nullable().optional(),
   })
   .superRefine((v, ctx) => {
     if (!v.media_type) return;

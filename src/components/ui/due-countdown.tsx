@@ -1,20 +1,22 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { AlarmClock, CalendarCheck2, CircleAlert, Clock } from "lucide-react";
+import { AlarmClock, CalendarCheck2, CircleAlert, Clock } from "@/components/icons";
 import { humanCountdown, urgencyOf, URGENCY_CLASS, type Urgency } from "@/lib/class-schedule";
+import { LocalTime } from "@/components/ui/local-time";
 import { cn } from "@/lib/utils";
 
 /**
  * Live countdown to an assignment's due date.
  *
  * Same urgency rule as the class countdown, so "soon" means one thing across the
- * whole app. Colour never carries the meaning on its own — each tier brings its
- * own icon and wording, because a red chip reads as "fine" to anyone who can't
- * separate it from the amber one.
+ * whole app, and each tier carries its own icon and wording — colour is never
+ * the only signal.
  *
- * Ticks once a minute rather than once a second: nothing here is measured in
- * seconds, and a per-second interval on every card in a long list is waste.
+ * Determinism: until the browser clock starts it uses `serverNow` (the request
+ * time from the page), so the server render and hydration pass produce the same
+ * text. Absolute times go through <LocalTime> for the same reason. It ticks once
+ * a minute; nothing here is measured in seconds.
  */
 
 const TIER: Record<Urgency, { Icon: typeof Clock; verb: string }> = {
@@ -22,24 +24,27 @@ const TIER: Record<Urgency, { Icon: typeof Clock; verb: string }> = {
   imminent: { Icon: AlarmClock, verb: "Due" },
   soon: { Icon: AlarmClock, verb: "Due" },
   near: { Icon: Clock, verb: "Due" },
-  later: { Icon: CalendarCheck2, verb: "Due" },
+  later: { Icon: Clock, verb: "Due" },
 };
 
 export function DueCountdown({
   dueAt,
-  /** Already handed in — show the date calmly, with no ticking pressure. */
+  serverNow,
   settled = false,
   className,
 }: {
   dueAt: string | null | undefined;
+  /** Request time from the server; the countdown's reference until mount. */
+  serverNow: number;
+  /** Already handed in — show the date calmly, with no ticking pressure. */
   settled?: boolean;
   className?: string;
 }) {
-  const [now, setNow] = useState<number | null>(null);
+  const [tick, setTick] = useState<number | null>(null);
 
   useEffect(() => {
-    setNow(Date.now());
-    const id = setInterval(() => setNow(Date.now()), 60_000);
+    setTick(Date.now());
+    const id = setInterval(() => setTick(Date.now()), 60_000);
     return () => clearInterval(id);
   }, []);
 
@@ -47,48 +52,39 @@ export function DueCountdown({
   const target = Date.parse(dueAt);
   if (!Number.isFinite(target)) return null;
 
-  const absolute = new Date(target).toLocaleString(undefined, {
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-    hour: "numeric",
-    minute: "2-digit",
-  });
+  const now = tick ?? serverNow;
 
-  // Once work is submitted, a countdown is just noise — state the date instead.
   if (settled) {
+    // Handed in: no urgency colour, but a deadline that's still ahead is still
+    // useful (resubmissions are often allowed until then), so say how far off.
+    const ahead = target > now;
     return (
-      <span className={cn("inline-flex items-center gap-1.5 text-muted-foreground", className)}>
-        <CalendarCheck2 className="h-3.5 w-3.5 shrink-0" aria-hidden />
-        Was due {absolute}
+      <span className={cn("inline-flex items-center gap-1.5 text-[12px] text-muted-foreground", className)}>
+        <CalendarCheck2 className="size-3.5 shrink-0" aria-hidden />
+        {ahead ? <>Due {humanCountdown(target, now)}</> : <>Was due <LocalTime iso={dueAt} style="date" /></>}
       </span>
     );
   }
 
-  const clock = now ?? target;
-  const urgency = urgencyOf(target, clock);
+  const urgency = urgencyOf(target, now);
   const { Icon, verb } = TIER[urgency];
-  const tone = URGENCY_CLASS[urgency];
-  const relative =
-    urgency === "overdue"
-      ? humanCountdown(target, clock).replace(/^in /, "")
-      : humanCountdown(target, clock);
+  const relative = humanCountdown(target, now).replace(/^in /, urgency === "overdue" ? "" : "in ");
 
   return (
     <span
-      title={absolute}
       className={cn(
-        "inline-flex items-center gap-1.5 rounded px-1.5 py-0.5 text-[12px] font-medium transition-opacity",
-        tone.chip,
-        now === null && "opacity-60",
+        "inline-flex items-center gap-1.5 rounded px-1.5 py-0.5 text-[12px] font-medium",
+        URGENCY_CLASS[urgency].chip,
         className
       )}
     >
-      <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden />
+      <Icon className="size-3.5 shrink-0" aria-hidden />
       <span>
         {verb} {relative}
       </span>
-      <span className="sr-only">({absolute})</span>
+      <span className="sr-only">
+        (<LocalTime iso={dueAt} style="full" />)
+      </span>
     </span>
   );
 }

@@ -1,7 +1,8 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
-import { AppError, actionGuard, type ActionResult } from "@/lib/errors";
+import { AppError, type ActionResult } from "@/lib/errors";
+import { portalAction, throwWriteError } from "./portal-action";
 import {
   parseInput,
   announcementCreateSchema,
@@ -21,9 +22,6 @@ async function assertAdmin(portalId: string) {
   return requireUser();
 }
 
-function serverError(): never {
-  throw new AppError("SERVER_ERROR", "Could not save the change.");
-}
 
 // ===========================================================================
 // Announcements (ANN-03..08)
@@ -32,7 +30,7 @@ export async function createAnnouncementAction(
   portalId: string,
   input: unknown
 ): Promise<ActionResult<{ id: string }>> {
-  return actionGuard(async () => {
+  return portalAction(portalId, async () => {
     const user = await assertAdmin(portalId);
     const data = parseInput(announcementCreateSchema, input);
     const supabase = await createClient();
@@ -41,7 +39,7 @@ export async function createAnnouncementAction(
       .insert({ portal_id: portalId, created_by: user.id, ...data })
       .select("id")
       .single();
-    if (error || !row) serverError();
+    if (error || !row) throwWriteError(error);
     if (data.status === "published") {
       await notifyPortalMembers(portalId, user.id, "new_announcement", {
         title: data.title,
@@ -57,7 +55,7 @@ export async function updateAnnouncementAction(
   id: string,
   input: unknown
 ): Promise<ActionResult> {
-  return actionGuard(async () => {
+  return portalAction(portalId, async () => {
     const user = await assertAdmin(portalId);
     const data = parseInput(announcementUpdateSchema, input);
     const supabase = await createClient();
@@ -66,7 +64,7 @@ export async function updateAnnouncementAction(
       .update({ ...data, updated_by: user.id })
       .eq("id", id)
       .eq("portal_id", portalId);
-    if (error) serverError();
+    if (error) throwWriteError(error);
     // Only nudge people if the announcement is actually live.
     const { data: ann } = await supabase
       .from("announcements")
@@ -88,7 +86,7 @@ export async function setAnnouncementPublishAction(
   id: string,
   publish: boolean
 ): Promise<ActionResult> {
-  return actionGuard(async () => {
+  return portalAction(portalId, async () => {
     const user = await assertAdmin(portalId);
     const supabase = await createClient();
     const { error } = await supabase
@@ -96,7 +94,7 @@ export async function setAnnouncementPublishAction(
       .update({ status: publish ? "published" : "draft", updated_by: user.id })
       .eq("id", id)
       .eq("portal_id", portalId);
-    if (error) serverError();
+    if (error) throwWriteError(error);
     if (publish) {
       const { data: ann } = await supabase
         .from("announcements")
@@ -116,7 +114,7 @@ export async function setAnnouncementPinAction(
   id: string,
   pinned: boolean
 ): Promise<ActionResult> {
-  return actionGuard(async () => {
+  return portalAction(portalId, async () => {
     const user = await assertAdmin(portalId);
     const supabase = await createClient();
     const { error } = await supabase
@@ -124,7 +122,7 @@ export async function setAnnouncementPinAction(
       .update({ is_pinned: pinned, updated_by: user.id })
       .eq("id", id)
       .eq("portal_id", portalId);
-    if (error) serverError();
+    if (error) throwWriteError(error);
   });
 }
 
@@ -132,7 +130,7 @@ export async function archiveAnnouncementAction(
   portalId: string,
   id: string
 ): Promise<ActionResult> {
-  return actionGuard(async () => {
+  return portalAction(portalId, async () => {
     const user = await assertAdmin(portalId);
     const supabase = await createClient();
     const { error } = await supabase
@@ -140,7 +138,7 @@ export async function archiveAnnouncementAction(
       .update({ status: "archived", archived_at: new Date().toISOString(), updated_by: user.id })
       .eq("id", id)
       .eq("portal_id", portalId);
-    if (error) serverError();
+    if (error) throwWriteError(error);
   });
 }
 
@@ -148,7 +146,7 @@ export async function deleteAnnouncementAction(
   portalId: string,
   id: string
 ): Promise<ActionResult> {
-  return actionGuard(async () => {
+  return portalAction(portalId, async () => {
     await assertAdmin(portalId);
     const supabase = await createClient();
     const { error } = await supabase
@@ -156,7 +154,7 @@ export async function deleteAnnouncementAction(
       .delete()
       .eq("id", id)
       .eq("portal_id", portalId);
-    if (error) serverError();
+    if (error) throwWriteError(error);
   });
 }
 
@@ -167,7 +165,7 @@ export async function createResourceAction(
   portalId: string,
   input: unknown
 ): Promise<ActionResult<{ id: string }>> {
-  return actionGuard(async () => {
+  return portalAction(portalId, async () => {
     const user = await assertAdmin(portalId);
     const data = parseInput(resourceCreateSchema, input);
     const supabase = await createClient();
@@ -176,7 +174,7 @@ export async function createResourceAction(
       .insert({ portal_id: portalId, created_by: user.id, ...data })
       .select("id")
       .single();
-    if (error || !row) serverError();
+    if (error || !row) throwWriteError(error);
     if (data.status === "published") {
       await notifyPortalStudents(portalId, user.id, "new_resource", {
         title: data.title,
@@ -192,7 +190,7 @@ export async function updateResourceAction(
   id: string,
   input: unknown
 ): Promise<ActionResult> {
-  return actionGuard(async () => {
+  return portalAction(portalId, async () => {
     const user = await assertAdmin(portalId);
     const data = parseInput(resourceUpdateSchema, input);
     const supabase = await createClient();
@@ -211,7 +209,7 @@ export async function updateResourceAction(
       .update(data)
       .eq("id", id)
       .eq("portal_id", portalId);
-    if (error) serverError();
+    if (error) throwWriteError(error);
 
     if (data.status === "published" && before && before.status !== "published") {
       await notifyPortalStudents(portalId, user.id, "new_resource", {
@@ -226,7 +224,7 @@ export async function reorderResourcesAction(
   portalId: string,
   input: unknown
 ): Promise<ActionResult> {
-  return actionGuard(async () => {
+  return portalAction(portalId, async () => {
     await assertAdmin(portalId);
     const { ordered_ids } = parseInput(reorderSchema, input);
     const supabase = await createClient();
@@ -236,7 +234,7 @@ export async function reorderResourcesAction(
         .update({ sort_order: i })
         .eq("id", ordered_ids[i]!)
         .eq("portal_id", portalId);
-      if (error) serverError();
+      if (error) throwWriteError(error);
     }
   });
 }
@@ -245,7 +243,7 @@ export async function deleteResourceAction(
   portalId: string,
   id: string
 ): Promise<ActionResult> {
-  return actionGuard(async () => {
+  return portalAction(portalId, async () => {
     await assertAdmin(portalId);
     const supabase = await createClient();
     const { error } = await supabase
@@ -253,7 +251,7 @@ export async function deleteResourceAction(
       .delete()
       .eq("id", id)
       .eq("portal_id", portalId);
-    if (error) serverError();
+    if (error) throwWriteError(error);
   });
 }
 
@@ -264,7 +262,7 @@ export async function createMediaAction(
   portalId: string,
   input: unknown
 ): Promise<ActionResult<{ id: string }>> {
-  return actionGuard(async () => {
+  return portalAction(portalId, async () => {
     const user = await assertAdmin(portalId);
     const data = parseInput(mediaCreateSchema, input);
 
@@ -300,10 +298,11 @@ export async function createMediaAction(
         storage_path: data.storage_path ?? null,
         category: data.category ?? null,
         status: data.status,
+        class_session_id: data.class_session_id ?? null,
       })
       .select("id")
       .single();
-    if (error || !row) serverError();
+    if (error || !row) throwWriteError(error);
     if (data.status === "published") {
       await notifyPortalStudents(portalId, user.id, "new_media", {
         title: data.title,
@@ -319,7 +318,7 @@ export async function updateMediaAction(
   id: string,
   input: unknown
 ): Promise<ActionResult> {
-  return actionGuard(async () => {
+  return portalAction(portalId, async () => {
     const user = await assertAdmin(portalId);
     const data = parseInput(mediaUpdateSchema, input);
     if (data.storage_path && data.storage_path.split("/")[0] !== portalId) {
@@ -352,7 +351,7 @@ export async function updateMediaAction(
       .update({ ...data, source_url: sourceUrl })
       .eq("id", id)
       .eq("portal_id", portalId);
-    if (error) serverError();
+    if (error) throwWriteError(error);
 
     if (data.status === "published" && before && before.status !== "published") {
       await notifyPortalStudents(portalId, user.id, "new_media", {
@@ -367,7 +366,7 @@ export async function reorderMediaAction(
   portalId: string,
   input: unknown
 ): Promise<ActionResult> {
-  return actionGuard(async () => {
+  return portalAction(portalId, async () => {
     await assertAdmin(portalId);
     const { ordered_ids } = parseInput(reorderSchema, input);
     const supabase = await createClient();
@@ -377,7 +376,7 @@ export async function reorderMediaAction(
         .update({ sort_order: i })
         .eq("id", ordered_ids[i]!)
         .eq("portal_id", portalId);
-      if (error) serverError();
+      if (error) throwWriteError(error);
     }
   });
 }
@@ -386,7 +385,7 @@ export async function deleteMediaAction(
   portalId: string,
   id: string
 ): Promise<ActionResult> {
-  return actionGuard(async () => {
+  return portalAction(portalId, async () => {
     await assertAdmin(portalId);
     const supabase = await createClient();
     const { error } = await supabase
@@ -394,6 +393,6 @@ export async function deleteMediaAction(
       .delete()
       .eq("id", id)
       .eq("portal_id", portalId);
-    if (error) serverError();
+    if (error) throwWriteError(error);
   });
 }

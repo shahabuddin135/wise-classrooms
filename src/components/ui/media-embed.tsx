@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Play, ExternalLink, FileText, Music, Film, ImageIcon } from "lucide-react";
+import { Play, ExternalLink, FileText, Music, Film, ImageIcon } from "@/components/icons";
 import { parseEmbed, type ParsedEmbed } from "@/lib/media-embed";
 import { cn } from "@/lib/utils";
 
@@ -178,13 +178,13 @@ export function MediaEmbed({
       ) : (
         <span
           aria-hidden
-          className="absolute inset-0 bg-gradient-to-br from-primary-soft via-muted to-card"
+          className="absolute inset-0 bg-linear-to-br from-primary-soft via-muted to-card"
         />
       )}
       {/* Scrim keeps the play button and label legible on any poster. */}
       <span
         aria-hidden
-        className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/15 to-black/20 transition-colors group-hover:from-black/75"
+        className="absolute inset-0 bg-linear-to-t from-black/70 via-black/15 to-black/20 transition-colors group-hover:from-black/75"
       />
       <span
         aria-hidden
@@ -196,7 +196,7 @@ export function MediaEmbed({
           <Play className="ml-0.5 h-6 w-6 fill-current" />
         )}
       </span>
-      <span className="absolute bottom-2 left-2 inline-flex items-center gap-1.5 rounded-full bg-black/65 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur-sm">
+      <span className="absolute bottom-2 left-2 inline-flex items-center gap-1.5 rounded-full bg-black/65 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur-xs">
         <Icon className="h-3 w-3" aria-hidden />
         {parsed.providerLabel}
       </span>

@@ -1,66 +1,122 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
+@import "tw-animate-css";
 
 /*
- * Wise Classrooms design system.
+ * Wise Classrooms design system (Tailwind v4 + shadcn/ui conventions).
  *
- * Dashboard density, Wise Portals colour. The layout borrows from a developer
- * console — flat panels, hairline borders instead of drop shadows, tight radii,
- * a compact type scale — so a long list of classes, assignments or videos stays
- * scannable instead of becoming a wall of pastel cards. The palette stays ours:
- * Google blue as the brand, the four signature marks for gamification.
+ * Dashboard density, Wise Portals colour: flat panels separated by hairline
+ * borders, tight radii and a compact type scale, so a long list of classes,
+ * assignments or videos stays scannable. The palette is ours — Google blue as
+ * the brand, the four signature marks reserved for progress and badges.
  *
- * Light and dark are both first-class. `.dark` on <html> switches; the theme
- * script in the layout sets it before first paint so there is no flash.
+ * Tokens follow the shadcn/ui contract (background, primary, secondary, muted,
+ * accent, destructive, border, input, ring, sidebar-*, chart-*) so any shadcn or
+ * AI Elements component dropped into the app picks up this palette with no
+ * restyling. Two notes on that contract:
+ *   * `accent` is the SUBTLE hover/selection surface (menus, list rows), not the
+ *     brand colour — brand blue is `primary`. A saturated accent would make every
+ *     menu hover shout.
+ *   * values are complete colours (`hsl(...)`), exposed to utilities through
+ *     `@theme inline`, so opacity modifiers like `bg-primary/10` keep working.
+ *
+ * `.dark` on <html> switches theme; the inline script in layout.tsx sets it
+ * before first paint, so there is no flash.
  */
+
+@custom-variant dark (&:is(.dark *));
 
 :root {
   color-scheme: light;
 
-  /* Surfaces — page sits slightly grey so white panels read as raised. */
-  --background: 0 0% 98%;
-  --foreground: 0 0% 9%;
-  --card: 0 0% 100%;
-  --card-foreground: 0 0% 9%;
-  --popover: 0 0% 100%;
-  --popover-foreground: 0 0% 9%;
-  --muted: 220 14% 96%;
-  --muted-foreground: 220 4% 42%;
-  --border: 220 13% 91%;
-  --input: 220 13% 87%;
-  --ring: 214 82% 51%;
+  /* Surfaces — the page sits slightly grey so white panels read as raised. */
+  --background: hsl(0 0% 98%);
+  --foreground: hsl(222 14% 11%);
+  --card: hsl(0 0% 100%);
+  --card-foreground: hsl(222 14% 11%);
+  --popover: hsl(0 0% 100%);
+  --popover-foreground: hsl(222 14% 11%);
 
-  /* Brand — Google blue #1a73e8, the Wise Portals accent. Overridable per
-     portal; --brand is the vivid fill, --primary the AA-safe text/icon value. */
-  --primary: 214 82% 51%;
-  --primary-foreground: 0 0% 100%;
-  --primary-soft: 214 82% 95%;
-  --brand: 214 82% 51%;
-  --brand-foreground: 0 0% 100%;
-  --accent: 214 82% 51%;
-  --accent-foreground: 0 0% 100%;
+  /* Brand — Google blue #1a73e8. */
+  --primary: hsl(214 82% 51%);
+  --primary-foreground: hsl(0 0% 100%);
+  --primary-soft: hsl(214 82% 95%);
+  --brand: hsl(214 82% 51%);
+  --brand-foreground: hsl(0 0% 100%);
+
+  --secondary: hsl(220 14% 95%);
+  --secondary-foreground: hsl(222 14% 18%);
+  --muted: hsl(220 14% 96%);
+  --muted-foreground: hsl(220 6% 40%);
+  --accent: hsl(220 14% 94%);
+  --accent-foreground: hsl(222 14% 11%);
+
+  --destructive: hsl(4 70% 45%);
+  --destructive-foreground: hsl(0 0% 100%);
+
+  --border: hsl(220 13% 90%);
+  --input: hsl(220 13% 86%);
+  --ring: hsl(214 82% 51%);
 
   /* Status — always paired with an icon and a word, never colour alone. */
-  --success: 137 55% 33%;
-  --success-foreground: 0 0% 100%;
-  --warning: 37 100% 35%;
-  --warning-foreground: 0 0% 100%;
-  --danger: 4 70% 45%;
-  --danger-foreground: 0 0% 100%;
-  --info: 214 82% 51%;
-  --info-foreground: 0 0% 100%;
+  --success: hsl(137 55% 33%);
+  --success-foreground: hsl(0 0% 100%);
+  --warning: hsl(37 100% 35%);
+  --warning-foreground: hsl(0 0% 100%);
+  --danger: hsl(4 70% 45%);
+  --danger-foreground: hsl(0 0% 100%);
+  --info: hsl(214 82% 51%);
+  --info-foreground: hsl(0 0% 100%);
 
-  /* Signature multi-colour marks (logo, badges, celebrations). */
-  --g-blue: 217 89% 55%;
-  --g-red: 5 81% 50%;
-  --g-yellow: 40 95% 38%;
-  --g-green: 136 53% 36%;
+  /* Signature marks — progress, levels, badges. */
+  --g-blue: hsl(217 89% 55%);
+  --g-red: hsl(5 81% 50%);
+  --g-yellow: hsl(40 95% 38%);
+  --g-green: hsl(136 53% 36%);
 
-  /* Tighter than before: panels 8px, controls 6px. */
+  --chart-1: hsl(214 82% 51%);
+  --chart-2: hsl(136 53% 36%);
+  --chart-3: hsl(40 95% 45%);
+  --chart-4: hsl(5 81% 50%);
+  --chart-5: hsl(262 52% 55%);
+
+  /* App sidebar. */
+  --sidebar: hsl(0 0% 99%);
+  --sidebar-foreground: hsl(222 14% 18%);
+  --sidebar-primary: hsl(214 82% 51%);
+  --sidebar-primary-foreground: hsl(0 0% 100%);
+  --sidebar-accent: hsl(220 14% 94%);
+  --sidebar-accent-foreground: hsl(222 14% 11%);
+  --sidebar-border: hsl(220 13% 91%);
+  --sidebar-ring: hsl(214 82% 51%);
+
+  /*
+   * Tones are roles, not hues: brand, neutral, success, warning, danger and
+   * gold (see the tone-* utilities below and src/lib/ui/tones.ts). A role on an
+   * element sets a hue and a strength for everything inside it; the lightness
+   * values here turn that into a text colour, a soft surface, a hairline and a
+   * solid fill.
+   *
+   * OKLCH rather than HSL because its lightness is perceptual: at one L value,
+   * amber, green and blue text all clear the same contrast, where in HSL a
+   * green at 40% is unreadable and a purple at 40% is nearly black.
+   */
+  --tone-h: 258;
+  --tone-c: 0.15;
+  --tone-text-l: 0.5;
+  --tone-soft-l: 0.965;
+  --tone-soft-c: 0.028;
+  --tone-line-l: 0.87;
+  --tone-fill-l: 0.56;
+  --tone-on-fill: oklch(0.99 0 0);
+  --tone: oklch(var(--tone-text-l) var(--tone-c) var(--tone-h));
+  --tone-soft: oklch(var(--tone-soft-l) var(--tone-soft-c) var(--tone-h));
+  --tone-line: oklch(var(--tone-line-l) calc(var(--tone-c) * 0.55) var(--tone-h));
+  --tone-fill: oklch(var(--tone-fill-l) var(--tone-c) var(--tone-h));
+
+  /* Panels 8px, controls 6px. */
   --radius: 0.5rem;
 
-  /* Borders do the separating; shadows are a whisper, used only for overlays. */
+  /* Borders do the separating; shadows are a whisper, used for overlays. */
   --elev-1: 0 1px 2px 0 hsl(0 0% 0% / 0.04);
   --elev-2: 0 8px 24px -4px hsl(0 0% 0% / 0.12), 0 2px 6px -2px hsl(0 0% 0% / 0.08);
 }
@@ -68,125 +124,362 @@
 .dark {
   color-scheme: dark;
 
-  --background: 0 0% 7%;
-  --foreground: 0 0% 93%;
-  --card: 0 0% 9%;
-  --card-foreground: 0 0% 93%;
-  --popover: 0 0% 11%;
-  --popover-foreground: 0 0% 93%;
-  --muted: 0 0% 13%;
-  --muted-foreground: 0 0% 63%;
-  --border: 0 0% 18%;
-  --input: 0 0% 24%;
-  --ring: 214 90% 66%;
+  --background: hsl(0 0% 7%);
+  --foreground: hsl(0 0% 93%);
+  --card: hsl(0 0% 9%);
+  --card-foreground: hsl(0 0% 93%);
+  --popover: hsl(0 0% 11%);
+  --popover-foreground: hsl(0 0% 93%);
 
   /* Dark surfaces need a lighter blue to clear AA; the hue stays ours. */
-  --primary: 214 90% 68%;
-  --primary-foreground: 215 60% 12%;
-  --primary-soft: 214 55% 18%;
-  --brand: 214 90% 62%;
-  --brand-foreground: 0 0% 100%;
-  --accent: 214 90% 68%;
-  --accent-foreground: 215 60% 12%;
+  --primary: hsl(214 90% 68%);
+  --primary-foreground: hsl(215 60% 12%);
+  --primary-soft: hsl(214 55% 18%);
+  --brand: hsl(214 90% 62%);
+  --brand-foreground: hsl(0 0% 100%);
 
-  --success: 137 50% 58%;
-  --success-foreground: 137 60% 10%;
-  --warning: 40 95% 62%;
-  --warning-foreground: 35 80% 10%;
-  --danger: 4 85% 68%;
-  --danger-foreground: 4 60% 12%;
-  --info: 214 90% 68%;
-  --info-foreground: 215 60% 12%;
+  --secondary: hsl(0 0% 15%);
+  --secondary-foreground: hsl(0 0% 93%);
+  --muted: hsl(0 0% 13%);
+  --muted-foreground: hsl(0 0% 64%);
+  --accent: hsl(0 0% 16%);
+  --accent-foreground: hsl(0 0% 95%);
 
-  --g-blue: 217 89% 70%;
-  --g-red: 5 85% 68%;
-  --g-yellow: 43 95% 62%;
-  --g-green: 136 50% 58%;
+  --destructive: hsl(4 85% 68%);
+  --destructive-foreground: hsl(4 60% 12%);
+
+  --border: hsl(0 0% 18%);
+  --input: hsl(0 0% 24%);
+  --ring: hsl(214 90% 66%);
+
+  --success: hsl(137 50% 58%);
+  --success-foreground: hsl(137 60% 10%);
+  --warning: hsl(40 95% 62%);
+  --warning-foreground: hsl(35 80% 10%);
+  --danger: hsl(4 85% 68%);
+  --danger-foreground: hsl(4 60% 12%);
+  --info: hsl(214 90% 68%);
+  --info-foreground: hsl(215 60% 12%);
+
+  --g-blue: hsl(217 89% 70%);
+  --g-red: hsl(5 85% 68%);
+  --g-yellow: hsl(43 95% 62%);
+  --g-green: hsl(136 50% 58%);
+
+  --chart-1: hsl(214 90% 68%);
+  --chart-2: hsl(136 50% 58%);
+  --chart-3: hsl(43 95% 62%);
+  --chart-4: hsl(5 85% 68%);
+  --chart-5: hsl(262 60% 72%);
+
+  /* Tones on dark: lighter text, deep tinted surfaces, dark text on fills. */
+  --tone-text-l: 0.8;
+  --tone-soft-l: 0.27;
+  --tone-soft-c: 0.045;
+  --tone-line-l: 0.4;
+  --tone-fill-l: 0.74;
+  --tone-on-fill: oklch(0.2 0.01 260);
+
+  --sidebar: hsl(0 0% 8%);
+  --sidebar-foreground: hsl(0 0% 88%);
+  --sidebar-primary: hsl(214 90% 68%);
+  --sidebar-primary-foreground: hsl(215 60% 12%);
+  --sidebar-accent: hsl(0 0% 14%);
+  --sidebar-accent-foreground: hsl(0 0% 95%);
+  --sidebar-border: hsl(0 0% 16%);
+  --sidebar-ring: hsl(214 90% 66%);
 
   --elev-1: 0 1px 2px 0 hsl(0 0% 0% / 0.4);
   --elev-2: 0 8px 24px -4px hsl(0 0% 0% / 0.6), 0 2px 6px -2px hsl(0 0% 0% / 0.4);
 }
 
-* {
-  border-color: hsl(var(--border));
-}
+@theme inline {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 
-html {
-  scroll-behavior: smooth;
-}
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-soft: var(--primary-soft);
+  --color-brand: var(--brand);
+  --color-brand-foreground: var(--brand-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
 
-body {
-  background-color: hsl(var(--background));
-  color: hsl(var(--foreground));
-  font-family: var(--font-inter), ui-sans-serif, system-ui, -apple-system,
-    "Segoe UI", Roboto, sans-serif;
-  /* 14px base. The dashboard is dense on purpose; 16px wastes a phone screen. */
-  font-size: 0.875rem;
-  line-height: 1.55;
-  -webkit-font-smoothing: antialiased;
-  text-rendering: optimizeLegibility;
-}
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-danger: var(--danger);
+  --color-danger-foreground: var(--danger-foreground);
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
 
-h1, h2, h3, h4 {
-  letter-spacing: -0.011em;
-  line-height: 1.25;
-}
+  --color-tone: var(--tone);
+  --color-tone-soft: var(--tone-soft);
+  --color-tone-line: var(--tone-line);
+  --color-tone-fill: var(--tone-fill);
+  --color-tone-on-fill: var(--tone-on-fill);
 
-/* Numbers that don't jitter as they change — countdowns, XP, counts. */
-.tabular {
-  font-variant-numeric: tabular-nums;
-}
+  --color-g-blue: var(--g-blue);
+  --color-g-red: var(--g-red);
+  --color-g-yellow: var(--g-yellow);
+  --color-g-green: var(--g-green);
 
-/* Visible focus for keyboard users (WCAG 2.2 AA). */
-:focus-visible {
-  outline: 2px solid hsl(var(--ring));
-  outline-offset: 2px;
-}
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
 
-.elev-1 { box-shadow: var(--elev-1); }
-.elev-2 { box-shadow: var(--elev-2); }
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
 
-/* Thin scrollbars so dense panels don't lose 15px to chrome. */
-@supports (scrollbar-width: thin) {
-  .scroll-slim {
-    scrollbar-width: thin;
-    scrollbar-color: hsl(var(--border)) transparent;
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+
+  --shadow-elev1: var(--elev-1);
+  --shadow-elev2: var(--elev-2);
+
+  --animate-xp-pop: xp-pop 300ms ease-out;
+  --animate-fade-up: fade-up 250ms ease-out;
+  --animate-pop-in: pop-in 200ms ease-out;
+
+  @keyframes xp-pop {
+    0% { transform: scale(0.8); opacity: 0; }
+    60% { transform: scale(1.1); opacity: 1; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+  @keyframes fade-up {
+    0% { transform: translateY(6px); opacity: 0; }
+    100% { transform: translateY(0); opacity: 1; }
+  }
+  @keyframes pop-in {
+    0% { transform: scale(0.96); opacity: 0; }
+    100% { transform: scale(1); opacity: 1; }
   }
 }
 
-/* Restrained confetti for meaningful achievements (off under reduced-motion). */
-@keyframes confetti-fall {
-  0% { transform: translateY(-10%) rotate(0deg); opacity: 1; }
-  100% { transform: translateY(320px) rotate(360deg); opacity: 0; }
-}
-.confetti-piece {
-  position: absolute;
-  top: 0;
-  width: 8px;
-  height: 8px;
-  border-radius: 2px;
-  animation: confetti-fall 1100ms ease-in forwards;
+@utility container {
+  margin-inline: auto;
+  padding-inline: 1rem;
+  max-width: 1280px;
 }
 
-/* Native dialog — modal panel, bottom-sheet feel on a phone. */
-dialog {
-  margin: auto;
-  max-width: 34rem;
-  width: calc(100% - 2rem);
-  border: 1px solid hsl(var(--border));
-  border-radius: 0.75rem;
-  padding: 0;
-  background: hsl(var(--popover));
-  color: hsl(var(--popover-foreground));
+/*
+ * The palette. Greys carry the interface; the brand blue marks where you are
+ * and what you can act on; green, amber and red appear only when they mean
+ * done, needs attention, or wrong/late; gold is for XP and rank and nothing
+ * else. Kinds of things (a class, an assignment) are told apart by their icon
+ * and label, not by colour. The same rule as IBM Carbon, GitHub Primer and
+ * Atlassian: colour that is everywhere stops meaning anything.
+ *
+ * The derived colours are re-declared in each role, not just the hue, because
+ * a custom property's var() is resolved where it is declared: declaring them on
+ * :root alone would freeze them at the root's hue.
+ */
+@utility tone-brand {
+  --tone-h: 258;
+  --tone-c: 0.15;
+  --tone: oklch(var(--tone-text-l) var(--tone-c) var(--tone-h));
+  --tone-soft: oklch(var(--tone-soft-l) var(--tone-soft-c) var(--tone-h));
+  --tone-line: oklch(var(--tone-line-l) calc(var(--tone-c) * 0.55) var(--tone-h));
+  --tone-fill: oklch(var(--tone-fill-l) var(--tone-c) var(--tone-h));
+}
+
+@utility tone-neutral {
+  --tone-h: 258;
+  --tone-c: 0.018;
+  --tone-soft-c: 0.006;
+  --tone: oklch(var(--tone-text-l) var(--tone-c) var(--tone-h));
+  --tone-soft: oklch(var(--tone-soft-l) var(--tone-soft-c) var(--tone-h));
+  --tone-line: oklch(var(--tone-line-l) calc(var(--tone-c) * 0.55) var(--tone-h));
+  --tone-fill: oklch(var(--tone-fill-l) var(--tone-c) var(--tone-h));
+}
+
+@utility tone-success {
+  --tone-h: 150;
+  --tone-c: 0.13;
+  --tone: oklch(var(--tone-text-l) var(--tone-c) var(--tone-h));
+  --tone-soft: oklch(var(--tone-soft-l) var(--tone-soft-c) var(--tone-h));
+  --tone-line: oklch(var(--tone-line-l) calc(var(--tone-c) * 0.55) var(--tone-h));
+  --tone-fill: oklch(var(--tone-fill-l) var(--tone-c) var(--tone-h));
+}
+
+@utility tone-warning {
+  --tone-h: 65;
+  --tone-c: 0.13;
+  --tone: oklch(var(--tone-text-l) var(--tone-c) var(--tone-h));
+  --tone-soft: oklch(var(--tone-soft-l) var(--tone-soft-c) var(--tone-h));
+  --tone-line: oklch(var(--tone-line-l) calc(var(--tone-c) * 0.55) var(--tone-h));
+  --tone-fill: oklch(var(--tone-fill-l) var(--tone-c) var(--tone-h));
+}
+
+@utility tone-danger {
+  --tone-h: 27;
+  --tone-c: 0.17;
+  --tone: oklch(var(--tone-text-l) var(--tone-c) var(--tone-h));
+  --tone-soft: oklch(var(--tone-soft-l) var(--tone-soft-c) var(--tone-h));
+  --tone-line: oklch(var(--tone-line-l) calc(var(--tone-c) * 0.55) var(--tone-h));
+  --tone-fill: oklch(var(--tone-fill-l) var(--tone-c) var(--tone-h));
+}
+
+@utility tone-gold {
+  --tone-h: 85;
+  --tone-c: 0.13;
+  --tone: oklch(var(--tone-text-l) var(--tone-c) var(--tone-h));
+  --tone-soft: oklch(var(--tone-soft-l) var(--tone-soft-c) var(--tone-h));
+  --tone-line: oklch(var(--tone-line-l) calc(var(--tone-c) * 0.55) var(--tone-h));
+  --tone-fill: oklch(var(--tone-fill-l) var(--tone-c) var(--tone-h));
+}
+
+/* Numbers that don't jitter as they change — countdowns, XP, counts. */
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Thin scrollbars so dense panels don't lose 15px to chrome. */
+@utility scroll-slim {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+
+@layer base {
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--border);
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    /* 14px base. The dashboard is dense on purpose; 16px wastes a phone screen. */
+    font-size: 0.875rem;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  h1, h2, h3, h4 {
+    letter-spacing: -0.011em;
+    line-height: 1.25;
+  }
+
+  /* Visible focus for keyboard users (WCAG 2.2 AA). */
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  /* Tailwind v4 dropped the pointer cursor on buttons; this app expects it. */
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+
+  /* Native dialog — modal panel. */
+  dialog {
+    margin: auto;
+    max-width: 34rem;
+    width: calc(100% - 2rem);
+    border: 1px solid var(--border);
+    border-radius: 0.75rem;
+    padding: 0;
+    background: var(--popover);
+    color: var(--popover-foreground);
+    box-shadow: var(--elev-2);
+  }
+  dialog::backdrop {
+    background: hsl(0 0% 0% / 0.55);
+    backdrop-filter: blur(2px);
+  }
+  dialog[open] {
+    animation: pop-in 140ms ease-out;
+  }
+}
+
+/* Guided tour (driver.js) on the app's own tokens, so it reads as part of the
+   product in both themes rather than a white third-party card. */
+.driver-popover.wp-tour {
+  background: var(--popover);
+  color: var(--popover-foreground);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
   box-shadow: var(--elev-2);
+  padding: 14px 16px 12px;
+  max-width: 320px;
+  font-family: inherit;
 }
-dialog::backdrop {
-  background: hsl(0 0% 0% / 0.6);
-  backdrop-filter: blur(2px);
+.driver-popover.wp-tour .driver-popover-title {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
 }
-dialog[open] {
-  animation: pop-in 140ms ease-out;
+.driver-popover.wp-tour .driver-popover-description {
+  margin-top: 4px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted-foreground);
 }
+.driver-popover.wp-tour .driver-popover-progress-text {
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+.driver-popover.wp-tour .driver-popover-footer {
+  margin-top: 12px;
+}
+.driver-popover.wp-tour .driver-popover-footer button {
+  text-shadow: none;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  padding: 4px 10px;
+  border-radius: calc(var(--radius) - 4px);
+  border: 1px solid var(--border);
+  background: var(--background);
+  color: var(--foreground);
+}
+.driver-popover.wp-tour .driver-popover-footer .driver-popover-next-btn {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--primary-foreground);
+}
+.driver-popover.wp-tour .driver-popover-close-btn {
+  color: var(--muted-foreground);
+}
+.driver-popover.wp-tour .driver-popover-arrow-side-left.driver-popover-arrow { border-left-color: var(--popover); }
+.driver-popover.wp-tour .driver-popover-arrow-side-right.driver-popover-arrow { border-right-color: var(--popover); }
+.driver-popover.wp-tour .driver-popover-arrow-side-top.driver-popover-arrow { border-top-color: var(--popover); }
+.driver-popover.wp-tour .driver-popover-arrow-side-bottom.driver-popover-arrow { border-bottom-color: var(--popover); }
 
 /* Respect reduced-motion globally (requirement §8.4, §12). */
 @media (prefers-reduced-motion: reduce) {

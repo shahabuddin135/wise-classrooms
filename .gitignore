@@ -4,7 +4,12 @@
 # Node / Next.js (for the eventual implementation)
 node_modules/
 .next/
+<<<<<<< HEAD
 .next-e2e
+=======
+.next-e2e/
+.next-e2e-config-snapshot.json
+>>>>>>> 33e525553c424c3967f7194b25c5717e6b82631e
 out/
 build/
 dist/

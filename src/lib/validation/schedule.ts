@@ -1,122 +1,65 @@
 import { z } from "zod";
-import { uuid } from "./common";
+import { isValidTimeZone } from "@/lib/datetime";
+import { MAX_OCCURRENCES, WEEKDAYS } from "@/lib/schedule/recurrence";
 
-/** Shared client+server schemas for the class schedule (CLASS-01..08). */
-
-const title = z.string().trim().min(1, "Give the class a name.").max(140, "That name is too long.");
-const topic = z.string().trim().max(600, "Keep the topic under 600 characters.").optional();
-
-/**
- * A meeting link. Any https URL is accepted (schools use Meet, Zoom, Teams,
- * Jitsi, and self-hosted BBB) but it is only ever rendered as a link — never
- * embedded — so there is no allowlist to maintain here.
- */
-export const meetUrl = z
+/** Meeting links are opened by every student, so only https is accepted. */
+const meetUrl = z
   .string()
   .trim()
-  .max(600, "That link is too long.")
+  .max(500)
   .url("Enter a valid meeting link.")
   .refine((u) => /^https:\/\//i.test(u), "Meeting links must start with https://");
 
-const startsAt = z
-  .string()
-  .trim()
-  .min(1, "Pick a date and time.")
-  .refine((v) => Number.isFinite(Date.parse(v)), "That date and time isn't valid.");
+const timeZone = z.string().trim().refine(isValidTimeZone, "Pick a time zone.");
+const title = z.string().trim().min(1, "Add a title.").max(140);
+const reason = z.string().trim().min(1, "Say why, so students know.").max(300);
 
-const durationMinutes = z
-  .number()
-  .int()
-  .min(5, "A class needs at least 5 minutes.")
-  .max(600, "Keep a class under 10 hours.");
-
-export const classSessionCreateSchema = z.object({
+export const classCreateSchema = z.object({
   title,
-  topic,
-  starts_at: startsAt,
-  duration_minutes: durationMinutes.default(60),
-  meet_url: meetUrl.optional(),
+  topic: z.string().trim().max(300).optional(),
+  starts_at: z.string().datetime({ offset: true, message: "Pick a date and time." }),
+  duration_minutes: z.number().int().min(5).max(600),
+  meet_url: meetUrl.nullable().optional(),
   is_published: z.boolean().default(true),
-  position: z.number().int().min(0).max(10_000).optional(),
 });
 
-export const classSessionUpdateSchema = z.object({
-  title: title.optional(),
-  topic: topic.or(z.literal("")),
-  starts_at: startsAt.optional(),
-  duration_minutes: durationMinutes.optional(),
-  meet_url: meetUrl.or(z.literal("")).optional(),
-  is_published: z.boolean().optional(),
+export const classUpdateSchema = classCreateSchema.partial().extend({
+  /** Required by the action when the start time changes. */
+  reason: reason.optional(),
 });
 
-/**
- * Marking what actually happened. A cancellation or a move without a reason is
- * exactly the thing students complain about, so the reason is required by the
- * schema, not by a hopeful placeholder.
- */
-export const classSessionStatusSchema = z
+export const classCancelSchema = z.object({ reason });
+
+export const seriesCreateSchema = z
   .object({
-    status: z.enum(["scheduled", "completed", "cancelled", "rescheduled"]),
-    reason: z.string().trim().max(400, "Keep the reason under 400 characters.").optional(),
-    /** Required when rescheduling: where the class moves to. */
-    new_starts_at: startsAt.optional(),
+    title_prefix: z.string().trim().min(1, "Add a name, like “Class”.").max(80),
+    freq: z.enum(["WEEKLY", "DAILY"]).default("WEEKLY"),
+    days: z.array(z.enum(WEEKDAYS)).max(7).default([]),
+    interval: z.number().int().min(1).max(8).default(1),
+    start_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Pick a start date."),
+    start_time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Pick a start time."),
+    until: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional(),
+    count: z.number().int().min(1).max(MAX_OCCURRENCES).nullable().optional(),
+    duration_minutes: z.number().int().min(5).max(600),
+    timezone: timeZone,
+    meet_url: meetUrl.nullable().optional(),
+    is_published: z.boolean().default(true),
   })
-  .superRefine((v, ctx) => {
-    if ((v.status === "cancelled" || v.status === "rescheduled") && !v.reason) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message:
-          v.status === "cancelled"
-            ? "Tell the class why it's cancelled."
-            : "Tell the class why it's moving.",
-        path: ["reason"],
-      });
-    }
-    if (v.status === "rescheduled" && !v.new_starts_at) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: "Pick the new date and time.",
-        path: ["new_starts_at"],
-      });
-    }
-  });
+  .refine((v) => v.freq !== "WEEKLY" || v.days.length > 0, { message: "Pick at least one day.", path: ["days"] })
+  .refine((v) => !!v.until !== !!v.count, { message: "Choose an end date or a number of classes.", path: ["until"] });
 
-/**
- * Bulk-create a term's worth of classes. The browser expands the weekly pattern
- * into concrete local datetimes (so daylight-saving shifts land on the right
- * wall-clock time) and sends the finished list; the server only validates and
- * inserts.
- */
-export const classSessionBulkSchema = z.object({
-  sessions: z
-    .array(
-      z.object({
-        title,
-        topic,
-        starts_at: startsAt,
-        duration_minutes: durationMinutes,
-        meet_url: meetUrl.optional(),
-      })
-    )
-    .min(1, "Nothing to add.")
-    .max(60, "Add at most 60 classes at a time."),
+export const scheduleSettingsSchema = z.object({
+  timezone: timeZone.nullable(),
+  join_lead_minutes: z.number().int().min(0).max(120),
+  default_meet_url: meetUrl.nullable(),
+  /**
+   * Changing the zone: move the classes already scheduled so each keeps its
+   * clock time (8:00 pm stays 8:00 pm). Off by default — the safe reading of a
+   * zone change is that the instants were always right.
+   */
+  retime_existing: z.boolean().default(false),
+  /** The zone those times were entered in, i.e. the form's zone before the change. */
+  retime_from: timeZone.nullable().optional(),
 });
 
-/** Portal-level class defaults, edited from the schedule panel. */
-export const classSettingsSchema = z.object({
-  default_meet_url: meetUrl.or(z.literal("")).optional(),
-  class_join_lead_minutes: z
-    .number()
-    .int()
-    .min(0, "Can't be negative.")
-    .max(120, "Two hours early is plenty.")
-    .optional(),
-  class_timezone: z.string().trim().max(60).or(z.literal("")).optional(),
-});
-
-export const classSessionIdSchema = z.object({ id: uuid });
-
-export type ClassSessionCreateInput = z.infer<typeof classSessionCreateSchema>;
-export type ClassSessionUpdateInput = z.infer<typeof classSessionUpdateSchema>;
-export type ClassSessionStatusInput = z.infer<typeof classSessionStatusSchema>;
-export type ClassSessionBulkInput = z.infer<typeof classSessionBulkSchema>;
+export type SeriesInput = z.infer<typeof seriesCreateSchema>;

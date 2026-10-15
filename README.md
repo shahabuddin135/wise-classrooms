@@ -26,6 +26,9 @@ Copy `.env.example` → `.env.local` and fill in from **Supabase → Project Set
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Publishable key (public, RLS-protected). Legacy `NEXT_PUBLIC_SUPABASE_ANON_KEY` also accepted |
 | `SUPABASE_SECRET_KEY` | **Server-only** secret key (bypasses RLS). Legacy `SUPABASE_SERVICE_ROLE_KEY` also accepted |
 | `NEXT_PUBLIC_SITE_URL` | Base URL for auth email redirects |
+| `GEMINI_API_KEY` / `GROQ_API_KEY` / `ANTHROPIC_API_KEY` | **Optional, server-only.** Any one of them turns on the course assistant. With none, the assistant simply isn't shown |
+| `ASSISTANT_PROVIDER` | Optional. `google`, `groq` or `anthropic` — which one answers when several keys are set |
+| `ASSISTANT_MODEL` | Optional. Overrides the model for the provider in use |
 
 `.env.local` is gitignored. **Never** commit real keys, and never expose the
 secret key to the browser (it's only imported by `server-only` modules).
@@ -34,10 +37,12 @@ secret key to the browser (it's only imported by `server-only` modules).
 
 1. Create a project at supabase.com.
 2. Apply the SQL migrations **in order** — either:
-   - **SQL Editor**: paste and run each file in `supabase/migrations/` (0001 → 0009), or
+   - **SQL Editor**: paste and run each file in `supabase/migrations/`, in
+     filename order (0001 → the highest number present), or
    - **CLI**: `npx supabase login` → `npx supabase link --project-ref <ref>` → `npx supabase db push`
 3. In **Auth → Providers/Settings**, enable **Confirm email** (email verification
-   is required before joining a portal or submitting). Optionally configure Google.
+   is required before joining a portal or submitting). Optionally switch on
+   Google sign-in (see [Google sign-in](#google-sign-in-optional)).
 4. For real users, configure **Auth → Emails → SMTP Settings** with a custom SMTP
    provider. Supabase's built-in sender is for testing, only delivers to project
    team addresses, and is limited to two messages per hour.
@@ -48,6 +53,77 @@ secret key to the browser (it's only imported by `server-only` modules).
 The migrations create the schema, enable **RLS with a default-deny posture**,
 define `SECURITY DEFINER` helper functions, create storage buckets, and seed the
 six system badge templates.
+
+Features are additive per migration, and the app degrades politely when one
+hasn't been applied yet — it says what's missing instead of erroring:
+
+| Migration | Turns on |
+|---|---|
+| `0022_security_hardening` | Submission file-key checks in the database, owner-only co-teacher invite links, private poke counts |
+| `0023_class_series` | Repeating classes, and live schedule updates over Supabase Realtime |
+| `0024_search` | The search index behind Ctrl-K search (before it, search falls back to title matches) |
+| `0025_course_catalogue` | The Course page: modules, outcomes and the Markdown outline importer |
+| `0026_course_lessons_quizzes` | Lessons students can read ahead, and quizzes that award XP once passed |
+| `0027_email_notifications` | Email for the notifications that can't wait, with per-type opt-outs and unsubscribe links |
+| `0028_oauth_profile_names` | Google sign-ins start with their real name instead of their email prefix |
+
+## Google sign-in (optional)
+
+"Continue with Google" appears on the sign-in and sign-up pages once Google is
+switched on in Supabase. The app asks Supabase whether it is, so there is no app
+env var to set, and with Google off the button and its endpoints simply aren't
+there.
+
+1. In [Google Cloud Console](https://console.cloud.google.com/) → **APIs &
+   Services**, set up the **OAuth consent screen** (External; app name, support
+   email). While it is in *Testing*, only the test users you list can sign in;
+   publish it to open sign-in to everyone.
+2. **Credentials → Create credentials → OAuth client ID → Web application.**
+   - Authorized JavaScript origins: `http://localhost:3000` and your deployed URL.
+   - Authorized redirect URIs: `https://<project-ref>.supabase.co/auth/v1/callback`
+     (Supabase shows this as the *Callback URL* in its Google provider panel).
+3. In Supabase → **Authentication → Sign In / Providers → Google**, switch it on
+   and paste the client ID and secret.
+4. In Supabase → **Authentication → URL Configuration → Redirect URLs**, add
+   `/auth/callback` for every address you sign in from that isn't the Site URL,
+   e.g. `http://localhost:3000/auth/callback`.
+5. Apply `0028_oauth_profile_names`.
+
+The button can take up to five minutes to appear (or disappear) after the
+switch, because the app caches the setting.
+
+Supabase links accounts that share a verified email address, so a Google user
+whose email already has an account is signed into that account. Accounts that
+only use Google have no password, so the "confirm it's you" step before deleting
+an account or transferring a class sends them through Google instead, and only
+accepts the same Google account.
+
+## Email notifications (optional)
+
+The bell in the header is the primary channel and always works. On top of it,
+the app can email the handful of events that are useless if you find out three
+days late: new work, a changed deadline, a cancelled class, a teacher asking for
+changes, an invitation. XP, badges, levels and pokes stay in the bell, so the
+inbox does not become noise people learn to ignore.
+
+To switch it on:
+
+1. Apply `0027_email_notifications`.
+2. Create an API key at [resend.com](https://resend.com/api-keys) and verify the
+   domain you want to send from.
+3. Set `RESEND_API_KEY` and `EMAIL_FROM` (see `.env.example`). Both are
+   server-only. With either missing, nothing is sent and the app carries on with
+   in-app notifications alone, so local development needs no mail setup.
+4. Make sure `NEXT_PUBLIC_SITE_URL` is your real domain: it is what the links in
+   the emails point at.
+
+What an email may contain is deliberately narrow. It carries the title of the
+thing that changed, one fixed sentence about what happened, and a link. Never
+feedback text, marks, or another student's name — the same rule the bell
+follows, because an email sits in an inbox forever and gets forwarded.
+
+Everyone can choose per type at **Settings → Notifications**, and every email
+carries an unsubscribe link (plus the one-click header mail clients use).
 
 ## Seed demo data (optional)
 
@@ -84,6 +160,141 @@ pnpm e2e:smoke   # live backend happy-path against your Supabase (creates + clea
 5. Deploy. Apply migrations to your production Supabase project the same way.
 
 ---
+
+## Course assistant (optional)
+
+Set one provider key and the **Ask** button appears in a classroom's top bar for
+its members. It opens the agent's own page at `/p/{slug}/agent`, which is where
+the conversation happens: full width on a laptop, full screen on a phone. The
+prompt, the tools and everything students see are the same whoever answers — the
+provider is a setting, not a rewrite.
+
+| Provider | Key | Default model | Get a key |
+|---|---|---|---|
+| Gemini | `GEMINI_API_KEY` | `gemini-3.8-flash` | [aistudio.google.com/apikey](https://aistudio.google.com/apikey) — free tier |
+| Groq | `GROQ_API_KEY` | `openai/gpt-oss-120b` | [console.groq.com/keys](https://console.groq.com/keys) — free tier |
+| Claude | `ANTHROPIC_API_KEY` | `claude-opus-5` | [console.anthropic.com](https://console.anthropic.com) |
+
+With several keys set, `ASSISTANT_PROVIDER` picks the one that answers;
+`ASSISTANT_MODEL` overrides its model (for example `gemini-3.5-flash-lite` or
+`openai/gpt-oss-20b`, both cheaper and faster than the defaults). The assistant answers only from that classroom, using read-only
+tools that run **as the person asking**, so it can never surface a draft, another
+classroom, or another student's work. It explains and hints; it does not write a
+student's submission or predict marks. Conversations are not stored on the
+server: they live in the tab's `sessionStorage`, so moving around the classroom
+and coming back keeps the thread, and closing the tab ends it. Usage is rate
+limited per person (20 questions per 10 minutes,
+150 per day) — raise or lower that in `src/app/api/assistant/route.ts`.
+
+One question gets at most 6 model steps, and the last of them runs with the
+tools taken away so the turn always ends in an answer rather than in a pile of
+lookups. Opening single items (`get_class`, `get_assignment`) is capped at 3 per
+question in `src/lib/assistant/tools.ts`: the list tools already return every
+item's title, date and link, so walking a 24-class term one class at a time is
+only ever a model going in circles.
+
+### Teachers: changing the classroom from the chat
+
+A teacher can ask the agent to change things: "make a draft assignment on loops
+due Friday 9pm", "move Thursday's class to Friday, the lab is booked", "no
+classes next week, it's Eid", "add this YouTube video to class 5". **The agent
+never changes anything itself.** It drafts the change, and the teacher sees a
+card with exactly what will happen, including who gets notified or emailed.
+Only the teacher's **Approve** runs it, through the same server action the
+page's own button uses, so every rule, audit row and notification is the one the
+app already has.
+
+| Tool | What it can do |
+|---|---|
+| `propose_assignment` | create, edit, publish, unpublish, close, reopen, archive, add or remove a link; delete only when nobody has handed in (otherwise it offers archive) |
+| `propose_due_dates` | move up to 20 due dates at once, keeping each one's time of day |
+| `propose_class` | schedule, edit, move (needs a reason students see), cancel, restore, delete (work stays) |
+| `propose_classes_bulk` | cancel, restore or shift up to 20 classes with one reason |
+| `propose_series` | create, change or end a weekly series |
+| `propose_move_to_class` | put work, links and media into a class, or back on the whole classroom |
+| `propose_announcement` | draft, edit, publish, pin, archive, delete |
+| `propose_resource` / `propose_media` | links, videos (YouTube, Vimeo, Loom, Drive and similar), image links |
+| `propose_course_module` / `propose_lesson` | modules and their classes, the course intro, lesson text, show or hide a quiz |
+
+It never grades or gives feedback, touches XP or badges, manages members,
+changes classroom settings, uploads files or messages students. Students get
+none of these tools; their agent is never told they exist.
+
+A card is signed on the server (HMAC, key from `AGENT_ACTIONS_SECRET` or derived
+from the Supabase secret), works once, and expires after 15 minutes. Approve
+checks the signature, that it is the same teacher, that they are still a
+teacher there, and spends the card's id atomically, refusing if it can't be sure.
+Every decision is written to `audit_logs` as `agent.<tool>`. No migration is
+needed.
+
+**Known limit:** changing a weekly series that has an upcoming moved,
+cancelled or hand-edited class is refused. The scheduler would shift every
+later class by a week; see `known_issue` in
+`backend_specs/contract/agent_tools_schedule.md`.
+
+### Students: studying with the agent
+
+Students can ask what to work on next, have a lesson explained (or in Urdu), see
+their own feedback, and find class materials. After taking a lesson quiz they
+can ask why they missed questions; before it, the agent will not give answers.
+
+### Tokens and caching
+
+Every step re-sends the tool definitions and the system prompt, so they are
+kept byte-identical for everyone in a role and cached by the provider. The
+classroom, date and recent approvals ride in a small block on the latest
+message instead. A student's prefix is about 2,300 tokens and a teacher's about
+4,600; `src/lib/assistant/budget.test.ts` fails if either passes 2,600 or 5,000.
+Each answer logs `[assistant] role steps in cached out` to the server console.
+
+On Groq's free tier the daily allowance is 200,000 tokens for the whole
+deployment, roughly 20 to 40 questions a day. Past that, people see "The
+assistant has used up today's allowance".
+
+### Testing the agent
+
+```bash
+pnpm e2e:agent -- --standin     # all checks, scripted stand-in model, no tokens spent
+pnpm e2e:agent -- --standin 4 5 # only tasks 4 and 5
+pnpm e2e:agent                  # tasks 1-3 against the real model (spends tokens)
+pnpm e2e:agent -- --sweep       # remove anything an interrupted run left behind
+```
+
+`--standin` starts a second dev server on port 3100 with its own `.next-e2e`
+folder, so it never touches the one you are using, and points it at a local
+stand-in for the model. Every run uses throwaway `@example.com` accounts with
+email turned off, in throwaway classrooms that are deleted afterwards. A run
+that is killed is cleaned up by the next one.
+
+## The curriculum
+
+`content/curriculum/*.md` holds the course itself: one file per module, with a
+session per `#` heading, a `## Your turn` practice task, a short `## Urdu` recap
+and a `## Quiz` whose answers are marked with `- [x]`.
+
+Edit the Markdown, then rebuild the data the app imports:
+
+```bash
+node scripts/build-curriculum.mjs          # writes src/lib/course/curriculum.data.ts
+node scripts/build-curriculum.mjs --check  # parse and report, write nothing
+```
+
+A teacher loads it into a classroom from **Course → Load curriculum**. Running it
+again updates what is there by title rather than duplicating it, so quiz history
+survives an edit. Each module's `# Project` becomes a draft assignment for the
+teacher to date and publish.
+
+Quizzes are marked in the database. `quiz_questions_for_student()` returns the
+options with the answer key removed and `submit_quiz()` marks the attempt and
+awards the XP, so a student who reads every byte the browser receives still
+cannot see which option is correct.
+
+Write the right answer wherever it reads best — first is fine, and that is how
+nearly every question in the course is written. Options are reordered per
+student before they reach the screen (`src/lib/course/shuffle.ts`), so the answer
+is not "A" for everyone, and two students comparing notes are not comparing the
+same letters. The order is seeded, not random, so it holds still across a
+refresh, and marking is by option id, which reordering does not touch.
 
 ## How roles & RLS work
 

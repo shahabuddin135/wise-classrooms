@@ -8,6 +8,7 @@ import {
   meetingProvider,
   sessionPhase,
   urgencyOf,
+  wasMoved,
   type ClassSessionLike,
 } from "./class-schedule";
 
@@ -57,6 +58,22 @@ describe("sessionPhase — the clock decides", () => {
     expect(sessionPhase(session(3 * DAY, { status: "cancelled" }), NOW)).toBe("cancelled");
     expect(sessionPhase(session(3 * DAY, { status: "completed" }), NOW)).toBe("done");
     expect(sessionPhase(session(-3 * DAY, { status: "cancelled" }), NOW)).toBe("cancelled");
+  });
+
+  it("runs a moved class on the clock at its new time: it can be next, live and joinable", () => {
+    const moved = session(2 * MIN, { status: "rescheduled", moved_from: new Date(NOW - DAY).toISOString() });
+    expect(sessionPhase(moved, NOW)).toBe("upcoming");
+    expect(annotateSchedule([moved], NOW)[0]!.phase).toBe("next");
+    expect(isJoinable(moved, NOW, 5)).toBe(true);
+    expect(sessionPhase(moved, NOW + 10 * MIN)).toBe("live");
+  });
+
+  it("only calls a class moved when it really left an earlier slot", () => {
+    const at = session(DAY);
+    expect(wasMoved({ ...at, status: "rescheduled", moved_from: new Date(NOW).toISOString() })).toBe(true);
+    // Hand-entered data: moved_from equal to the start time is not a move.
+    expect(wasMoved({ ...at, status: "rescheduled", moved_from: at.starts_at })).toBe(false);
+    expect(wasMoved({ ...at, status: "scheduled", moved_from: new Date(NOW).toISOString() })).toBe(false);
   });
 });
 

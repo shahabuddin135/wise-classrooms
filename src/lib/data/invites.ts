@@ -12,13 +12,19 @@ export type InviteRow = {
   url: string;
 };
 
-/** Active invite links for a portal (admin-gated by RLS). */
-export async function listInvites(portalId: string): Promise<InviteRow[]> {
+/**
+ * Active invite links for a portal. RLS admits admins; co-teacher links are the
+ * owner's alone (a token is all it takes to join as a co-teacher), which the
+ * database enforces from migration 0022 and this filter mirrors until then.
+ */
+export async function listInvites(portalId: string, { isOwner }: { isOwner: boolean }): Promise<InviteRow[]> {
   const supabase = await createClient();
-  const { data } = await supabase
+  let query = supabase
     .from("portal_invites")
     .select("id, token, role, uses, max_uses, expires_at, created_at")
-    .eq("portal_id", portalId)
+    .eq("portal_id", portalId);
+  if (!isOwner) query = query.eq("role", "student");
+  const { data } = await query
     .order("created_at", { ascending: false })
     .returns<
       {

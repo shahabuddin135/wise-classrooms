@@ -1,4 +1,4 @@
-import { ExternalLink } from "lucide-react";
+import { ExternalLink } from "@/components/icons";
 import { cn } from "@/lib/utils";
 
 /**
@@ -21,7 +21,7 @@ export function SafeExternalLink({
       href={href}
       target="_blank"
       rel="noopener noreferrer nofollow"
-      className={cn("inline-flex items-center gap-1.5 text-primary hover:underline", className)}
+      className={cn("inline-flex items-center gap-1.5 text-tone hover:underline", className)}
     >
       {children}
       <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden />

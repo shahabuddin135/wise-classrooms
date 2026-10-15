@@ -2,7 +2,8 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { AppError, actionGuard, type ActionResult } from "@/lib/errors";
+import { AppError, type ActionResult } from "@/lib/errors";
+import { portalAction } from "./portal-action";
 import {
   parseInput,
   xpAdjustSchema,
@@ -19,7 +20,7 @@ export async function adjustXpAction(
   portalId: string,
   input: unknown
 ): Promise<ActionResult<{ applied: boolean }>> {
-  return actionGuard(async () => {
+  return portalAction(portalId, async () => {
     await requireRole(portalId, ["owner"]);
     const owner = await requireUser();
     const data = parseInput(xpAdjustSchema, input);
@@ -68,7 +69,7 @@ export async function createBadgeAction(
   portalId: string,
   input: unknown
 ): Promise<ActionResult<{ id: string }>> {
-  return actionGuard(async () => {
+  return portalAction(portalId, async () => {
     await requireRole(portalId, ["admin", "owner"]);
     const user = await requireUser();
     const data = parseInput(badgeCreateSchema, input);
@@ -99,7 +100,7 @@ export async function updateBadgeAction(
   badgeId: string,
   input: unknown
 ): Promise<ActionResult> {
-  return actionGuard(async () => {
+  return portalAction(portalId, async () => {
     await requireRole(portalId, ["admin", "owner"]);
     const data = parseInput(badgeUpdateSchema, input);
     const supabase = await createClient();

@@ -1,12 +1,18 @@
 import { z } from "zod";
-import { uuid } from "./common";
+import { httpUrl, uuid } from "./common";
+import { DEFAULT_ALLOWED_EXTS, SUPPORTED_EXTS } from "@/lib/files/kinds";
 
 const title = z.string().trim().min(1, "Add a title.").max(160);
 
 export const submissionConfigSchema = z.object({
   types: z.array(z.enum(["text", "url", "file"])).min(1).default(["text"]),
   max_files: z.number().int().min(0).max(10).default(3),
-  allowed_ext: z.array(z.string().trim().toLowerCase()).default(["pdf", "png", "jpg", "jpeg"]),
+  // Narrowed to kinds the server can inspect; anything else is dropped, not stored.
+  allowed_ext: z
+    .array(z.string().trim().toLowerCase())
+    .max(20)
+    .transform((list) => Array.from(new Set(list.filter((e) => SUPPORTED_EXTS.includes(e)))))
+    .default([...DEFAULT_ALLOWED_EXTS]),
   max_bytes: z.number().int().min(1).max(26214400).default(26214400),
 });
 
@@ -24,14 +30,20 @@ export const assignmentCreateSchema = z.object({
     .default("until_approved"),
   early_deadline_at: z.string().datetime().optional(),
   status: z.enum(["draft", "published"]).default("draft"),
+  /** The class this belongs to; null = portal-wide. The DB rejects another portal's class. */
+  class_session_id: uuid.nullable().optional(),
 });
-export const assignmentUpdateSchema = assignmentCreateSchema.partial();
+/** An update may also clear a date: null means "no due date" (the column is nullable). */
+export const assignmentUpdateSchema = assignmentCreateSchema.partial().extend({
+  due_at: z.string().datetime().nullable().optional(),
+  early_deadline_at: z.string().datetime().nullable().optional(),
+});
 
 export const attachmentCreateSchema = z
   .object({
     type: z.enum(["file", "link"]),
     title: z.string().trim().max(160).optional(),
-    url: z.string().trim().url().optional(),
+    url: httpUrl.optional(),
     storage_path: z.string().trim().optional(),
   })
   .refine((v) => (v.type === "link" ? !!v.url : !!v.storage_path), {
@@ -58,7 +70,7 @@ export const submitSchema = z
   .object({
     assignment_id: uuid,
     text: z.string().trim().max(20000).optional(),
-    url: z.string().trim().url("Enter a valid URL.").optional(),
+    url: httpUrl.optional(),
     files: z
       .array(
         z.object({
@@ -70,8 +82,10 @@ export const submitSchema = z
       )
       .max(10)
       .optional(),
+    /** Files from the student's latest version to carry into this one. */
+    keep_file_ids: z.array(uuid).max(10).optional(),
   })
-  .refine((v) => !!v.text || !!v.url || (v.files?.length ?? 0) > 0, {
+  .refine((v) => !!v.text || !!v.url || (v.files?.length ?? 0) > 0 || (v.keep_file_ids?.length ?? 0) > 0, {
     message: "Add a response before submitting.",
     path: ["text"],
   });

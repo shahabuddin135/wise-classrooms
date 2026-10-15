@@ -7,8 +7,8 @@ import {
   XCircle,
   AlertTriangle,
   Lock,
-  type LucideIcon,
-} from "lucide-react";
+  type AppIcon,
+} from "@/components/icons";
 import { cn } from "@/lib/utils";
 
 /**
@@ -25,7 +25,7 @@ export type SubmissionDisplayStatus =
   | "late"
   | "closed";
 
-const MAP: Record<SubmissionDisplayStatus, { label: string; Icon: LucideIcon; className: string }> = {
+const MAP: Record<SubmissionDisplayStatus, { label: string; Icon: AppIcon; className: string }> = {
   not_started: { label: "To do", Icon: Circle, className: "bg-primary-soft text-primary" },
   submitted: { label: "Submitted", Icon: Send, className: "bg-info/10 text-info" },
   under_review: { label: "Under review", Icon: Clock, className: "bg-warning/10 text-warning" },
@@ -53,7 +53,7 @@ export function StatusPill({ status }: { status: SubmissionDisplayStatus }) {
  * Assignment lifecycle status (what the teacher set), not a student's progress.
  * Shown to admins so a published assignment reads "Published" — never "To do".
  */
-const LIFECYCLE: Record<string, { label: string; Icon: LucideIcon; className: string }> = {
+const LIFECYCLE: Record<string, { label: string; Icon: AppIcon; className: string }> = {
   draft: { label: "Draft", Icon: PencilLine, className: "bg-warning/10 text-warning" },
   published: { label: "Published", Icon: CheckCircle2, className: "bg-success/10 text-success" },
   closed: { label: "Closed", Icon: Lock, className: "bg-muted text-muted-foreground" },

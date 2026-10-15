@@ -177,6 +177,7 @@ export interface Database {
           default_meet_url: string | null;
           class_join_lead_minutes: number;
           class_timezone: string | null;
+          course_intro_md: string | null;
           deleted_at: string | null;
           created_at: string;
           updated_at: string;
@@ -199,6 +200,7 @@ export interface Database {
           default_meet_url?: string | null;
           class_join_lead_minutes?: number;
           class_timezone?: string | null;
+          course_intro_md?: string | null;
           deleted_at?: string | null;
           created_at?: string;
           updated_at?: string;
@@ -295,6 +297,7 @@ export interface Database {
           status: ContentStatus;
           sort_order: number;
           created_by: string;
+          class_session_id: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -312,8 +315,10 @@ export interface Database {
           status?: ContentStatus;
           sort_order?: number;
           created_by: string;
+          class_session_id?: string | null;
         };
         Update: {
+          class_session_id?: string | null;
           title?: string;
           description?: string | null;
           resource_type?: ResourceType;
@@ -341,6 +346,7 @@ export interface Database {
           status: ContentStatus;
           sort_order: number;
           created_by: string;
+          class_session_id: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -357,8 +363,10 @@ export interface Database {
           status?: ContentStatus;
           sort_order?: number;
           created_by: string;
+          class_session_id?: string | null;
         };
         Update: {
+          class_session_id?: string | null;
           title?: string;
           caption?: string | null;
           media_type?: MediaType;
@@ -388,6 +396,7 @@ export interface Database {
           early_deadline_at: string | null;
           status: AssignmentStatus;
           created_by: string;
+          class_session_id: string | null;
           updated_by: string | null;
           published_at: string | null;
           due_reminded_at: string | null;
@@ -410,11 +419,13 @@ export interface Database {
           early_deadline_at?: string | null;
           status?: AssignmentStatus;
           created_by: string;
+          class_session_id?: string | null;
           updated_by?: string | null;
           published_at?: string | null;
           due_reminded_at?: string | null;
         };
         Update: {
+          class_session_id?: string | null;
           title?: string;
           summary?: string | null;
           instructions?: string | null;
@@ -677,6 +688,36 @@ export interface Database {
         Update: { read_at?: string | null };
         Relationships: [];
       };
+      // 0027_email_notifications
+      email_prefs: {
+        Row: {
+          user_id: string;
+          enabled: boolean;
+          muted_types: NotificationType[];
+          // A credential. Only the email delivery path (service role, after the
+          // response) ever selects it; what keeps it out of a browser is the
+          // revoke in 0027, which denies the whole table to anon and
+          // authenticated, not this type.
+          unsub_token: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: { user_id: string; unsub_token: string; enabled?: boolean; muted_types?: NotificationType[] };
+        Update: { enabled?: boolean; muted_types?: NotificationType[] };
+        Relationships: [];
+      };
+      notification_emails: {
+        Row: {
+          notification_id: string;
+          status: "pending" | "sent" | "failed";
+          provider_id: string | null;
+          error: string | null;
+          created_at: string;
+        };
+        Insert: { notification_id: string; status?: "pending" | "sent" | "failed" };
+        Update: { status?: "pending" | "sent" | "failed"; provider_id?: string | null; error?: string | null };
+        Relationships: [];
+      };
       portal_invites: {
         Row: {
           id: string;
@@ -720,6 +761,10 @@ export interface Database {
           updated_by: string | null;
           created_at: string;
           updated_at: string;
+          series_id: string | null;
+          series_slot: string | null;
+          detached: boolean;
+          module_id: string | null;
         };
         Insert: {
           id?: string;
@@ -738,13 +783,230 @@ export interface Database {
           live_notified_at?: string | null;
           created_by: string;
           updated_by?: string | null;
+          series_id?: string | null;
+          series_slot?: string | null;
+          detached?: boolean;
+          module_id?: string | null;
         };
         Update: Partial<Omit<Database["public"]["Tables"]["class_sessions"]["Insert"], "portal_id" | "created_by">>;
+        Relationships: [];
+      };
+      course_modules: {
+        Row: {
+          id: string;
+          portal_id: string;
+          position: number;
+          title: string;
+          summary: string | null;
+          body_md: string;
+          outcomes: string[];
+          is_published: boolean;
+          created_by: string;
+          updated_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          portal_id: string;
+          position?: number;
+          title: string;
+          summary?: string | null;
+          body_md?: string;
+          outcomes?: string[];
+          is_published?: boolean;
+          created_by: string;
+          updated_by?: string | null;
+        };
+        Update: Partial<Omit<Database["public"]["Tables"]["course_modules"]["Insert"], "portal_id" | "created_by">>;
+        Relationships: [];
+      };
+      course_lessons: {
+        Row: {
+          id: string;
+          portal_id: string;
+          module_id: string | null;
+          class_session_id: string | null;
+          position: number;
+          title: string;
+          summary: string | null;
+          body_md: string;
+          practice_md: string | null;
+          urdu_md: string | null;
+          estimated_minutes: number | null;
+          is_published: boolean;
+          created_by: string;
+          updated_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          portal_id: string;
+          module_id?: string | null;
+          class_session_id?: string | null;
+          position?: number;
+          title: string;
+          summary?: string | null;
+          body_md?: string;
+          practice_md?: string | null;
+          urdu_md?: string | null;
+          estimated_minutes?: number | null;
+          is_published?: boolean;
+          created_by: string;
+          updated_by?: string | null;
+        };
+        Update: Partial<Omit<Database["public"]["Tables"]["course_lessons"]["Insert"], "portal_id" | "created_by">>;
+        Relationships: [];
+      };
+      course_quizzes: {
+        Row: {
+          id: string;
+          portal_id: string;
+          lesson_id: string | null;
+          title: string;
+          intro: string | null;
+          xp_reward: number;
+          pass_percent: number;
+          is_published: boolean;
+          created_by: string;
+          updated_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          portal_id: string;
+          lesson_id?: string | null;
+          title: string;
+          intro?: string | null;
+          xp_reward?: number;
+          pass_percent?: number;
+          is_published?: boolean;
+          created_by: string;
+          updated_by?: string | null;
+        };
+        Update: Partial<Omit<Database["public"]["Tables"]["course_quizzes"]["Insert"], "portal_id" | "created_by">>;
+        Relationships: [];
+      };
+      course_quiz_questions: {
+        Row: {
+          id: string;
+          portal_id: string;
+          quiz_id: string;
+          position: number;
+          prompt: string;
+          hint: string | null;
+          explanation: string | null;
+          /** Holds the answer key: readable by teachers only. */
+          options: Json;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          portal_id: string;
+          quiz_id: string;
+          position?: number;
+          prompt: string;
+          hint?: string | null;
+          explanation?: string | null;
+          options: Json;
+        };
+        Update: Partial<Omit<Database["public"]["Tables"]["course_quiz_questions"]["Insert"], "portal_id">>;
+        Relationships: [];
+      };
+      course_quiz_attempts: {
+        Row: {
+          id: string;
+          portal_id: string;
+          quiz_id: string;
+          user_id: string;
+          score: number;
+          total: number;
+          passed: boolean;
+          xp_awarded: number;
+          answers: Json;
+          created_at: string;
+        };
+        /** Written by submit_quiz() only; there is no client insert policy. */
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      class_series: {
+        Row: {
+          id: string;
+          portal_id: string;
+          title_prefix: string;
+          rrule: string;
+          start_date: string;
+          start_time: string;
+          duration_minutes: number;
+          timezone: string;
+          meet_url: string | null;
+          created_by: string;
+          updated_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          portal_id: string;
+          title_prefix?: string;
+          rrule: string;
+          start_date: string;
+          start_time: string;
+          duration_minutes?: number;
+          timezone: string;
+          meet_url?: string | null;
+          created_by: string;
+          updated_by?: string | null;
+        };
+        Update: Partial<Omit<Database["public"]["Tables"]["class_series"]["Insert"], "portal_id" | "created_by">>;
         Relationships: [];
       };
     };
     Views: { [_ in never]: never };
     Functions: {
+      quiz_questions_for_student: {
+        Args: { p_quiz: string };
+        Returns: {
+          id: string;
+          position: number;
+          prompt: string;
+          hint: string | null;
+          /** "multi" when more than one option is correct. */
+          kind: "single" | "multi";
+          /** Options with the answer key removed. */
+          options: { id: string; text: string }[];
+        }[];
+      };
+      submit_quiz: {
+        Args: { p_quiz: string; p_answers: Json };
+        Returns: {
+          attempt_id: string;
+          score: number;
+          total: number;
+          percent: number;
+          passed: boolean;
+          xp_awarded: number;
+          review: { question_id: string; correct: boolean; correct_option_ids: string[]; explanation: string | null }[];
+        };
+      };
+      search_portal: {
+        Args: { p_portal: string; p_query: string; p_limit?: number };
+        Returns: {
+          kind: "class" | "assignment" | "announcement" | "resource" | "media" | "module" | "lesson";
+          source_id: string;
+          class_session_id: string | null;
+          title: string;
+          snippet: string | null;
+          url_path: string;
+          starts_at: string | null;
+          rank: number;
+        }[];
+      };
       is_portal_member: {
         Args: { p_portal: string };
         Returns: boolean;
@@ -837,6 +1099,26 @@ export interface Database {
       redeem_invite: {
         Args: { p_token: string };
         Returns: string;
+      };
+      // 0027_email_notifications — service role only, never called from a browser.
+      email_recipients: {
+        Args: { p_notifications: string[] };
+        Returns: {
+          notification_id: string;
+          user_id: string;
+          email: string;
+          display_name: string | null;
+          portal_id: string;
+          portal_name: string;
+          portal_slug: string;
+          type: NotificationType;
+          payload: Json;
+          unsub_token: string;
+        }[];
+      };
+      email_unsubscribe: {
+        Args: { p_token: string; p_type?: NotificationType | null };
+        Returns: boolean;
       };
       invite_info: {
         Args: { p_token: string };
