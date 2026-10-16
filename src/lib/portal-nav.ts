@@ -12,6 +12,7 @@ export type PortalSectionKey =
   | "classes"
   | "assignments"
   | "announcements"
+  | "agent"
   | "resources"
   | "media"
   | "leaderboard"
@@ -42,6 +43,7 @@ export const PORTAL_NAV: PortalNavGroup[] = [
       { key: "classes", label: "Classes", segment: "classes", audience: "everyone", hint: "Every class, with its own work and materials" },
       { key: "assignments", label: "Assignments", segment: "assignments", audience: "everyone", hint: "Work to submit, due dates and feedback" },
       { key: "announcements", label: "Announcements", segment: "announcements", audience: "everyone", hint: "Notices from your teachers" },
+      { key: "agent", label: "AI Agent", segment: "agent", audience: "everyone", hint: "Ask about the course, get hints and drafts" },
     ],
   },
   {
@@ -97,7 +99,13 @@ export function activeSection(pathname: string, slug: string): PortalSectionKey 
   return null;
 }
 
-export type PortalAccess = { isAdmin: boolean; isOwner: boolean; leaderboardVisible: boolean };
+export type PortalAccess = {
+  isAdmin: boolean;
+  isOwner: boolean;
+  leaderboardVisible: boolean;
+  /** The course agent: a model key is configured and the viewer is a member or teacher. */
+  assistant?: boolean;
+};
 
 /** Navigation groups filtered to what this viewer should see. */
 export function visibleNav(access: PortalAccess): PortalNavGroup[] {
@@ -105,6 +113,7 @@ export function visibleNav(access: PortalAccess): PortalNavGroup[] {
     ...group,
     items: group.items.filter((item) => {
       if (item.key === "leaderboard" && !access.leaderboardVisible && !access.isAdmin) return false;
+      if (item.key === "agent" && !access.assistant) return false;
       if (item.audience === "admin") return access.isAdmin;
       if (item.audience === "owner") return access.isOwner;
       return true;

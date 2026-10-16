@@ -42,30 +42,32 @@ export async function getPortalPresence(
     const supabase = await createClient();
     const { data: members } = await supabase
       .from("portal_members")
-      .select("user_id, role")
+      .select("user_id, role, nickname")
       .eq("portal_id", portalId)
       .eq("status", "active")
-      .returns<{ user_id: string; role: MemberRole }[]>();
+      .returns<{ user_id: string; role: MemberRole; nickname: string | null }[]>();
     if (!members?.length) return EMPTY;
 
-    const roleById = new Map(members.map((m) => [m.user_id, m.role]));
+    // The leaderboard nickname is per classroom, so it is on the membership;
+    // profiles has no such column (asking for it failed the whole read).
+    const byId = new Map(members.map((m) => [m.user_id, m]));
     const { data: profiles } = await supabase
       .from("profiles")
-      .select("id, display_name, nickname, avatar_url, last_seen_at")
+      .select("id, display_name, avatar_url, last_seen_at")
       .in("id", members.map((m) => m.user_id))
       .gt("last_seen_at", new Date(Date.now() - PRESENCE_WINDOW_MS).toISOString())
-      .returns<{ id: string; display_name: string; nickname: string | null; avatar_url: string | null; last_seen_at: string }[]>();
+      .returns<{ id: string; display_name: string; avatar_url: string | null; last_seen_at: string }[]>();
 
     const online = (profiles ?? [])
       .map((p) => {
-        const role = roleById.get(p.id);
-        const isTeacher = role === "owner" || role === "admin";
+        const member = byId.get(p.id);
+        const isTeacher = member?.role === "owner" || member?.role === "admin";
         return {
           userId: p.id,
           name:
             isTeacher || opts.fullNames || p.id === opts.viewerId
               ? p.display_name
-              : renderLeaderboardName(opts.nameMode, p.display_name, p.nickname),
+              : renderLeaderboardName(opts.nameMode, p.display_name, member?.nickname ?? null),
           avatarUrl: p.avatar_url ? publicAssetUrl(p.avatar_url) : null,
           isTeacher,
           isYou: p.id === opts.viewerId,

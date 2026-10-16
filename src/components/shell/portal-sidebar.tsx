@@ -1,9 +1,12 @@
 "use client";
 
+import { Fragment } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BookOpen, ChevronDown, LayoutGrid, Star, Plus } from "@/components/icons";
+import { BookOpen, Star } from "@/components/icons";
+import { LogoMark } from "@/components/ui/brand";
 import { SECTION_ICON } from "@/components/ui/tone";
+import { BRAND } from "@/lib/brand";
 import { NAV_TONE_CLASSES, SECTION_TONE } from "@/lib/ui/tones";
 import {
   Sidebar,
@@ -17,23 +20,10 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarRail,
+  SidebarSeparator,
   useSidebar,
 } from "@/components/ui/sidebar";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import {
-  activeSection,
-  portalHref,
-  visibleNav,
-  type PortalAccess,
-  type PortalSectionKey,
-} from "@/lib/portal-nav";
+import { activeSection, portalHref, visibleNav, type PortalAccess } from "@/lib/portal-nav";
 import { cn } from "@/lib/utils";
 
 export type SidebarPortal = {
@@ -65,25 +55,23 @@ export function PortalMark({ portal, className }: { portal: SidebarPortal; class
 }
 
 /**
- * The portal's navigation rail.
+ * The classroom's navigation rail.
  *
- * Collapses to icons on desktop (⌘/Ctrl+B, or the rail) and becomes a slide-in
- * sheet on phones. The classroom switcher at the top is there because teachers
- * commonly run several classes; the level summary at the bottom gives students
- * their progress without spending page space on it.
+ * The product's mark sits on top (switching classrooms is the chevron beside
+ * the classroom's name on its overview, or "All classrooms"); then the
+ * sections in labelled groups, the current one a solid blue block. Collapses to
+ * icons on desktop (Ctrl+B, or the rail) and becomes a slide-in sheet on
+ * phones. Students keep their level at the bottom, the one place it shows on
+ * every page.
  */
 export function PortalSidebar({
   portal,
   access,
-  myPortals,
   progress,
-  roleLabel,
 }: {
   portal: SidebarPortal;
   access: PortalAccess;
-  myPortals: SidebarPortal[];
   progress: { level: number; totalXp: number; pct: number } | null;
-  roleLabel: string | null;
 }) {
   const pathname = usePathname();
   const active = activeSection(pathname, portal.slug);
@@ -96,115 +84,77 @@ export function PortalSidebar({
 
   return (
     <Sidebar collapsible="icon">
-      <SidebarHeader>
+      <SidebarHeader className="px-3 pt-4 pb-3 group-data-[collapsible=icon]:px-2">
         <SidebarMenu>
           <SidebarMenuItem>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <SidebarMenuButton
-                  size="lg"
-                  tooltip={portal.name}
-                  className="data-[state=open]:bg-sidebar-accent"
-                >
-                  <PortalMark portal={portal} className="size-8" />
-                  <span className="grid min-w-0 flex-1 text-left leading-tight">
-                    <span className="truncate font-semibold">{portal.name}</span>
-                    <span className="truncate text-[11px] text-muted-foreground">
-                      {roleLabel ?? "Visitor"}
-                    </span>
-                  </span>
-                  <ChevronDown className="ml-auto size-4 text-muted-foreground" aria-hidden />
-                </SidebarMenuButton>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="start" className="w-64" side={isMobile ? "bottom" : "right"}>
-                <DropdownMenuLabel className="text-xs text-muted-foreground">Your classrooms</DropdownMenuLabel>
-                {myPortals.length === 0 ? (
-                  <DropdownMenuItem disabled>You haven&apos;t joined any classrooms yet</DropdownMenuItem>
-                ) : (
-                  myPortals.map((p) => (
-                    <DropdownMenuItem key={p.slug} asChild>
-                      <Link href={portalHref(p.slug)} onClick={onNavigate} className="gap-2">
-                        <PortalMark portal={p} className="size-6" />
-                        <span className="truncate">{p.name}</span>
-                        {p.slug === portal.slug ? (
-                          <span className="ml-auto text-[10px] font-semibold uppercase text-primary">Current</span>
-                        ) : null}
-                      </Link>
-                    </DropdownMenuItem>
-                  ))
-                )}
-                <DropdownMenuSeparator />
-                <DropdownMenuItem asChild>
-                  <Link href="/me" onClick={onNavigate} className="gap-2">
-                    <LayoutGrid className="size-4" aria-hidden /> All classrooms
-                  </Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem asChild>
-                  <Link href="/classrooms/new" onClick={onNavigate} className="gap-2">
-                    <Plus className="size-4" aria-hidden /> Create a classroom
-                  </Link>
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+            <SidebarMenuButton asChild size="lg" tooltip={BRAND.name} className="hover:bg-transparent active:bg-transparent">
+              <Link href="/me" onClick={onNavigate} aria-label={`${BRAND.name}, all classrooms`}>
+                <LogoMark className="h-7 shrink-0 drop-shadow-none" />
+                <span className="truncate text-[19px] font-bold tracking-tight">{BRAND.name}</span>
+              </Link>
+            </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarHeader>
 
-      <SidebarContent>
-        {groups.map((group) => (
-          <SidebarGroup key={group.label}>
-            <SidebarGroupLabel>{group.label}</SidebarGroupLabel>
-            <SidebarGroupContent>
-              <SidebarMenu>
-                {group.items.map((item) => {
-                  const Icon = SECTION_ICON[item.key];
-                  const isActive = item.key === active;
-                  return (
-                    <SidebarMenuItem key={item.key} className={SECTION_TONE[item.key]}>
-                      <SidebarMenuButton
-                        asChild
-                        isActive={isActive}
-                        tooltip={item.label}
-                        className={NAV_TONE_CLASSES}
-                      >
-                        <Link
-                          href={portalHref(portal.slug, item.segment)}
-                          onClick={onNavigate}
-                          aria-current={isActive ? "page" : undefined}
-                          data-tour={`nav-${item.key}`}
+      <SidebarContent className="gap-0 px-1">
+        {groups.map((group, i) => (
+          <Fragment key={group.label}>
+            {i > 0 ? <SidebarSeparator className="my-2" /> : null}
+            <SidebarGroup>
+              <SidebarGroupLabel className="text-[11px] font-semibold tracking-[0.1em] uppercase">{group.label}</SidebarGroupLabel>
+              <SidebarGroupContent>
+                <SidebarMenu className="gap-1">
+                  {group.items.map((item) => {
+                    const Icon = SECTION_ICON[item.key];
+                    const isActive = item.key === active;
+                    return (
+                      <SidebarMenuItem key={item.key} className={SECTION_TONE[item.key]}>
+                        <SidebarMenuButton
+                          asChild
+                          isActive={isActive}
+                          tooltip={item.label}
+                          className={NAV_TONE_CLASSES}
                         >
-                          <Icon aria-hidden />
-                          <span>{item.label}</span>
-                        </Link>
-                      </SidebarMenuButton>
-                    </SidebarMenuItem>
-                  );
-                })}
-              </SidebarMenu>
-            </SidebarGroupContent>
-          </SidebarGroup>
+                          <Link
+                            href={portalHref(portal.slug, item.segment)}
+                            onClick={onNavigate}
+                            aria-current={isActive ? "page" : undefined}
+                            data-tour={item.key === "agent" ? "assistant" : `nav-${item.key}`}
+                          >
+                            <Icon aria-hidden />
+                            <span>{item.label}</span>
+                          </Link>
+                        </SidebarMenuButton>
+                      </SidebarMenuItem>
+                    );
+                  })}
+                </SidebarMenu>
+              </SidebarGroupContent>
+            </SidebarGroup>
+          </Fragment>
         ))}
       </SidebarContent>
 
       {progress ? (
-        <SidebarFooter>
+        <SidebarFooter className="p-3">
           <Link
             href={portalHref(portal.slug, "leaderboard")}
             onClick={onNavigate}
             data-tour="sidebar-progress"
             className={cn(
               SECTION_TONE.leaderboard,
-              "group/progress block rounded-md border border-tone-line bg-tone-soft/60 p-2.5 transition-colors hover:bg-tone-soft group-data-[collapsible=icon]:hidden"
+              "group/progress block rounded-lg border bg-card p-3 shadow-xs transition-colors hover:border-tone-line hover:bg-tone-soft/40 group-data-[collapsible=icon]:hidden"
             )}
           >
-            <span className="flex items-center justify-between text-[12px]">
+            <span className="flex items-center justify-between text-[13px]">
               <span className="inline-flex items-center gap-1.5 font-semibold text-tone">
-                <Star className="size-3.5" aria-hidden /> Level {progress.level}
+                <Star className="size-4" aria-hidden /> Level {progress.level}
               </span>
               <span className="tabular text-muted-foreground">{progress.totalXp} XP</span>
             </span>
             <span
-              className="mt-2 block h-1.5 overflow-hidden rounded-full bg-muted"
+              className="mt-2.5 block h-1.5 overflow-hidden rounded-full bg-muted"
               role="progressbar"
               aria-label="Progress to the next level"
               aria-valuenow={progress.pct}

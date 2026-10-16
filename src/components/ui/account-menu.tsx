@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { LayoutGrid, LogOut, Save, Settings, Terminal } from "@/components/icons";
+import { ChevronDown, LayoutGrid, LogOut, Save, Settings, Terminal } from "@/components/icons";
 import { signoutAction } from "@/lib/actions/auth";
 import { publicAssetUrl } from "@/lib/storage-url";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -70,14 +70,15 @@ export function AccountMenu({
       <DropdownMenu>
         <DropdownMenuTrigger
           aria-label="Account menu"
-          className="rounded-full outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+          className="group/account flex items-center gap-1 rounded-full outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
         >
-          <Avatar className="size-8">
+          <Avatar className="size-9">
             {avatarUrl ? <AvatarImage src={avatarUrl} alt="" /> : null}
             <AvatarFallback className="bg-primary text-[11px] font-semibold text-primary-foreground">
               {initials(displayName)}
             </AvatarFallback>
           </Avatar>
+          <ChevronDown aria-hidden className="hidden size-4 text-muted-foreground transition-transform group-data-[state=open]/account:rotate-180 sm:block" />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-60">
           <DropdownMenuLabel className="font-normal">

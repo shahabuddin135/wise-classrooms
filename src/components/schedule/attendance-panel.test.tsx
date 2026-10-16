@@ -71,7 +71,9 @@ describe("a student checking in", () => {
     render(<CheckInCard portalId={P} classId={C} window={checkInWindow(CLASS, START + 60_000)} mark={null} />);
     fireEvent.click(screen.getByRole("button", { name: "I'm here" }));
     await waitFor(() => expect(screen.getByText(/This class is over/)).toBeTruthy());
-    expect(screen.getByRole("button", { name: "I'm here" })).toBeTruthy();
+    // The message can show a moment before the button stops saying "Checking
+    // you in…"; wait for it to come back rather than racing it.
+    expect(await screen.findByRole("button", { name: "I'm here" })).toBeTruthy();
   });
 });
 

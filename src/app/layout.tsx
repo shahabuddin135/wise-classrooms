@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Inter } from "next/font/google";
+import { Inter, Oswald } from "next/font/google";
 import "./globals.css";
 import { Toaster } from "@/components/ui/toast";
 import { PwaRegister } from "@/components/pwa-register";
@@ -10,6 +10,14 @@ import { BRAND } from "@/lib/brand";
 const inter = Inter({
   subsets: ["latin"],
   variable: "--font-inter",
+  display: "swap",
+});
+
+/** Display face for titles and big numbers: condensed and light, so headings read tall and thin. */
+const oswald = Oswald({
+  subsets: ["latin"],
+  weight: ["300", "400", "500"],
+  variable: "--font-oswald",
   display: "swap",
 });
 
@@ -49,7 +57,7 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={inter.variable} suppressHydrationWarning>
+    <html lang="en" className={`${inter.variable} ${oswald.variable}`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>

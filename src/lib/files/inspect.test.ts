@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { deflateRawSync } from "node:zlib";
 import { inspectFile, readCentralDirectory } from "./inspect";
-import { effectiveExts, extOf, safeFileName } from "./kinds";
+import { CODE_EXTS, effectiveExts, extOf, kindForExt, safeFileName } from "./kinds";
+import { codeAsMarkdown } from "./preview";
 
 // ---------------------------------------------------------------------------
 // A minimal ZIP writer, so each hostile archive is built explicitly here.
@@ -172,6 +173,40 @@ describe("text and markdown", () => {
   });
 });
 
+describe("code", () => {
+  const src = (t: string) => new TextEncoder().encode(t);
+
+  it("accepts source files as text", () => {
+    expect(inspectFile("py", src('from hashlib import sha256\nprint(f"Hi {name}")\n')).ok).toBe(true);
+    expect(inspectFile("js", src("const xp = 420;\nconsole.log(xp);")).ok).toBe(true);
+    expect(inspectFile("html", src('<!doctype html><script>alert("hi")</script>')).ok).toBe(true);
+    expect(inspectFile("json", src('{"name": "Ayesha"}')).ok).toBe(true);
+  });
+
+  it("refuses a program or binary renamed to look like code", () => {
+    expect(reason(inspectFile("py", new Uint8Array([0x4d, 0x5a, 0x90, 0x00])))).toMatch(/text file/);
+    expect(reason(inspectFile("js", new Uint8Array([0x63, 0xc3, 0x28])))).toMatch(/UTF-8/);
+    expect(reason(inspectFile("html", new Uint8Array(1024 * 1024 + 1).fill(0x61)))).toMatch(/at most 1 MB/);
+  });
+
+  it("stores every language as plain text, served only as a download", () => {
+    for (const ext of CODE_EXTS) {
+      const kind = kindForExt(ext)!;
+      expect(kind.id).toBe("code");
+      expect(kind.mime(ext)).toBe("text/plain; charset=utf-8");
+      expect(kind.inline).toBe(false);
+    }
+  });
+
+  it("shows code as one fenced block that nothing inside can close", () => {
+    expect(codeAsMarkdown("x = 1\n", "py")).toBe("```py\nx = 1\n```");
+    const sneaky = "print(1)\n```\n# Not a heading\n````";
+    const md = codeAsMarkdown(sneaky, "py");
+    expect(md.startsWith("`````py\n")).toBe(true);
+    expect(md.endsWith("\n`````")).toBe(true);
+  });
+});
+
 describe("images", () => {
   it("checks the real signature against the extension", () => {
     expect(inspectFile("png", new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0])).ok).toBe(true);
@@ -184,7 +219,7 @@ describe("images", () => {
 
 describe("kinds", () => {
   it("refuses anything outside the supported set", () => {
-    for (const ext of ["svg", "html", "exe", "zip", "docm", "js", ""]) expect(inspectFile(ext, new Uint8Array([1])).ok).toBe(false);
+    for (const ext of ["svg", "exe", "zip", "docm", "php", "sh", ""]) expect(inspectFile(ext, new Uint8Array([1])).ok).toBe(false);
   });
 
   it("narrows an assignment's list to supported kinds; empty means all supported", () => {

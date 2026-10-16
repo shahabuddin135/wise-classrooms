@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { MoreHorizontal, Plus } from "@/components/icons";
+import { usePathname } from "next/navigation";
+import { ChevronDown, MoreHorizontal, Plus } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -125,15 +126,25 @@ export function RowMenu({ label, children, disabled }: { label: string; children
 }
 
 /** One "New" button for teachers that can create any kind of content. */
+const CLASS_PAGE = /\/classes\/([0-9a-f-]{36})(?:\/|$)/i;
+
 export function NewContentMenu({
   portalId,
   classes = [],
   defaultClassId = null,
+  followRoute = false,
+  className,
 }: {
   portalId: string;
   classes?: ClassOption[];
   defaultClassId?: string | null;
+  /** In the top bar: on a class's page, new things go to that class. */
+  followRoute?: boolean;
+  className?: string;
 }) {
+  const pathname = usePathname();
+  const routeClassId = followRoute ? (CLASS_PAGE.exec(pathname ?? "")?.[1] ?? null) : null;
+  const classId = defaultClassId ?? (routeClassId && classes.some((c) => c.id === routeClassId) ? routeClassId : null);
   const [kind, setKind] = useState<ContentKind | null>(null);
   const close = () => setKind(null);
   const items: { kind: ContentKind; label: string; hint: string }[] = [
@@ -147,8 +158,9 @@ export function NewContentMenu({
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button size="sm" data-tour="new-content">
+          <Button size="sm" data-tour="new-content" className={className}>
             <Plus aria-hidden /> New
+            <ChevronDown aria-hidden className="-mr-0.5 opacity-80" />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-56">
@@ -162,9 +174,9 @@ export function NewContentMenu({
       </DropdownMenu>
       <ContentSheet open={kind !== null} onOpenChange={(o) => !o && close()} title={kind ? `New ${NOUN[kind]}` : ""}>
         {kind === "announcement" ? <AnnouncementForm portalId={portalId} onDone={close} /> : null}
-        {kind === "assignment" ? <AssignmentForm portalId={portalId} classes={classes} defaultClassId={defaultClassId} onDone={close} /> : null}
-        {kind === "resource" ? <ResourceForm portalId={portalId} classes={classes} defaultClassId={defaultClassId} onDone={close} /> : null}
-        {kind === "media" ? <MediaForm portalId={portalId} classes={classes} defaultClassId={defaultClassId} onDone={close} /> : null}
+        {kind === "assignment" ? <AssignmentForm portalId={portalId} classes={classes} defaultClassId={classId} onDone={close} /> : null}
+        {kind === "resource" ? <ResourceForm portalId={portalId} classes={classes} defaultClassId={classId} onDone={close} /> : null}
+        {kind === "media" ? <MediaForm portalId={portalId} classes={classes} defaultClassId={classId} onDone={close} /> : null}
       </ContentSheet>
     </>
   );

@@ -7,7 +7,6 @@ import { PageHeader, Panel } from "@/components/shell/page-header";
 import { ClassCountdown } from "@/components/portal/class-countdown";
 import { AssignmentList } from "@/components/content/assignment-list";
 import { MediaGrid, ResourceGrid } from "@/components/content/library-grid";
-import { NewContentMenu } from "@/components/content/content-sheet";
 import { ClassRowMenu } from "@/components/schedule/schedule-manager";
 import { portalContext } from "../../portal-context";
 import { CalendarClock, ClipboardList, Film, FolderOpen, Users } from "@/components/icons";
@@ -78,7 +77,7 @@ export default async function ClassPage({ params }: Props) {
         actions={
           ctx.isAdmin ? (
             <>
-              <NewContentMenu portalId={ctx.portal.id} classes={classes} defaultClassId={session.id} />
+              {/* "+ New" is in the top bar, and on this page it files under this class. */}
               <ClassRowMenu
                 portalId={ctx.portal.id}
                 session={sessions.find((x) => x.id === session.id)!}

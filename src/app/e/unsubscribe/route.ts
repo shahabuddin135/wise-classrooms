@@ -57,17 +57,17 @@ function page(title: string, body: string, action?: { token: string; type: Notif
       body { margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center;
              background:#f6f7f9; color:#111827; padding:24px;
              font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif; }
-      .card { background:#fff; border:1px solid #e5e7eb; border-top:4px solid #1a73e8; border-radius:12px;
+      .card { background:#fff; border:1px solid #e5e7eb; border-top:4px solid #1a3bf1; border-radius:12px;
               padding:28px; max-width:440px; width:100%; }
-      .brand { font-size:14px; font-weight:700; color:#1a73e8; }
+      .brand { font-size:14px; font-weight:700; color:#1a3bf1; }
       h1 { font-size:20px; line-height:28px; margin:12px 0 0; }
       p { font-size:15px; line-height:23px; color:#374151; margin:10px 0 0; }
       .btn { margin-top:20px; width:100%; padding:12px 18px; font-size:15px; font-weight:600;
-             color:#fff; background:#1a73e8; border:0; border-radius:8px; cursor:pointer; }
+             color:#fff; background:#1a3bf1; border:0; border-radius:8px; cursor:pointer; }
       .link { margin-top:12px; width:100%; padding:4px; font-size:13px; color:#6b7280; background:none;
               border:0; text-decoration:underline; cursor:pointer; }
       .foot { font-size:12px; color:#6b7280; margin-top:18px; }
-      a { color:#1a73e8; }
+      a { color:#1a3bf1; }
     </style>
   </head>
   <body>

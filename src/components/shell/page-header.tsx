@@ -96,7 +96,7 @@ export function PageHeader({
             {eyebrow ? (
               <p className="mb-0.5 text-[11px] font-semibold uppercase tracking-wider text-tone">{eyebrow}</p>
             ) : null}
-            <h1 className="truncate text-xl font-semibold tracking-tight sm:text-2xl">{title}</h1>
+            <h1 className="truncate pb-[0.12em] font-display text-[26px] leading-[1.25] font-normal tracking-[0.005em] sm:text-[30px]">{title}</h1>
             {description ? <p className="mt-1 text-muted-foreground">{description}</p> : null}
           </div>
         </div>

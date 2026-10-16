@@ -18,6 +18,7 @@ import { kindForExt } from "./kinds";
  *             macros (including a macro-enabled .docm renamed to .docx); entry
  *             count, total size and compression ratio capped
  *   md, txt   valid UTF-8, no NUL bytes
+ *   code      the same (.py, .js, .html …): text only, stored as text/plain
  *   images    PNG / JPEG / WebP signature (no SVG: it is a script container)
  *
  * Limits of the PDF check: a dictionary inside a compressed object stream isn't
@@ -42,6 +43,7 @@ export function inspectFile(ext: string, bytes: Uint8Array): Inspection {
       return inspectDocx(bytes);
     case "markdown":
     case "text":
+    case "code":
       return inspectText(bytes, kind.id);
     case "image":
       return inspectImage(ext.toLowerCase(), bytes);

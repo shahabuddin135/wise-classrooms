@@ -118,6 +118,15 @@ async function verifySubmissionFiles(
     const result = inspectFile(ext, bytes);
     if (!result.ok) await refuse(`${label}: ${result.reason}`);
 
+    // Text and code are stored as the type we verified, not the one the browser
+    // sent: a student's .html labelled text/html could render as a web page if
+    // its link were ever opened without the download flag.
+    const verifiedType = kind.mime(ext);
+    if (verifiedType.startsWith("text/") && info.contentType !== verifiedType) {
+      const { error: restampError } = await bucket.update(f.storage_path, bytes, { contentType: verifiedType, upsert: true });
+      if (restampError) throw new AppError("SERVER_ERROR", `Couldn't store ${label}. Try again.`);
+    }
+
     verified.push({
       storage_path: f.storage_path,
       original_name: safeFileName(f.original_name, ext),
@@ -584,7 +593,7 @@ export async function getSubmissionFileUrlAction(
  */
 export async function getSubmissionFileTextAction(
   fileId: string
-): Promise<ActionResult<{ text: string; format: "markdown" | "text"; name: string }>> {
+): Promise<ActionResult<{ text: string; format: "markdown" | "text" | "code"; language: string; name: string }>> {
   return actionGuard(async () => {
     const user = await requireUser();
     await rateLimitByUser("file_preview", user.id, 120, 3600);
@@ -593,8 +602,8 @@ export async function getSubmissionFileTextAction(
 
     const ext = extOf(file.storage_path);
     const kind = kindForExt(ext);
-    if (!kind || (kind.id !== "markdown" && kind.id !== "text")) {
-      throw new AppError("VALIDATION_ERROR", "Only text and Markdown files can be previewed.");
+    if (!kind || (kind.id !== "markdown" && kind.id !== "text" && kind.id !== "code")) {
+      throw new AppError("VALIDATION_ERROR", "Only text, Markdown and code files can be previewed.");
     }
     const { data: blob, error } = await admin.storage.from(PRIVATE_BUCKET).download(file.storage_path);
     if (error || !blob) throw new AppError("SERVER_ERROR", "Could not open the file.");
@@ -605,6 +614,9 @@ export async function getSubmissionFileTextAction(
     return {
       text: new TextDecoder("utf-8").decode(bytes).replace(/^\uFEFF/, ""),
       format: kind.id,
+      // Code is shown highlighted in the language its extension names; it is
+      // only ever displayed, never run.
+      language: ext,
       name: safeFileName(file.original_name, ext),
     };
   });
