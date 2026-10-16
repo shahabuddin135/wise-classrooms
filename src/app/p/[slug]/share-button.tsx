@@ -4,12 +4,13 @@ import { useState } from "react";
 import { Check, Share2 } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 
-export function ShareButton() {
+export function ShareButton({ className }: { className?: string }) {
   const [copied, setCopied] = useState(false);
   return (
     <Button
       variant="outline"
       size="sm"
+      className={className}
       onClick={async () => {
         try {
           const url = window.location.href;

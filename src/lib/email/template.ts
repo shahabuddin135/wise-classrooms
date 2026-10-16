@@ -38,15 +38,15 @@ export type EmailKind =
  * only for an approval, a request for changes and a rejection.
  */
 const KIND_STYLE: Record<EmailKind, { accent: string; soft: string }> = {
-  assignment: { accent: "#1a73e8", soft: "#eff6ff" },
-  announcement: { accent: "#1a73e8", soft: "#eff6ff" },
-  class: { accent: "#1a73e8", soft: "#eff6ff" },
-  feedback: { accent: "#1a73e8", soft: "#eff6ff" },
+  assignment: { accent: "#1a3bf1", soft: "#eef1ff" },
+  announcement: { accent: "#1a3bf1", soft: "#eef1ff" },
+  class: { accent: "#1a3bf1", soft: "#eef1ff" },
+  feedback: { accent: "#1a3bf1", soft: "#eef1ff" },
   approved: { accent: "#15803d", soft: "#f0fdf4" },
   changes: { accent: "#b45309", soft: "#fffbeb" },
   rejected: { accent: "#b91c1c", soft: "#fef2f2" },
-  people: { accent: "#1a73e8", soft: "#eff6ff" },
-  neutral: { accent: "#1a73e8", soft: "#eff6ff" },
+  people: { accent: "#1a3bf1", soft: "#eef1ff" },
+  neutral: { accent: "#1a3bf1", soft: "#eef1ff" },
 };
 
 const KIND_OF: Partial<Record<NotificationType, EmailKind>> = {
@@ -196,7 +196,7 @@ export function renderNotificationEmail(input: NotificationEmail): RenderedEmail
               <td class="pad" style="padding:20px 28px 0 28px; font-family:${FONT};">
                 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
                   <tr>
-                    <td style="font-size:14px; font-weight:700; color:#1a73e8; letter-spacing:-0.01em;">${BRAND.name}</td>
+                    <td style="font-size:14px; font-weight:700; color:#1a3bf1; letter-spacing:-0.01em;">${BRAND.name}</td>
                     <td align="right" style="font-size:12px; color:#6b7280;">${e(input.portalName)}</td>
                   </tr>
                 </table>
@@ -214,14 +214,14 @@ export function renderNotificationEmail(input: NotificationEmail): RenderedEmail
               <td class="pad" style="padding:22px 28px 4px 28px; font-family:${FONT};">
                 <table role="presentation" class="btnwrap" cellpadding="0" cellspacing="0" border="0">
                   <tr>
-                    <td align="center" style="border-radius:8px; background-color:#1a73e8;">
+                    <td align="center" style="border-radius:8px; background-color:#1a3bf1;">
                       <a class="btn" href="${e(input.url)}" style="box-sizing:border-box; display:inline-block; padding:12px 22px; font-size:15px; font-weight:600; color:#ffffff; text-decoration:none; border-radius:8px;">Open in ${BRAND.name}</a>
                     </td>
                   </tr>
                 </table>
                 <p style="margin:14px 0 0 0; font-size:12px; line-height:18px; color:#6b7280;">
                   If the button does not work, copy this link into your browser:<br />
-                  <a href="${e(input.url)}" style="color:#1a73e8; word-break:break-all;">${e(input.url)}</a>
+                  <a href="${e(input.url)}" style="color:#1a3bf1; word-break:break-all;">${e(input.url)}</a>
                 </p>
               </td>
             </tr>

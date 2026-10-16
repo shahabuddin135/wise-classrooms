@@ -11,6 +11,10 @@ import type { PortalSectionKey } from "@/lib/portal-nav";
  *   danger   wrong, late, urgent, rejected, live now, destructive
  *   gold     XP, badges and the top rank, nothing else
  *
+ * Outside the roles, the logo's own four colours (--logo-* in globals.css)
+ * are accents only: small dots, and the overview's headcount card in green.
+ * The blue tiles use --tile, the brand blue that stays saturated in dark mode.
+ *
  * Kinds of things are told apart by their icon and label, not by colour: a
  * page where every kind wears its own hue reads as noise, and colour stops
  * meaning anything. Colour is never the only signal; a status always has a
@@ -39,6 +43,7 @@ export const SECTION_TONE: Record<PortalSectionKey, Tone> = {
   classes: TONE.brand,
   assignments: TONE.brand,
   announcements: TONE.brand,
+  agent: TONE.brand,
   resources: TONE.brand,
   media: TONE.brand,
   leaderboard: TONE.brand,
@@ -100,15 +105,16 @@ export function personTone(_key: string): Tone {
 }
 
 /**
- * Sidebar items: icons are grey; the current item gets its tone on the icon,
- * a tinted row, a coloured label and a bar on its left edge. Shared by the
- * classroom rail and the account rail so both behave the same way.
+ * Sidebar items: roomy rows with grey icons; the current item is a solid
+ * brand-blue block with white text and icon, the one place in the rail with a
+ * fill, so "where am I" is answered at a glance. Shared by the classroom rail
+ * and the account rail so both behave the same way.
  */
 export const NAV_TONE_CLASSES = [
-  "relative [&>svg]:text-muted-foreground data-[active=true]:[&>svg]:text-tone",
-  "data-[active=true]:bg-tone-soft data-[active=true]:font-semibold data-[active=true]:text-tone",
-  "data-[active=true]:before:absolute data-[active=true]:before:inset-y-1.5 data-[active=true]:before:left-0",
-  "data-[active=true]:before:w-1 data-[active=true]:before:rounded-r-full data-[active=true]:before:bg-tone-fill",
-  "group-data-[collapsible=icon]:data-[active=true]:before:hidden",
+  "h-10 gap-3 px-3 text-[14.5px] [&>svg]:size-5 [&>svg]:text-muted-foreground",
+  "group-data-[collapsible=icon]:[&>svg]:size-4",
+  "data-[active=true]:bg-primary data-[active=true]:font-semibold data-[active=true]:text-primary-foreground",
+  "data-[active=true]:[&>svg]:text-primary-foreground data-[active=true]:shadow-sm",
+  "data-[active=true]:hover:bg-primary data-[active=true]:hover:text-primary-foreground",
 ].join(" ");
 

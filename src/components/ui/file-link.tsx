@@ -1,24 +1,33 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Download, Eye, FileText, Image as ImageIcon, Loader2 } from "@/components/icons";
+import { Download, Eye, FileText, Image as ImageIcon, Loader2, Terminal } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { SafeMarkdown } from "@/components/ui/safe-markdown";
 import { toast } from "@/components/ui/toast";
 import { extOf, formatBytes, kindForExt } from "@/lib/files/kinds";
+import { codeAsMarkdown } from "@/lib/files/preview";
 import { getSubmissionFileTextAction, getSubmissionFileUrlAction } from "@/lib/actions/submissions";
 
 /**
  * A submitted file: download it, open it (images), or preview it in place
- * (Markdown and text). Every action re-authorizes on the server and gets a
- * short-lived link (SUB-08); documents always arrive as downloads.
+ * (Markdown, text and code). Every action re-authorizes on the server and gets
+ * a short-lived link (SUB-08); documents and code always arrive as downloads.
  */
+
+type Preview = { text: string; format: "markdown" | "text" | "code"; language: string; name: string };
+
+const PREVIEW_NOTE: Record<Preview["format"], string> = {
+  markdown: "Markdown, shown as formatted text",
+  text: "Plain text",
+  code: "Code, shown as text. Nothing in it is run.",
+};
 export function FileLink({ fileId, name, sizeBytes }: { fileId: string; name: string; sizeBytes?: number }) {
   const [pending, start] = useTransition();
-  const [preview, setPreview] = useState<{ text: string; format: "markdown" | "text"; name: string } | null>(null);
+  const [preview, setPreview] = useState<Preview | null>(null);
   const kind = kindForExt(extOf(name));
-  const previewable = kind?.id === "markdown" || kind?.id === "text";
+  const previewable = kind?.id === "markdown" || kind?.id === "text" || kind?.id === "code";
 
   function open() {
     // Opened synchronously, inside the click, so pop-up blockers allow it; the
@@ -49,7 +58,7 @@ export function FileLink({ fileId, name, sizeBytes }: { fileId: string; name: st
     });
   }
 
-  const Icon = kind?.id === "image" ? ImageIcon : FileText;
+  const Icon = kind?.id === "image" ? ImageIcon : kind?.id === "code" ? Terminal : FileText;
 
   return (
     <>
@@ -77,14 +86,16 @@ export function FileLink({ fileId, name, sizeBytes }: { fileId: string; name: st
       </span>
 
       <Dialog open={preview !== null} onOpenChange={(o) => !o && setPreview(null)}>
-        <DialogContent className="max-h-[85vh] overflow-hidden sm:max-w-2xl">
+        <DialogContent className={preview?.format === "code" ? "max-h-[85vh] overflow-hidden sm:max-w-3xl" : "max-h-[85vh] overflow-hidden sm:max-w-2xl"}>
           <DialogHeader>
             <DialogTitle className="truncate pr-6">{preview?.name}</DialogTitle>
-            <DialogDescription>{preview?.format === "markdown" ? "Markdown, shown as formatted text" : "Plain text"}</DialogDescription>
+            <DialogDescription>{preview ? PREVIEW_NOTE[preview.format] : null}</DialogDescription>
           </DialogHeader>
           <div className="scroll-slim -mx-6 max-h-[65vh] overflow-y-auto border-t px-6 pt-3">
             {preview?.format === "markdown" ? (
               <SafeMarkdown source={preview.text} />
+            ) : preview?.format === "code" ? (
+              <SafeMarkdown source={codeAsMarkdown(preview.text, preview.language)} className="[&>div]:mt-0" />
             ) : (
               <pre className="font-mono text-[13px] whitespace-pre-wrap break-words">{preview?.text}</pre>
             )}

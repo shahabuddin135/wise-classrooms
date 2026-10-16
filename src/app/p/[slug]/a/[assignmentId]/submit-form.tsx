@@ -137,7 +137,12 @@ export function SubmitForm({
         for (let i = 0; i < files.length; i++) {
           const t = targets.data.uploads[i]!;
           setStatus(files.length > 1 ? `Uploading ${i + 1} of ${files.length}…` : "Uploading…");
-          const { error } = await supabase.storage.from("private_files").uploadToSignedUrl(t.storage_path, t.token, files[i]!);
+          // Text and code go up as plain text, never as a page or a script (the
+          // server checks this again and fixes it if a browser sends otherwise).
+          const ext = extOf(t.storage_path);
+          const type = kindForExt(ext)?.mime(ext);
+          const contentType = type?.startsWith("text/") ? type : undefined;
+          const { error } = await supabase.storage.from("private_files").uploadToSignedUrl(t.storage_path, t.token, files[i]!, contentType ? { contentType } : undefined);
           if (error) {
             setStatus(null);
             setFormError(`“${files[i]!.name}” didn't upload. Check your connection and try again.`);

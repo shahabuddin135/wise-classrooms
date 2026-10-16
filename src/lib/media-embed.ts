@@ -270,7 +270,7 @@ function parseSoundCloud(u: URL, host: string): ParsedEmbed | null {
     "soundcloud",
     "SoundCloud",
     "iframe",
-    `https://w.soundcloud.com/player/?url=${encodeURIComponent(canonical)}&color=%231a73e8&visual=true`,
+    `https://w.soundcloud.com/player/?url=${encodeURIComponent(canonical)}&color=%231a3bf1&visual=true`,
     { sourceUrl: canonical, aspect: "auto", id: track }
   );
 }

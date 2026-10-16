@@ -197,12 +197,12 @@ export function SearchPalette({ portalId, slug, portalName }: { portalId: string
         type="button"
         onClick={() => setOpen(true)}
         data-tour="search"
-        className="group flex h-8 w-full max-w-sm items-center gap-2 rounded-md border bg-card px-2.5 text-[13px] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+        className="group flex h-10 w-full max-w-xl items-center gap-2.5 rounded-md border bg-card px-3 text-[14px] text-muted-foreground shadow-xs transition-colors hover:border-foreground/20 hover:text-foreground"
         aria-label={`Search ${portalName}`}
       >
-        <Search className="size-4 shrink-0" aria-hidden />
-        <span className="hidden truncate sm:inline">Search {portalName}…</span>
-        <kbd className="ml-auto hidden rounded border bg-muted px-1.5 font-mono text-[11px] sm:inline">Ctrl K</kbd>
+        <Search className="size-[18px] shrink-0" aria-hidden />
+        <span className="hidden truncate sm:inline">Search for classes, assignments, people…</span>
+        <kbd className="ml-auto hidden rounded border bg-muted px-1.5 py-0.5 font-sans text-[12px] text-foreground/70 sm:inline">Ctrl K</kbd>
       </button>
 
       <Dialog

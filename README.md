@@ -76,6 +76,7 @@ hasn't been applied yet — it says what's missing instead of erroring:
 | `0031_fees` | Fee plans, monthly or course dues, "I've paid" with a screenshot, teacher confirmation, numbered receipts |
 | `0032_weekly_round` | The weekly note to every family (This week page), private family links (`/r/{token}`) |
 | `0033_new_user_names` | One rule for naming new profiles that covers both Google (0028) and guests (0030); apply it after both |
+| `0034_code_submissions` | Students can hand in code files (`.py`, `.js`, `.ts`, `.jsx`, `.tsx`, `.html`, `.css`, `.json`, `.sql`): checked to be plain text, stored as text, shown to teachers highlighted, never run |
 
 ## Google sign-in (optional)
 

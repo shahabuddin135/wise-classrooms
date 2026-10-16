@@ -187,12 +187,21 @@ export async function getAttendanceRates(portalId: string, nameMode: Leaderboard
     tally.set(r.user_id, t);
   }
 
-  const { data: profiles } = await supabase
-    .from("profiles")
-    .select("id, display_name, nickname")
-    .in("id", [...tally.keys()])
-    .returns<{ id: string; display_name: string; nickname: string | null }[]>();
-  const byId = new Map((profiles ?? []).map((p) => [p.id, p]));
+  // Names from profiles; the leaderboard nickname is per classroom, so it is on
+  // the membership (profiles has no such column, and asking for one there
+  // failed the read and named everyone "Student").
+  const ids = [...tally.keys()];
+  const [{ data: profiles }, { data: members }] = await Promise.all([
+    supabase.from("profiles").select("id, display_name").in("id", ids).returns<{ id: string; display_name: string }[]>(),
+    supabase
+      .from("portal_members")
+      .select("user_id, nickname")
+      .eq("portal_id", portalId)
+      .in("user_id", ids)
+      .returns<{ user_id: string; nickname: string | null }[]>(),
+  ]);
+  const nickname = new Map((members ?? []).map((m) => [m.user_id, m.nickname]));
+  const byId = new Map((profiles ?? []).map((p) => [p.id, { ...p, nickname: nickname.get(p.id) ?? null }]));
 
   return [...tally.entries()]
     .map(([userId, t]) => {
